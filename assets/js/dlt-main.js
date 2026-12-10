@@ -965,7 +965,7 @@ if (isPurchased) {
 
 const shouldDelete = confirm("确定删除这一注号码吗？");
 if (!shouldDelete) return;
-
+if (batch.ticketIssues) delete batch.ticketIssues[ticketId];
 batch.tickets.splice(ticketIndex, 1);
 batch.ticketIds.splice(ticketIndex, 1);
 
