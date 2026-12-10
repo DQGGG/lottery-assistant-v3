@@ -657,10 +657,14 @@ function onShowTicketHistory() {
 
 ${item.lottery === "ssq" ? `
   <div style="margin:6px 0 12px 28px">
+    <input type="text" inputmode="numeric"
+      placeholder="请输入双色球期号"
+      data-check-ssq-issue="${item.id}-${index}"
+      style="width:150px;margin-right:6px">
     <button class="btn ghost" type="button"
       data-check-ssq-batch="${item.id}"
       data-check-ssq-index="${index}">
-      核对最新开奖
+      核对开奖
     </button>
     <div class="meta" data-check-ssq-result="${item.id}-${index}"
       style="margin-top:6px"></div>
