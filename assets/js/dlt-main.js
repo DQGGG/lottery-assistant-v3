@@ -844,14 +844,30 @@ const updated = allHistory.filter(item => item.id !== id);
       batch.purchasedTicketIds = [];
     }
 
-    if (input.checked) {
-      if (!batch.purchasedTicketIds.includes(ticketId)) {
-        batch.purchasedTicketIds.push(ticketId);
-      }
-    } else {
-      batch.purchasedTicketIds =
-        batch.purchasedTicketIds.filter(id => id !== ticketId);
-    }
+    const controls = input.closest("[data-ticket-controls]");
+const issueInput = controls?.querySelector("[data-check-dlt-issue]");
+const issue = issueInput?.value.trim() || "";
+
+if (input.checked) {
+  if (!issue) {
+    toast("请先填写购买期号，再勾选已购买");
+    onShowDltTicketHistory(keepOpen);
+    return;
+  }
+
+  if (!batch.ticketIssues || typeof batch.ticketIssues !== "object") {
+    batch.ticketIssues = {};
+  }
+
+  batch.ticketIssues[ticketId] = issue;
+
+  if (!batch.purchasedTicketIds.includes(ticketId)) {
+    batch.purchasedTicketIds.push(ticketId);
+  }
+} else {
+  batch.purchasedTicketIds =
+    batch.purchasedTicketIds.filter(id => id !== ticketId);
+}
 
     localStorage.setItem(key, JSON.stringify(allHistory));
     onShowDltTicketHistory(keepOpen);
