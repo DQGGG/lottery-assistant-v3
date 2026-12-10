@@ -922,10 +922,9 @@ if (input.checked) {
         );
 
                 const wrap = btn.closest("[data-ticket-controls]");
-        const issueInput = wrap.querySelector("[data-check-dlt-issue]");
-        const result = wrap.querySelector("[data-check-dlt-result]");
-        const issue = issueInput.value.trim();
-
+        const issueInput = wrap?.querySelector("[data-check-dlt-issue]");
+const result = wrap?.querySelector("[data-check-dlt-result]");
+const issue = issueInput?.value.trim() || "";
         if (!batch || !batch.tickets[ticketIndex]) {
           result.textContent = "找不到这注历史号码";
           return;
