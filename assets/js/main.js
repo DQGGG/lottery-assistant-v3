@@ -685,7 +685,27 @@ ${item.lottery === "ssq" ? `
         onShowTicketHistory();
       });
     });
+    box.querySelectorAll("[data-check-ssq-batch]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const batchId = Number(btn.dataset.checkSsqBatch);
+        const ticketIndex = Number(btn.dataset.checkSsqIndex);
 
+        const history = JSON.parse(localStorage.getItem(key) || "[]");
+        const batch = history.find(item =>
+          item.id === batchId && item.lottery === "ssq"
+        );
+
+        const result = btn.nextElementSibling;
+
+        if (!batch || !batch.tickets[ticketIndex]) {
+          result.textContent = "找不到这注历史号码";
+          return;
+        }
+
+        result.textContent =
+          checkSsqTicketAgainstLatest(batch.tickets[ticketIndex]);
+      });
+    });
   } catch (error) {
     box.style.display = "";
     box.innerHTML = `
