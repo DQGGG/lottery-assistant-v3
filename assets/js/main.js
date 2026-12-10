@@ -646,6 +646,8 @@ const wasOtherHistoryOpen = keepOtherHistoryOpen ?? (box.querySelector("details"
             const parts = ticket.split("+");
             const reds = (parts[0] || "").trim().split(/\s+/);
             const blue = (parts[1] || "").trim();
+            const isPurchased = Array.isArray(item.purchased)
+  && item.purchased[index] === true;
 
             return `
               <div class="nums" style="margin:8px 0;align-items:center">
