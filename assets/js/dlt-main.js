@@ -635,8 +635,7 @@ function onSaveDltTickets() {
   const key = "lottery-assistant-ticket-history-v1";
 
   try {
-    const history = JSON.parse(localStorage.getItem(key) || "[]")
-  .filter(item => item.lottery === "dlt");
+    const history = JSON.parse(localStorage.getItem(key) || "[]");
 
     history.unshift({
       id: Date.now(),
