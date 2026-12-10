@@ -878,7 +878,29 @@ details.open = wasOtherHistoryOpen;
           return;
         }
 
-        batch.tickets.splice(ticketIndex, 1);
+        ensureDltTicketIds(batch);
+const ticketId = batch.ticketIds[ticketIndex];
+const isPurchased = Array.isArray(batch.purchasedTicketIds)
+  && batch.purchasedTicketIds.includes(ticketId);
+
+if (isPurchased) {
+  const unlock = confirm("这注号码已经购买并锁定，是否解除锁定？");
+  if (!unlock) return;
+
+  batch.purchasedTicketIds =
+    batch.purchasedTicketIds.filter(id => id !== ticketId);
+
+  localStorage.setItem(key, JSON.stringify(history));
+  toast("已解除锁定，号码仍然保留");
+  onShowDltTicketHistory(keepOpen);
+  return;
+}
+
+const shouldDelete = confirm("确定删除这一注号码吗？");
+if (!shouldDelete) return;
+
+batch.tickets.splice(ticketIndex, 1);
+batch.ticketIds.splice(ticketIndex, 1);
 
         const updated = batch.tickets.length
           ? history
