@@ -793,6 +793,7 @@ details.open = wasOtherHistoryOpen;
     });
         box.querySelectorAll("[data-delete-dlt-ticket-batch]").forEach(btn => {
       btn.addEventListener("click", () => {
+        const keepOpen = btn.closest("details")?.open ?? false;
         const batchId = Number(btn.dataset.deleteDltTicketBatch);
         const ticketIndex = Number(btn.dataset.deleteDltTicketIndex);
 
@@ -814,7 +815,7 @@ details.open = wasOtherHistoryOpen;
 
         localStorage.setItem(key, JSON.stringify(updated));
         toast("已删除这一注号码");
-        onShowDltTicketHistory();
+        onShowDltTicketHistory(keepOpen);
       });
     });
   } catch (error) {
