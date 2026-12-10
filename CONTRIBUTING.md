@@ -1,70 +1,100 @@
-# 贡献指南 · Contributing Guide
+贡献指南 · Contributing Guide
 
-欢迎提 Issue / PR。先读完下面这几条再动手，能省大家时间。
+欢迎为彩票助手 3.0 提交 Issue 和 Pull Request。
 
-## 原则底线（不会因为 PR 被改）
+本项目基于 "wanghao137/ssq-data-lab" (https://github.com/wanghao137/ssq-data-lab) 开发，并在此基础上持续扩展双色球和大乐透功能。提交贡献前，请阅读以下规范。
 
-1. **这不是预测工具，也永远不会是**。任何声称能提高中奖概率的特征、模型、口号，都不会被合入。我们接受的是"统计可视化 / 审美过滤 / 组合数学工具"，不接受"机器学习预测下一期"这类 PR。
-2. **不接受涉及未成年人引导购彩的功能**。
-3. **不接受封闭式爬虫**。数据源要可替换、失败要有清晰日志。
-4. **避免依赖膨胀**。前端不要 npm 依赖，坚持 0-build；抓取脚本坚持 Python 标准库（xlsx 除外）。
+一、项目原则
 
-## 开发环境
+1. 本项目不是彩票预测工具。 不接受任何声称能够预测下一期开奖或提高中奖概率的功能、模型和宣传内容。
+2. 不接受涉及未成年人购彩引导的功能。
+3. 数据来源应当透明、可替换。 不接受封闭式爬虫；数据获取失败时应提供清晰日志。
+4. 避免不必要的依赖。 前端尽量保持原生 JavaScript 和零构建流程；数据抓取脚本尽量使用 Python 标准库。
+5. 尊重开源许可。 修改和分发时必须保留原项目要求的版权声明及许可证内容。
 
-- Node.js ≥ 18（前端测试需要）
-- Python ≥ 3.10（抓取/解析脚本）
-- 任何静态 HTTP 服务器（推荐 `python -m http.server 5173`）
+二、开发环境
 
-起服务器：
+- Node.js ≥ 18
+- Python ≥ 3.10
+- 任意静态 HTTP 服务器
 
-```bash
+启动本地服务器：
+
 npm run serve
-# 打开 http://localhost:5173/
-```
 
-跑测试：
+访问：
 
-```bash
-npm test              # 前端模块（node --test）
-npm run test:py       # 抓取脚本（unittest）
-```
+http://localhost:5173/
 
-## 提 PR 前
+运行测试：
 
-- [ ] 相关模块有单测覆盖，`npm test` 和 `npm run test:py` 都绿
-- [ ] 在 5173 本地启服务后，手动走一遍相关 Tab
-- [ ] 若改了数据源逻辑，用 `--fixture` 走过一次离线路径
-- [ ] 不要修改 `data/draws.json` / `data/draws.js`（这两个文件由抓取脚本自动生成）
-- [ ] commit 使用 `type(scope): subject` 风格：`feat(chart) / fix(generator) / docs(readme) / chore(ci)`
+npm test
+npm run test:py
 
-## 代码风格
+三、提交 Pull Request 前
 
-- 前端使用原生 ES modules，**禁止**引入构建工具
-- 保持模块职责单一：`stats.js` 纯函数 / `chart.js` 只做 SVG / `ui.js` 只操 DOM
-- 不要引入 jQuery / Lodash 这类 runtime 依赖
-- 变量命名用英文；UI 文案用中文（未来会通过 i18n 拆分）
+- [ ] 为相关功能补充必要的测试。
+- [ ] "npm test" 和 "npm run test:py" 均通过。
+- [ ] 在本地服务器中手动检查修改涉及的页面和功能。
+- [ ] 如果修改数据源逻辑，使用 fixture 测试离线路径。
+- [ ] 不要手动修改由数据抓取脚本自动生成的数据文件。
+- [ ] 不要提交无关文件、个人密钥或敏感信息。
+- [ ] 保持代码改动清晰，避免引入不必要的依赖。
 
-## 新功能参与建议（按优先级）
+Commit message 建议使用：
 
-想参与但没方向的话，可以从这些开始：
+feat(scope): add feature
+fix(scope): fix issue
+docs(scope): update documentation
+chore(scope): maintenance
 
-- [ ] 移动端走势图的横向滑动改进
-- [ ] 深色/浅色主题切换
-- [ ] 英文 i18n（文案抽成 JSON 字典）
-- [ ] 蒙特卡洛模拟面板（"如果你按 X 策略买 10 年，期望回报？"）
-- [ ] PWA：Service Worker 缓存，离线可用
-- [ ] API 模式：把 `data/draws.json` 包装成轻量 REST 响应（可以是 `/latest` / `/by-issue/:id`）
-- [ ] 导出 CSV / PNG 截图
+四、代码风格
 
-## 报 Bug
+- 前端使用原生 JavaScript ES Modules。
+- 不随意引入构建工具或运行时依赖。
+- 保持模块职责清晰，避免重复实现已有功能。
+- 变量和函数使用清晰的英文命名。
+- 用户界面文案保持中文风格一致。
+- 不破坏双色球和大乐透现有功能。
 
-请在 Issue 里提供：
-1. 复现步骤（点了哪些按钮、输入了什么）
-2. 期望 vs 实际行为
-3. 浏览器 / OS
-4. 如果是数据问题，贴出对应的期号
+五、欢迎参与的方向
 
-## 联系
+欢迎围绕以下方向提交改进：
 
-- Issue 区是首选，PR 欢迎
-- 敏感问题（安全漏洞等）请走 GitHub 的私有 security advisory 渠道
+- 双色球和大乐透历史数据分析与可视化。
+- 走势图、号码分布和统计图表优化。
+- 随机选号及选号记录管理。
+- 历史开奖核对和数据准确性检查。
+- 手机端页面布局与操作体验。
+- 数据采集、校验和自动更新可靠性。
+- 测试覆盖、性能和代码维护性。
+
+新增分析功能必须明确区分历史统计与未来随机结果，不得暗示能够提高中奖概率。
+
+六、报告问题
+
+请通过 GitHub Issues 提交问题：
+
+https://github.com/DQGGG/lottery-assistant-v3/issues
+
+建议提供：
+
+1. 问题复现步骤。
+2. 预期结果和实际结果。
+3. 浏览器及操作系统信息。
+4. 如果涉及开奖数据，请提供对应期号。
+5. 如有必要，附上截图。
+
+七、联系与安全问题
+
+- 普通问题和功能建议：使用 GitHub Issues。
+- 代码改进：欢迎提交 Pull Request。
+- 安全漏洞：请使用 GitHub 提供的私有 Security Advisory 渠道。
+
+八、项目来源与许可证
+
+本项目基于：
+
+https://github.com/wanghao137/ssq-data-lab
+
+原项目采用 MIT License。本仓库保留原作者版权声明及许可证文本。所有贡献者均应遵守根目录 "LICENSE" 文件中的许可要求。
