@@ -720,7 +720,9 @@ localStorage.setItem(key, JSON.stringify(allHistory));
             const parts = ticket.split("+");
             const front = (parts[0] || "").trim().split(/\s+/);
             const back = (parts[1] || "").trim().split(/\s+/);
-
+const ticketId = item.ticketIds[index];
+const isPurchased = Array.isArray(item.purchasedTicketIds)
+  && item.purchasedTicketIds.includes(ticketId);
                         return `
               <div class="nums" style="margin:8px 0;align-items:center">
                 <span class="meta">#${index + 1}</span>
