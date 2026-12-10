@@ -783,10 +783,10 @@ const updated = allHistory.filter(item => item.id !== id);
       item.id === batchId && item.lottery === "ssq"
     );
 
-    const wrap = btn.parentElement;
-    const issueInput = wrap.querySelector("[data-check-ssq-issue]");
-    const result = wrap.querySelector("[data-check-ssq-result]");
-    const issue = issueInput.value.trim();
+    const wrap = btn.closest("[data-ticket-controls]");
+const issueInput = wrap.querySelector("[data-check-ssq-issue]");
+const result = wrap.querySelector("[data-check-ssq-result]");
+const issue = issueInput?.value.trim() || "";
 
     if (!batch || !batch.tickets[ticketIndex]) {
       result.textContent = "找不到这注历史号码";
