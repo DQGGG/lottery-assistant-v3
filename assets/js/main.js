@@ -845,9 +845,7 @@ if (input.checked) {
   batch.purchasedTicketIds =
     batch.purchasedTicketIds.filter(id => id !== ticketId);
 }
-          batch.purchasedTicketIds =
-            batch.purchasedTicketIds.filter(id => id !== ticketId);
-        }
+          
 
         localStorage.setItem(key, JSON.stringify(allHistory));
         onShowTicketHistory(keepOpen);
