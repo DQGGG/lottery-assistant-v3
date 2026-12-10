@@ -820,6 +820,38 @@ const updated = allHistory.filter(item => item.id !== id);
         onShowDltTicketHistory();
       });
     });
+    box.querySelectorAll("[data-check-dlt-issue]").forEach(input => {
+  input.addEventListener("change", () => {
+    const keepOpen = input.closest("details")?.open ?? false;
+    const parts = input.dataset.checkDltIssue.split("-");
+    const batchId = Number(parts[0]);
+    const ticketIndex = Number(parts[1]);
+
+    const allHistory = JSON.parse(localStorage.getItem(key) || "[]");
+    const batch = allHistory.find(item =>
+      item.id === batchId && item.lottery === "dlt"
+    );
+
+    if (!batch || !batch.tickets[ticketIndex]) return;
+
+    ensureDltTicketIds(batch);
+    const ticketId = batch.ticketIds[ticketIndex];
+    const issue = input.value.trim();
+
+    if (!batch.ticketIssues || typeof batch.ticketIssues !== "object") {
+      batch.ticketIssues = {};
+    }
+
+    if (issue) {
+      batch.ticketIssues[ticketId] = issue;
+    } else {
+      delete batch.ticketIssues[ticketId];
+    }
+
+    localStorage.setItem(key, JSON.stringify(allHistory));
+    onShowDltTicketHistory(keepOpen);
+  });
+});
     box.querySelectorAll("[data-purchase-dlt-batch]").forEach(input => {
   input.addEventListener("change", () => {
     const keepOpen = input.closest("details")?.open ?? false;
