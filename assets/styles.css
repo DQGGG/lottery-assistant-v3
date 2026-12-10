@@ -2060,10 +2060,6 @@ a {
     grid-column: 1 / -1;
     order: 3;
     margin-top: 4px;
-    -webkit-mask-image: linear-gradient(90deg,
-      transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
-            mask-image: linear-gradient(90deg,
-      transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
   } 
   .tab {
     padding: 8px 12px;
