@@ -1,4 +1,4 @@
-// 大乐透主控制器：与 main.js 同构，但全部基于 DLT 配置（5 选 35 + 2 选 12）。
+box.querySelectorAll("[data-delete-history]// 大乐透主控制器：与 main.js 同构，但全部基于 DLT 配置（5 选 35 + 2 选 12）。
 
 import { $, $$, clamp, pad2, parseNumList } from "./utils.js";
 import { loadDltDraws } from "./dlt-data.js";
@@ -730,6 +730,27 @@ function onShowDltTicketHistory() {
         localStorage.setItem(key, JSON.stringify(updated));
         toast("已删除这一批号码");
         onShowDltTicketHistory();
+      });
+    });
+        box.querySelectorAll("[data-check-dlt-batch]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const batchId = Number(btn.dataset.checkDltBatch);
+        const ticketIndex = Number(btn.dataset.checkDltIndex);
+
+        const history = JSON.parse(localStorage.getItem(key) || "[]");
+        const batch = history.find(item =>
+          item.id === batchId && item.lottery === "dlt"
+        );
+
+        const result = btn.nextElementSibling;
+
+        if (!batch || !batch.tickets[ticketIndex]) {
+          result.textContent = "找不到这注历史号码";
+          return;
+        }
+
+        result.textContent =
+          checkDltTicketAgainstLatest(batch.tickets[ticketIndex]);
       });
     });
   } catch (error) {
