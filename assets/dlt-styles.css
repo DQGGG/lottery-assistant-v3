@@ -576,3 +576,8 @@ body[data-lottery="dlt"] .ball.plus::before {
     gap: 10px;
   }
 }
+@media (max-width: 760px) {
+  body[data-lottery="dlt"] .brand-text {
+    flex: 0 0 4.2em;
+  }
+}
