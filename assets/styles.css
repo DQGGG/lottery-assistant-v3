@@ -1550,7 +1550,14 @@ a {
 #ticketHistory .nums {
   flex-wrap: nowrap;
   white-space: nowrap;
-  gap: 6px;
+  gap: 4px;
+}
+
+#ticketHistory .nums .ball {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
 }
 
 #ticketHistory .nums .ball {
