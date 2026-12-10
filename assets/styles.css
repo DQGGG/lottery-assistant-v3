@@ -1546,6 +1546,16 @@ a {
   flex-wrap: wrap;
   align-items: center;
 }
+/* 选号历史号码保持单排 */
+#ticketHistory .nums {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  gap: 6px;
+}
+
+#ticketHistory .nums .ball {
+  flex-shrink: 0;
+}
 .ticket .nums .ball {
   width: 32px;
   height: 32px;
