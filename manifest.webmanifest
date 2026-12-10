@@ -1,7 +1,7 @@
 {
-  "name": "双色球 / 大乐透数据实验室 · Lottery Data Lab",
-  "short_name": "Lottery Lab",
-  "description": "用真实双色球与大乐透开奖数据做可视化、分布分析、卡方检验与高级随机采样。不预测、不承诺中奖、不引导购彩。",
+  "name": "彩票助手 3.0",
+"short_name": "彩票助手",
+"description": "彩票助手 3.0：双色球与大乐透历史数据分析、随机选号、选号记录管理和开奖核对工具。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
