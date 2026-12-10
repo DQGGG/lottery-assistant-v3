@@ -743,6 +743,7 @@ const id = Number(btn.dataset.deleteHistory);
 });
                 box.querySelectorAll("[data-delete-ticket-batch]").forEach(btn => {
       btn.addEventListener("click", () => {
+        const keepOpen = btn.closest("details")?.open ?? false;
         const batchId = Number(btn.dataset.deleteTicketBatch);
         const ticketIndex = Number(btn.dataset.deleteTicketIndex);
 
@@ -764,7 +765,7 @@ const id = Number(btn.dataset.deleteHistory);
 
         localStorage.setItem(key, JSON.stringify(updated));
         toast("已删除这一注号码");
-        onShowTicketHistory();
+        onShowTicketHistory(keepOpen);
       });
     });
   } catch (error) {
