@@ -576,7 +576,3 @@ body[data-lottery="dlt"] .ball.plus::before {
     gap: 10px;
   }
 }
-/* DLT 品牌名称：与双色球保持相同的两行排版 */
-body[data-lottery="dlt"] .brand-text .name {
-  white-space: nowrap;
-}
