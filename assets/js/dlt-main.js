@@ -691,14 +691,14 @@ function onShowDltTicketHistory() {
             const front = (parts[0] || "").trim().split(/\s+/);
             const back = (parts[1] || "").trim().split(/\s+/);
 
-            return `
+                        return `
               <div class="nums" style="margin:8px 0;align-items:center">
                 <span class="meta">#${index + 1}</span>
                 ${front.map(n => `<span class="ball red">${safe(n)}</span>`).join("")}
-                                ${back.map(n => `<span class="ball blue">${safe(n)}</span>`).join("")}
+                ${back.map(n => `<span class="ball blue">${safe(n)}</span>`).join("")}
               </div>
 
-                            ${item.lottery === "dlt" ? `
+              ${item.lottery === "dlt" ? `
                 <div style="margin:6px 0 12px 28px">
                   <button class="btn ghost" type="button"
                     data-check-dlt-batch="${item.id}"
@@ -715,6 +715,10 @@ function onShowDltTicketHistory() {
                 </div>
               ` : ""}
             `;
+          }).join("")}
+        </div>
+      `).join("")}
+    `;
 
     box.querySelectorAll("[data-delete-history]").forEach(btn => {
       btn.addEventListener("click", () => {
