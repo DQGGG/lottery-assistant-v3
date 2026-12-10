@@ -1,108 +1,167 @@
-# SSQ Data Lab · 双色球数据实验室
+Lottery Assistant 3.0
 
-[![GitHub Pages](https://img.shields.io/badge/demo-github%20pages-brightgreen?style=flat-square&logo=github)](https://wanghao137.github.io/ssq-data-lab/)
-[![Cloudflare Pages](https://img.shields.io/badge/mirror-cloudflare%20pages-f38020?style=flat-square&logo=cloudflare&logoColor=white)](https://ssq-data-lab.pages.dev/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
-[![Tests](https://img.shields.io/badge/tests-65%20passed-success?style=flat-square)](./tests)
-[![No build step](https://img.shields.io/badge/build-zero--config-informational?style=flat-square)](./index.html)
+""GitHub Pages" (https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-brightgreen?style=flat-square&logo=github)" (https://dqggg.github.io/lottery-assistant-v3/)
+""License: MIT" (https://img.shields.io/badge/License-MIT-blue?style=flat-square)" (./LICENSE)
 
-**English** · [中文](./README.md)
+"中文" (./README.md) · English
 
-An **honest** data lab for Union Lotto (SSQ, 双色球): 3,400+ historical draws analysed with visualisations, distribution stats, chi-square goodness-of-fit testing, and a recreational number generator. **No prediction. No promises. Not a gambling tool.**
+Lottery Assistant 3.0 is an open-source tool for exploring historical lottery data, generating random number combinations, managing saved tickets, and checking results for China's two lottery games: Double Color Ball (双色球) and Super Lotto (大乐透).
 
-> Lottery draws are i.i.d. random events. Historical frequencies cannot predict the future. This project exists to *demonstrate* that point with data.
+It combines historical data analysis with practical number-management tools.
 
-## Live Demo
+This project does not predict lottery results, guarantee winnings, or increase the mathematical probability of winning.
 
-- **GitHub Pages**: <https://wanghao137.github.io/ssq-data-lab/>
-- **Cloudflare Pages** (China-friendly mirror): <https://ssq-data-lab.pages.dev/>
+---
 
-## Features
+Live Demo
 
-### Data & visualisation
-- **Trend charts** — dot-matrix lattice for the last 30/50/100 draws (red + blue) with gradient ball heads and per-row connector lines
-- **Hot/cold & miss analysis** — frequency bars + draws-since-last-seen
-- **Distribution analysis** — odd/even, high/low, prime/composite, 012-paths, zone ratios, AC value, sum, span
-- **Chi-square goodness-of-fit test** — live p-values on the null hypothesis that draws are uniformly random (the differentiator)
+- Main page — Double Color Ball: https://dqggg.github.io/lottery-assistant-v3/
+- Super Lotto: https://dqggg.github.io/lottery-assistant-v3/dlt.html
+- Source repository: https://github.com/DQGGG/lottery-assistant-v3
+- Bug reports and suggestions: https://github.com/DQGGG/lottery-assistant-v3/issues
 
-### Tools
-- **Weighted random generator** — hot/cold/mixed/uniform × sum/odd/span/zone/AC/consecutive constraints
-- **Pin / exclude** — fix red balls, exclude red/blue, avoid the previous draw
-- **Low-collision diversification** — reduce overlap across multiple tickets (does not increase odds)
-- **Dan-Tuo / complex ticket calculator** — live C(n, k) and price
-- **Ticket checkup** — paste any 6+1 combo to get 10 distribution metrics + historical full-match lookup
+Features
 
-### Data
-- **Draw records** — search by issue / date / red combo / blue NN, export CSV
-- **Pipeline** — Python stdlib scraper from 500.com, auto-updated Mon/Wed/Fri via GitHub Actions
+1. Double Color Ball Analysis
 
-### Design & UX
-- **Dual themes** — dark / light, one-click toggle, persisted to localStorage
-- **Responsive** — from 360px phones to 4K displays
-- **Keyboard accessible** — tab/arrow navigation, skip-to-content, ARIA tabpanels
-- **Zero build, zero deps** — vanilla ES Modules + SVG, just open and go
-- **Offline fallback** — double-click `index.html` works (via `data/draws.js`)
-- **Print stylesheet** — print any analysis page directly
+- Historical draw records.
+- Number trend visualisations.
+- Hot, cold, and missing-number statistics.
+- Odd/even, high/low, sum, and span analysis.
+- Historical draw lookup and statistical charts.
 
-**Stack**: vanilla ES modules + SVG, **zero build**; Python stdlib for scraping; `node --test` / `unittest` for tests. **No runtime dependencies.**
+2. Super Lotto Analysis
 
-See [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) to deploy your own.
+- A dedicated Super Lotto analysis page.
+- Front-area and back-area number trends.
+- Frequency and missing-number statistics.
+- Number distribution analysis.
+- Historical draw lookup.
 
-## Quick Start
+3. Random Number Generation
 
-```bash
-git clone https://github.com/wanghao137/ssq-data-lab
-cd ssq-data-lab
+- Generate combinations for both lottery games.
+- Multiple random sampling and combination strategies.
+- Generate multiple tickets.
+- Use historical data for statistical analysis.
+- Generated combinations are for entertainment and research only.
 
-npm run serve           # http://localhost:5173/
-npm test                # 65 front-end tests
-npm run test:py         # 15 scraper tests
-npm run update-data     # pull latest draws from 500.com
-```
+4. Saved Ticket Management
 
-Requires Node.js ≥ 18 and Python ≥ 3.10.
+- Save generated number combinations.
+- Keep Double Color Ball and Super Lotto records separate.
+- View previously saved tickets.
+- Delete individual tickets without deleting the entire history.
 
-## Design Language
+5. Draw Result Checking
 
-**Editorial typography**: serif for headlines, sans for body, JetBrains Mono / system mono for numerals; everything `tabular-nums` aligned.
+- Enter a specific draw issue number.
+- Compare saved tickets with the corresponding official results.
+- Display matched numbers and prize-tier information.
+- Separate checking workflows for both lottery games.
 
-**Token-driven palette**: three layers (`--bg-*` / `--surface-*` / `--stroke-*`) plus five semantic accents (`--red` / `--blue` / `--acid` / `--gold` / `--plum`), all swapped by `[data-theme="light|dark"]`.
+6. Mobile Experience
 
-**Glass topbar**: `backdrop-filter: blur + saturate` on a three-layer radial-aurora background with a visible grid.
+- Responsive interface for mobile and desktop.
+- Accessible through mobile browsers.
+- PWA installation support.
+- Local storage for saved ticket records.
 
-**Spheres**: radial-gradient highlights and inset shadows give the balls a tactile, near-physical feel — entirely in CSS.
+---
 
-## Why This Project Is Different
+Technology
 
-Every "lottery analyser" on GitHub falls into one of two buckets:
+- HTML, CSS, and vanilla JavaScript ES modules.
+- SVG-based visualisations.
+- Static website architecture.
+- JSON-based historical data.
+- GitHub Actions for automated data updates and deployment.
+- Node.js and Python for project testing and data tools.
 
-1. **Trend-chart toys** — copies of the `datachart.500.com` layout; no statistical rigor.
-2. **"AI prediction" projects** — LSTMs predicting lottery draws. A statistical impossibility sold as cleverness.
+The project aims to remain lightweight and avoid unnecessary runtime dependencies.
 
-This project is deliberately neither. It **uses real statistics to show there is nothing to predict** — the chi-square panel computes p-values in real time and tells you whether you can reject the null hypothesis that draws are uniform. On 3,400 draws the answer is: **blue balls are indistinguishable from uniform, red balls have marginal deviation consistent with hardware noise, neither is predictive.**
+Quick Start
 
-That's the message. The generator is explicitly framed as "weighted random dice-roll for fun" — it does not lower the odds.
+Requirements
 
-## Project Structure
+- Node.js 18 or later.
+- Python 3.10 or later.
 
-See [README 中文版](./README.md#目录结构) for a file-tree map.
+Clone this repository
 
-## Contributing
+git clone https://github.com/DQGGG/lottery-assistant-v3.git
+cd lottery-assistant-v3
 
-PRs welcome — read [CONTRIBUTING.md](./CONTRIBUTING.md) first.
+Start the local server
 
-**Off-limits forever**:
-- "AI predicts next draw" (not because we haven't tried — because it's mathematically impossible to predict i.i.d. draws)
-- Features that facilitate gambling by minors
-- Closed-source scrapers without a replaceable source abstraction
+npm run serve
 
-## Disclaimer
+Open:
 
-- Lottery draws are random. Historical frequencies do not predict the future.
-- This tool produces **randomly-weighted suggestions** that do **not** improve your odds.
-- Play responsibly. Not for minors. Not legal advice. Not financial advice.
-- The authors do not profit from any purchase you make based on this tool's output.
+http://localhost:5173/
 
-## License
+Run tests
 
-[MIT](./LICENSE)
+npm test
+
+Python tests:
+
+npm run test:py
+
+Update historical data
+
+Update both lottery datasets:
+
+npm run update-data
+
+Update Double Color Ball only:
+
+npm run update:ssq
+
+Update Super Lotto only:
+
+npm run update:dlt
+
+Deployment
+
+This project is deployed using GitHub Pages.
+
+- Repository: https://github.com/DQGGG/lottery-assistant-v3
+- Live website: https://dqggg.github.io/lottery-assistant-v3/
+
+Changes pushed to the "main" branch are handled by the configured GitHub Actions workflows.
+
+Original Project and Attribution
+
+This project is based on the open-source project:
+
+"wanghao137/ssq-data-lab" (https://github.com/wanghao137/ssq-data-lab)
+
+Thanks to the original author and contributors for the data-analysis architecture, statistical modules, interface design, and foundational functionality.
+
+Lottery Assistant 3.0 extends and modifies the original project with additional features, interface adjustments, and independent development.
+
+The original MIT License and copyright notices are retained in this repository. Please refer to "LICENSE" (./LICENSE) for the applicable license terms.
+
+Disclaimer
+
+1. Lottery draws are random events. Historical results cannot predict future outcomes.
+2. Generated number combinations are random suggestions for entertainment and research, not winning predictions.
+3. Statistical analysis, historical frequencies, and sampling strategies do not change the mathematical probability of winning.
+4. This project is intended for adults and educational or recreational use only.
+5. Please use lottery products responsibly and never spend beyond your financial means.
+6. This project does not provide lottery purchasing services or earn revenue from users' lottery purchases.
+
+Contributing
+
+Bug reports and suggestions are welcome through GitHub Issues.
+
+- "Report an issue" (https://github.com/DQGGG/lottery-assistant-v3/issues)
+- "View source code" (https://github.com/DQGGG/lottery-assistant-v3)
+- "View the original project" (https://github.com/wanghao137/ssq-data-lab)
+
+Please read "CONTRIBUTING.md" (./CONTRIBUTING.md) before submitting contributions.
+
+License
+
+This project is distributed under the MIT License. See "LICENSE" (./LICENSE) for details.
