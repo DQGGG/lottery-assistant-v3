@@ -627,6 +627,82 @@ function onSaveDltTickets() {
     toast("保存失败，请检查手机存储空间");
   }
 }
+function onShowDltTicketHistory() {
+  const box = $("#ticketHistory");
+  const key = "lottery-assistant-ticket-history-v1";
+
+  try {
+    const history = JSON.parse(localStorage.getItem(key) || "[]");
+    box.style.display = "";
+
+    if (!history.length) {
+      box.innerHTML = `
+        <div class="ticket">
+          <div class="meta">选号历史</div>
+          <div>暂时还没有保存的号码</div>
+        </div>
+      `;
+      return;
+    }
+
+    const safe = value => String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;");
+
+    box.innerHTML = `
+      <div class="card-title">
+        选号历史 <span class="card-num">${history.length} 批记录</span>
+      </div>
+      ${history.map(item => `
+        <div class="ticket" style="display:block">
+          <div class="meta" style="margin-bottom:8px;font-weight:700">
+            ${item.lottery === "dlt" ? "大乐透" : "双色球"}
+          </div>
+          <div class="meta" style="margin-bottom:12px">
+            保存时间：${safe(new Date(item.savedAt).toLocaleString())}
+          </div>
+          ${item.tickets.map((ticket, index) => {
+            const parts = ticket.split("+");
+            const front = (parts[0] || "").trim().split(/\s+/);
+            const back = (parts[1] || "").trim().split(/\s+/);
+
+            return `
+              <div class="nums" style="margin:8px 0;align-items:center">
+                <span class="meta">#${index + 1}</span>
+                ${front.map(n => `<span class="ball red">${safe(n)}</span>`).join("")}
+                ${back.map(n => `<span class="ball blue">${safe(n)}</span>`).join("")}
+              </div>
+            `;
+          }).join("")}
+          <div style="text-align:right;margin-top:12px">
+            <button class="btn ghost" type="button"
+              data-delete-history="${item.id}">
+              删除这一批
+            </button>
+          </div>
+        </div>
+      `).join("")}
+    `;
+
+    box.querySelectorAll("[data-delete-history]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = Number(btn.dataset.deleteHistory);
+        const updated = JSON.parse(localStorage.getItem(key) || "[]")
+          .filter(item => item.id !== id);
+
+        localStorage.setItem(key, JSON.stringify(updated));
+        toast("已删除这一批号码");
+        onShowDltTicketHistory();
+      });
+    });
+  } catch (error) {
+    box.style.display = "";
+    box.innerHTML = `
+      <div class="ticket">读取历史记录失败，请检查浏览器本地存储。</div>
+    `;
+  }
+}
 function onRunBacktest() {
   const btn = $("#btnRunBacktest");
   const originalText = btn?.textContent || "运行回测";
