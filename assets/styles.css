@@ -1561,9 +1561,10 @@ a {
   font-size: 11px;
 }
 .ticket .nums .ball {
-  width: 32px;
-  height: 32px;
-  font-size: 12px;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
 }
 .ticket-right {
   display: flex;
