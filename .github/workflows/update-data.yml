@@ -3,7 +3,7 @@ name: Update Lottery Data
 on:
   schedule:
     # 北京时间每天 22:30 跑一次；无新开奖时脚本会 no-op。
-    - cron: "37 14 * * *"
+    - cron: "15 0 * * *"
   workflow_dispatch: {}
 
 permissions:
