@@ -15,6 +15,7 @@ import {
   expectedReturn, additionalBetEdge, withPrizeProbabilities,
   ticketsExpectedReturn, breakevenJackpot,
 } from "./dlt-prize.js";
+import { classifyHit as classifyDltHit } from "./dlt-prize.js";
 import { simulateChase } from "./dlt-chase.js";
 import {
   frontBackSumCorrelation, oddCountIndependenceTest,
