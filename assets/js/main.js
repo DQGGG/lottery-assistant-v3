@@ -656,7 +656,6 @@ function onShowTicketHistory() {
 </div>
 
 ${item.lottery === "ssq" ? `
-  ${item.lottery === "ssq" ? `
   <div style="margin:6px 0 12px 28px">
     <input type="text" inputmode="numeric"
       placeholder="请输入双色球期号"
@@ -677,7 +676,6 @@ ${item.lottery === "ssq" ? `
   </div>
 ` : ""}
 `;
-    `;
 
     box.querySelectorAll("[data-delete-history]").forEach(btn => {
       btn.addEventListener("click", () => {
