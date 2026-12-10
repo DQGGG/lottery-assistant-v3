@@ -792,7 +792,10 @@ const issue = issueInput?.value.trim() || "";
       result.textContent = "找不到这注历史号码";
       return;
     }
-
+if (!issue) {
+  result.textContent = "请先填写购买期号，再核对开奖";
+  return;
+}
     result.textContent =
       checkSsqTicketAgainstIssue(batch.tickets[ticketIndex], issue);
   });
