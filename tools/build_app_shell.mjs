@@ -32,15 +32,15 @@ const all = [...STYLES, ...jsFiles, ...EXTRAS];
 let sw = fs.readFileSync(SW_PATH, "utf8");
 
 // 提升版本号 (vXX → vXX+1)
-const versionRe = /const CACHE_VERSION = "ssq-lab-v(\d+)";/;
+const versionRe = /const CACHE_VERSION = "(.+-v)(\d+)";/;
 const m = sw.match(versionRe);
 if (!m) {
   console.error("未找到 CACHE_VERSION 行");
   process.exit(1);
 }
-const oldV = parseInt(m[1], 10);
+const oldV = parseInt(m[2], 10);
 const newV = oldV + 1;
-sw = sw.replace(versionRe, `const CACHE_VERSION = "ssq-lab-v${newV}";`);
+sw = sw.replace(versionRe, `const CACHE_VERSION = "${m[1]}${newV}";`);
 
 // 替换 APP_SHELL 数组
 const blockRe = /const APP_SHELL = \[[\s\S]*?\n\];/;
