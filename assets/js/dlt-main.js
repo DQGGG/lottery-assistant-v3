@@ -749,16 +749,18 @@ function onShowDltTicketHistory() {
           item.id === batchId && item.lottery === "dlt"
         );
 
-        const wrap = btn.parentElement;
-const result = wrap.querySelector("[data-check-dlt-result]");
+                const wrap = btn.parentElement;
+        const issueInput = wrap.querySelector("[data-check-dlt-issue]");
+        const result = wrap.querySelector("[data-check-dlt-result]");
+        const issue = issueInput.value.trim();
 
         if (!batch || !batch.tickets[ticketIndex]) {
           result.textContent = "找不到这注历史号码";
           return;
         }
 
-        result.textContent =
-          checkDltTicketAgainstLatest(batch.tickets[ticketIndex]);
+                result.textContent =
+          checkDltTicketAgainstIssue(batch.tickets[ticketIndex], issue);
       });
     });
         box.querySelectorAll("[data-delete-dlt-ticket-batch]").forEach(btn => {
