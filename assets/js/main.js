@@ -655,6 +655,13 @@ const wasOtherHistoryOpen = keepOtherHistoryOpen ?? (box.querySelector("details"
                 ${reds.map(n => `<span class="ball red">${escape(n)}</span>`).join("")}
                 <span class="ball blue">${escape(blue)}</span>
               </div>
+                            <label style="display:flex;align-items:center;gap:6px;margin:6px 0 8px 28px">
+                <input type="checkbox"
+                  data-purchase-ssq-batch="${item.id}"
+                  data-purchase-ssq-index="${index}"
+                  ${isPurchased ? "checked" : ""}>
+                <span>${isPurchased ? "已购买 · 已锁定 🔒" : "已购买"}</span>
+              </label>
               <div style="margin:6px 0 12px 28px">
                 <input type="text" inputmode="numeric"
                   placeholder="请输入双色球期号"
