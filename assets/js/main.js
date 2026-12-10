@@ -777,6 +777,43 @@ const id = Number(btn.dataset.deleteHistory);
       checkSsqTicketAgainstIssue(batch.tickets[ticketIndex], issue);
   });
 });
+        box.querySelectorAll("[data-purchase-ssq-batch]").forEach(input => {
+      input.addEventListener("change", () => {
+        const keepOpen = input.closest("details")?.open ?? false;
+        const batchId = Number(input.dataset.purchaseSsqBatch);
+        const ticketIndex = Number(input.dataset.purchaseSsqIndex);
+
+        const allHistory = JSON.parse(localStorage.getItem(key) || "[]");
+        const batch = allHistory.find(item =>
+          item.id === batchId && item.lottery === "ssq"
+        );
+
+        if (!batch || !batch.tickets[ticketIndex]) {
+          toast("找不到这注历史号码");
+          onShowTicketHistory(keepOpen);
+          return;
+        }
+
+        ensureTicketIds(batch);
+
+        const ticketId = batch.ticketIds[ticketIndex];
+        if (!Array.isArray(batch.purchasedTicketIds)) {
+          batch.purchasedTicketIds = [];
+        }
+
+        if (input.checked) {
+          if (!batch.purchasedTicketIds.includes(ticketId)) {
+            batch.purchasedTicketIds.push(ticketId);
+          }
+        } else {
+          batch.purchasedTicketIds =
+            batch.purchasedTicketIds.filter(id => id !== ticketId);
+        }
+
+        localStorage.setItem(key, JSON.stringify(allHistory));
+        onShowTicketHistory(keepOpen);
+      });
+    });
                 box.querySelectorAll("[data-delete-ticket-batch]").forEach(btn => {
       btn.addEventListener("click", () => {
         const keepOpen = btn.closest("details")?.open ?? false;
