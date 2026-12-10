@@ -682,7 +682,7 @@ const isPurchased = Array.isArray(item.purchasedTicketIds)
                 ${reds.map(n => `<span class="ball red">${escape(n)}</span>`).join("")}
                 <span class="ball blue">${escape(blue)}</span>
               </div>
-                            <label style="display:flex;align-items:center;gap:6px;margin:6px 0 8px 28px">
+                            <label class="check" style="display:flex;align-items:center;gap:6px;margin:6px 0 8px 28px">
                 <input type="checkbox"
                   data-purchase-ssq-batch="${item.id}"
                   data-purchase-ssq-index="${index}"
