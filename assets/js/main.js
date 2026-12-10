@@ -695,26 +695,29 @@ ${item.lottery === "ssq" ? `
       });
     });
     box.querySelectorAll("[data-check-ssq-batch]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const batchId = Number(btn.dataset.checkSsqBatch);
-        const ticketIndex = Number(btn.dataset.checkSsqIndex);
+  btn.addEventListener("click", () => {
+    const batchId = Number(btn.dataset.checkSsqBatch);
+    const ticketIndex = Number(btn.dataset.checkSsqIndex);
 
-        const history = JSON.parse(localStorage.getItem(key) || "[]");
-        const batch = history.find(item =>
-          item.id === batchId && item.lottery === "ssq"
-        );
+    const history = JSON.parse(localStorage.getItem(key) || "[]");
+    const batch = history.find(item =>
+      item.id === batchId && item.lottery === "ssq"
+    );
 
-        const result = btn.nextElementSibling;
+    const wrap = btn.parentElement;
+    const issueInput = wrap.querySelector("[data-check-ssq-issue]");
+    const result = wrap.querySelector("[data-check-ssq-result]");
+    const issue = issueInput.value.trim();
 
-        if (!batch || !batch.tickets[ticketIndex]) {
-          result.textContent = "找不到这注历史号码";
-          return;
-        }
+    if (!batch || !batch.tickets[ticketIndex]) {
+      result.textContent = "找不到这注历史号码";
+      return;
+    }
 
-        result.textContent =
-          checkSsqTicketAgainstLatest(batch.tickets[ticketIndex]);
-      });
-    });
+    result.textContent =
+      checkSsqTicketAgainstIssue(batch.tickets[ticketIndex], issue);
+  });
+});
   } catch (error) {
     box.style.display = "";
     box.innerHTML = `
