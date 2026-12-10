@@ -611,9 +611,12 @@ function onShowTicketHistory() {
       </div>
       ${history.map(item => `
         <div class="ticket" style="display:block">
-          <div class="meta" style="margin-bottom:12px">
-            保存时间：${escape(new Date(item.savedAt).toLocaleString())}
-          </div>
+  <div class="meta" style="margin-bottom:8px;font-weight:700">
+    ${item.lottery === "dlt" ? "大乐透" : "双色球"}
+  </div>
+  <div class="meta" style="margin-bottom:12px">
+    保存时间：${escape(new Date(item.savedAt).toLocaleString())}
+  </div>
 
           ${item.tickets.map((ticket, index) => {
             const parts = ticket.split("+");
