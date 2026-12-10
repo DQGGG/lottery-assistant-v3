@@ -657,7 +657,7 @@ function onSaveDltTickets() {
 function onShowDltTicketHistory() {
   const box = $("#ticketHistory");
   const key = "lottery-assistant-ticket-history-v1";
-
+const wasOtherHistoryOpen = box.querySelector("details")?.open ?? false;
   try {
     const history = JSON.parse(localStorage.getItem(key) || "[]")
   .filter(item => item.lottery === "dlt");
