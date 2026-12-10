@@ -729,7 +729,13 @@ const isPurchased = Array.isArray(item.purchasedTicketIds)
                 ${front.map(n => `<span class="ball red">${safe(n)}</span>`).join("")}
                 ${back.map(n => `<span class="ball blue">${safe(n)}</span>`).join("")}
               </div>
-
+<label class="check" style="display:flex;align-items:center;gap:6px;margin:6px 0 8px 28px">
+  <input type="checkbox"
+    data-purchase-dlt-batch="${item.id}"
+    data-purchase-dlt-index="${index}"
+    ${isPurchased ? "checked" : ""}>
+  <span>${isPurchased ? "已购买 · 已锁定 🔒" : "已购买"}</span>
+</label>
               ${item.lottery === "dlt" ? `
                 <div style="margin:6px 0 12px 28px">
                                     <input type="text" inputmode="numeric"
