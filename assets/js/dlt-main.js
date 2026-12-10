@@ -743,7 +743,7 @@ const wasOtherHistoryOpen = box.querySelector("details")?.open ?? false;
     const summary = document.createElement("summary");
     summary.textContent = `其他历史记录（${historyBatches.length - 1}批）`;
     details.appendChild(summary);
-
+details.open = wasOtherHistoryOpen;
     if (historyBatches.length > 1) {
       historyBatches.slice(1).forEach(batch => details.appendChild(batch));
     } else {
