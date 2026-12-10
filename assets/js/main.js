@@ -585,6 +585,47 @@ async function onCopyAll() {
   setTimeout(() => (btn.textContent = original), 1200);
   toast(`已复制 ${state.lastTickets.length} 注到剪贴板`);
 }
+function onShowTicketHistory() {
+  const box = $("#ticketHistory");
+  const key = "lottery-assistant-ticket-history-v1";
+
+  try {
+    const history = JSON.parse(localStorage.getItem(key) || "[]");
+
+    box.style.display = "";
+
+    if (!history.length) {
+      box.innerHTML = `
+        <div class="ticket">
+          <div>
+            <div class="meta">选号历史</div>
+            <div>暂时还没有保存的号码</div>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    box.innerHTML = `
+      <div class="card-title">选号历史 <span class="card-num">${history.length} 条记录</span></div>
+      ${history.map(item => `
+        <div class="ticket">
+          <div>
+            <div class="meta">${escape(new Date(item.savedAt).toLocaleString())}</div>
+            <div class="nums">
+              ${item.tickets.map(ticket => `<span>${escape(ticket)}</span>`).join("<br>")}
+            </div>
+          </div>
+        </div>
+      `).join("")}
+    `;
+  } catch (error) {
+    box.style.display = "";
+    box.innerHTML = `
+      <div class="ticket">读取历史记录失败，请检查浏览器本地存储。</div>
+    `;
+  }
+}
 function onSaveTickets() {
   if (!state.lastTickets.length) {
     toast("请先生成号码");
