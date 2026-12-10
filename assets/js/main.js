@@ -821,11 +821,30 @@ const issue = issueInput?.value.trim() || "";
           batch.purchasedTicketIds = [];
         }
 
-        if (input.checked) {
-          if (!batch.purchasedTicketIds.includes(ticketId)) {
-            batch.purchasedTicketIds.push(ticketId);
-          }
-        } else {
+        const controls = input.closest("[data-ticket-controls]");
+const issueInput = controls?.querySelector("[data-check-ssq-issue]");
+const issue = issueInput?.value.trim() || "";
+
+if (input.checked) {
+  if (!issue) {
+    toast("请先填写购买期号，再勾选已购买");
+    onShowTicketHistory(keepOpen);
+    return;
+  }
+
+  if (!batch.ticketIssues || typeof batch.ticketIssues !== "object") {
+    batch.ticketIssues = {};
+  }
+
+  batch.ticketIssues[ticketId] = issue;
+
+  if (!batch.purchasedTicketIds.includes(ticketId)) {
+    batch.purchasedTicketIds.push(ticketId);
+  }
+} else {
+  batch.purchasedTicketIds =
+    batch.purchasedTicketIds.filter(id => id !== ticketId);
+}
           batch.purchasedTicketIds =
             batch.purchasedTicketIds.filter(id => id !== ticketId);
         }
