@@ -676,7 +676,35 @@ function onShowTicketHistory() {
         </div>
       `).join("")}
     `;
+    const historyBatches = Array.from(box.children)
+      .filter(el => el.classList.contains("ticket"));
 
+    const latestCard = document.createElement("div");
+    latestCard.className = "ticket";
+    latestCard.innerHTML =
+      '<div class="meta" style="font-weight:700;margin-bottom:8px">最近一次选号</div>';
+
+    latestCard.appendChild(historyBatches[0]);
+
+    const otherCard = document.createElement("div");
+    otherCard.className = "ticket";
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = `其他历史记录（${historyBatches.length - 1}批）`;
+    details.appendChild(summary);
+
+    if (historyBatches.length > 1) {
+      historyBatches.slice(1).forEach(batch => details.appendChild(batch));
+    } else {
+      const empty = document.createElement("div");
+      empty.className = "meta";
+      empty.textContent = "暂无其他历史记录";
+      details.appendChild(empty);
+    }
+
+    otherCard.appendChild(details);
+    box.appendChild(latestCard);
+    box.appendChild(otherCard);
     box.querySelectorAll("[data-delete-history]").forEach(btn => {
       btn.addEventListener("click", () => {
         const id = Number(btn.dataset.deleteHistory);
