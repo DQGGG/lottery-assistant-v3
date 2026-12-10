@@ -637,8 +637,11 @@ function onShowTicketHistory(keepOtherHistoryOpen = null) {
   const key = "lottery-assistant-ticket-history-v1";
 const wasOtherHistoryOpen = keepOtherHistoryOpen ?? (box.querySelector("details")?.open ?? false);
   try {
-    const history = JSON.parse(localStorage.getItem(key) || "[]")
-  .filter(item => item.lottery === "ssq");
+        const allHistory = JSON.parse(localStorage.getItem(key) || "[]");
+    const history = allHistory.filter(item => item.lottery === "ssq");
+
+    history.forEach(item => ensureTicketIds(item));
+    localStorage.setItem(key, JSON.stringify(allHistory));
     box.style.display = "";
 
     if (!history.length) {
