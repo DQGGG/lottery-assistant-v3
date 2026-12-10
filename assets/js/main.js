@@ -591,7 +591,6 @@ function onShowTicketHistory() {
 
   try {
     const history = JSON.parse(localStorage.getItem(key) || "[]");
-
     box.style.display = "";
 
     if (!history.length) {
@@ -607,18 +606,51 @@ function onShowTicketHistory() {
     }
 
     box.innerHTML = `
-      <div class="card-title">选号历史 <span class="card-num">${history.length} 条记录</span></div>
+      <div class="card-title">
+        选号历史 <span class="card-num">${history.length} 批记录</span>
+      </div>
       ${history.map(item => `
-        <div class="ticket">
-          <div>
-            <div class="meta">${escape(new Date(item.savedAt).toLocaleString())}</div>
-            <div class="nums">
-              ${item.tickets.map(ticket => `<span>${escape(ticket)}</span>`).join("<br>")}
-            </div>
+        <div class="ticket" style="display:block">
+          <div class="meta" style="margin-bottom:12px">
+            保存时间：${escape(new Date(item.savedAt).toLocaleString())}
+          </div>
+
+          ${item.tickets.map((ticket, index) => {
+            const parts = ticket.split("+");
+            const reds = (parts[0] || "").trim().split(/\s+/);
+            const blue = (parts[1] || "").trim();
+
+            return `
+              <div class="nums" style="margin:8px 0;align-items:center">
+                <span class="meta">#${index + 1}</span>
+                ${reds.map(n => `<span class="ball red">${escape(n)}</span>`).join("")}
+                <span class="ball blue">${escape(blue)}</span>
+              </div>
+            `;
+          }).join("")}
+
+          <div style="text-align:right;margin-top:12px">
+            <button class="btn ghost" type="button"
+              data-delete-history="${item.id}">
+              删除这一批
+            </button>
           </div>
         </div>
       `).join("")}
     `;
+
+    box.querySelectorAll("[data-delete-history]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = Number(btn.dataset.deleteHistory);
+        const updated = JSON.parse(localStorage.getItem(key) || "[]")
+          .filter(item => item.id !== id);
+
+        localStorage.setItem(key, JSON.stringify(updated));
+        toast("已删除这一批号码");
+        onShowTicketHistory();
+      });
+    });
+
   } catch (error) {
     box.style.display = "";
     box.innerHTML = `
