@@ -2194,7 +2194,7 @@ a {
     margin-bottom: var(--space-6);
   }
   .hero h1 {
-    font-size: clamp(28px, 7vw, 42px) !important;
+    font-size: clamp(24px, 6vw, 36px) !important;
     line-height: 1.15 !important;
   }
   .hero .sub { font-size: 14px; }
@@ -2303,7 +2303,7 @@ a {
 
 /* —— ≤414 (iPhone 13/14/15) —— */
 @media (max-width: 414px) {
-  .hero h1 { font-size: clamp(24px, 7.5vw, 32px) !important; }
+  .hero h1 { font-size: clamp(22px, 6vw, 28px) !important; }
   .hero {
     gap: 14px;
     margin-bottom: 18px;
