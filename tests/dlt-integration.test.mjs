@@ -29,7 +29,7 @@ test("DLT page is wired to DLT data, styles, and controller", () => {
   assert.ok(existsSync(page), "dlt.html should exist");
   const html = read("dlt.html");
 
-  assert.match(html, /<title>大乐透数据实验室 · DLT Data Lab<\/title>/);
+  assert.match(html, /<title>彩票助手 3\.0 - 大乐透<\/title>/);
   assert.match(html, /data\/dlt-draws\.js/);
   assert.match(html, /assets\/js\/dlt-main\.js/);
   assert.match(html, /assets\/dlt-styles\.css/);
