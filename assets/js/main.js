@@ -708,12 +708,13 @@ details.open = wasOtherHistoryOpen;
     box.querySelectorAll("[data-delete-history]").forEach(btn => {
       btn.addEventListener("click", () => {
         const id = Number(btn.dataset.deleteHistory);
+        const id = Number(btn.dataset.deleteHistory);
         const updated = JSON.parse(localStorage.getItem(key) || "[]")
           .filter(item => item.id !== id);
 
         localStorage.setItem(key, JSON.stringify(updated));
         toast("已删除这一批号码");
-        onShowTicketHistory();
+        onShowTicketHistory(keepOpen);
       });
     });
     box.querySelectorAll("[data-check-ssq-batch]").forEach(btn => {
