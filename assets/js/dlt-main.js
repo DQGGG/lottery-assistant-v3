@@ -895,7 +895,7 @@ function bindInteractions() {
   $("#btnGen")?.addEventListener("click", onGenerate);
   $("#btnCopyAll")?.addEventListener("click", onCopyAll);
   $("#btnSaveTickets")?.addEventListener("click", onSaveDltTickets);
-  $("#btnTicketHistory")?.addEventListener("click", onShowDltTicketHistory);
+  $("#btnTicketHistory")?.addEventListener("click", () => onShowDltTicketHistory(false));
   $("#btnRunBacktest")?.addEventListener("click", onRunBacktest);
   $("#btnSearch")?.addEventListener("click", onSearch);
   $("#qIssue")?.addEventListener("keydown", (e) => {
