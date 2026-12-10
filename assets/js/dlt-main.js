@@ -741,7 +741,8 @@ function onShowDltTicketHistory() {
           item.id === batchId && item.lottery === "dlt"
         );
 
-        const result = btn.nextElementSibling;
+        const wrap = btn.parentElement;
+const result = wrap.querySelector("[data-check-dlt-result]");
 
         if (!batch || !batch.tickets[ticketIndex]) {
           result.textContent = "找不到这注历史号码";
