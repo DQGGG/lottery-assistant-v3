@@ -571,8 +571,4 @@ body[data-lottery="dlt"] .ball.plus::before {
     order: 3;
     margin-top: 4px;
   }
-  body[data-lottery="dlt"] .topbar {
-    grid-template-columns: 1fr auto;
-    gap: 10px;
-  }
 }
