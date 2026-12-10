@@ -467,6 +467,7 @@ function runLegacyGenerator({ freqR, freqB, cfg, avoidLast }) {
   state.lastTickets = result.tickets;
   renderTickets(result.tickets, { tries: result.tries, failureReasons: result.failureReasons });
   $("#btnCopyAll").disabled = result.tickets.length === 0;
+  $("#btnSaveTickets").disabled = result.tickets.length === 0;
   const parsed = [
     cfg.includeRed.length ? `胆码 ${cfg.includeRed.length}` : "",
     cfg.excludeRed.length ? `排除红 ${cfg.excludeRed.length}` : "",
