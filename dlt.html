@@ -664,10 +664,13 @@
                 <input id="genN" type="number" min="1" max="20" value="5" />
               </label>
               <button id="btnGen" class="btn primary" type="button">生成推荐</button>
-              <button id="btnCopyAll" class="btn ghost" type="button" disabled>复制全部</button>
-              <span class="fine muted" id="genDiag"></span>
-            </div>
-            <div class="results" id="results"></div>
+<button id="btnCopyAll" class="btn ghost" type="button" disabled>复制全部</button>
+<button id="btnSaveTickets" class="btn ghost" type="button">保存号码</button>
+<button id="btnTicketHistory" class="btn ghost" type="button">选号历史</button>
+<span class="fine muted" id="genDiag"></span>
+</div>
+<div class="results" id="results"></div>
+<div id="ticketHistory" class="results" style="display:none"></div>
             <div class="sampler-diag" id="samplerDiag" style="display:none"></div>
             <div class="hint">号码会在你的浏览器本地生成，不会上传任何信息。<strong>所有引擎仅是更高级的随机采样器，不预测中奖号码。</strong></div>
           </div>
