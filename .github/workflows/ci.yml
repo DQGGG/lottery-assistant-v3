@@ -31,7 +31,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run python tests
-        run: python -m unittest discover -s tools -p "test_*.py" -v
+        run: python -m unittest discover -s tests -p "test_*.py" -v
 
   e2e-tests:
     name: E2E · puppeteer
