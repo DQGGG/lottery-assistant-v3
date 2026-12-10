@@ -634,15 +634,14 @@ function onShowTicketHistory() {
       <div class="card-title">
         选号历史 <span class="card-num">${history.length} 批记录</span>
       </div>
-      ${history.map(item => `
+            ${history.map(item => `
         <div class="ticket" style="display:block">
-  <div class="meta" style="margin-bottom:8px;font-weight:700">
-    ${item.lottery === "dlt" ? "大乐透" : "双色球"}
-  </div>
-  <div class="meta" style="margin-bottom:12px">
-    保存时间：${escape(new Date(item.savedAt).toLocaleString())}
-  </div>
-
+          <div class="meta" style="margin-bottom:8px;font-weight:700">
+            双色球
+          </div>
+          <div class="meta" style="margin-bottom:12px">
+            保存时间：${escape(new Date(item.savedAt).toLocaleString())}
+          </div>
           ${item.tickets.map((ticket, index) => {
             const parts = ticket.split("+");
             const reds = (parts[0] || "").trim().split(/\s+/);
@@ -653,29 +652,30 @@ function onShowTicketHistory() {
                 <span class="meta">#${index + 1}</span>
                 ${reds.map(n => `<span class="ball red">${escape(n)}</span>`).join("")}
                 <span class="ball blue">${escape(blue)}</span>
-</div>
-
-${item.lottery === "ssq" ? `
-  <div style="margin:6px 0 12px 28px">
-    <input type="text" inputmode="numeric"
-      placeholder="请输入双色球期号"
-      data-check-ssq-issue="${item.id}-${index}"
-      style="width:150px;margin-right:6px">
-    <button class="btn ghost" type="button"
-      data-check-ssq-batch="${item.id}"
-      data-check-ssq-index="${index}">
-      核对开奖
-    </button>
-    <button class="btn ghost" type="button"
-      data-delete-ticket-batch="${item.id}"
-      data-delete-ticket-index="${index}">
-      删除本注
-    </button>
-    <div class="meta" data-check-ssq-result="${item.id}-${index}"
-      style="margin-top:6px"></div>
-  </div>
-` : ""}
-`;
+              </div>
+              <div style="margin:6px 0 12px 28px">
+                <input type="text" inputmode="numeric"
+                  placeholder="请输入双色球期号"
+                  data-check-ssq-issue="${item.id}-${index}"
+                  style="width:150px;margin-right:6px">
+                <button class="btn ghost" type="button"
+                  data-check-ssq-batch="${item.id}"
+                  data-check-ssq-index="${index}">
+                  核对开奖
+                </button>
+                <button class="btn ghost" type="button"
+                  data-delete-ticket-batch="${item.id}"
+                  data-delete-ticket-index="${index}">
+                  删除本注
+                </button>
+                <div class="meta" data-check-ssq-result="${item.id}-${index}"
+                  style="margin-top:6px"></div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `).join("")}
+    `;
 
     box.querySelectorAll("[data-delete-history]").forEach(btn => {
       btn.addEventListener("click", () => {
