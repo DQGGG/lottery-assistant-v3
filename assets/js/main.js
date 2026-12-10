@@ -609,7 +609,7 @@ function checkSsqTicketAgainstIssue(ticket, issue) {
 
   return `对照第${target.issue}期：红球命中${redHit}个，蓝球命中${blueHit}个，${level ? `中${level}等奖` : "未中奖"}`;
 }
-function onShowTicketHistory() {
+function onShowTicketHistory(keepOtherHistoryOpen = null) {
   const box = $("#ticketHistory");
   const key = "lottery-assistant-ticket-history-v1";
 const wasOtherHistoryOpen = box.querySelector("details")?.open ?? false;
