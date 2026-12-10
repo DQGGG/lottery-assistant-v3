@@ -915,7 +915,7 @@ if (input.checked) {
           item.id === batchId && item.lottery === "dlt"
         );
 
-                const wrap = btn.parentElement;
+                const wrap = btn.closest("[data-ticket-controls]");
         const issueInput = wrap.querySelector("[data-check-dlt-issue]");
         const result = wrap.querySelector("[data-check-dlt-result]");
         const issue = issueInput.value.trim();
