@@ -630,6 +630,7 @@ function bindInteractions() {
   });
   $("#btnGen").addEventListener("click", onGenerate);
   $("#btnCopyAll").addEventListener("click", onCopyAll);
+  $("#btnSaveTickets").addEventListener("click", onSaveTickets);
   $("#btnSearch").addEventListener("click", onSearch);
   $("#qIssue").addEventListener("keydown", (e) => {
     if (e.key === "Enter") onSearch();
