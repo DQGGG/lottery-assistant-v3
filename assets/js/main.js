@@ -707,8 +707,8 @@ details.open = wasOtherHistoryOpen;
     box.appendChild(otherCard);
     box.querySelectorAll("[data-delete-history]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const id = Number(btn.dataset.deleteHistory);
-        const id = Number(btn.dataset.deleteHistory);
+        const keepOpen = btn.closest("details")?.open ?? false;
+const id = Number(btn.dataset.deleteHistory);
         const updated = JSON.parse(localStorage.getItem(key) || "[]")
           .filter(item => item.id !== id);
 
