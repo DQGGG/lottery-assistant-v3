@@ -752,6 +752,32 @@ function onShowDltTicketHistory() {
           checkDltTicketAgainstLatest(batch.tickets[ticketIndex]);
       });
     });
+        box.querySelectorAll("[data-delete-dlt-ticket-batch]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const batchId = Number(btn.dataset.deleteDltTicketBatch);
+        const ticketIndex = Number(btn.dataset.deleteDltTicketIndex);
+
+        const history = JSON.parse(localStorage.getItem(key) || "[]");
+        const batch = history.find(item =>
+          item.id === batchId && item.lottery === "dlt"
+        );
+
+        if (!batch || !batch.tickets[ticketIndex]) {
+          toast("找不到这注历史号码");
+          return;
+        }
+
+        batch.tickets.splice(ticketIndex, 1);
+
+        const updated = batch.tickets.length
+          ? history
+          : history.filter(item => item.id !== batchId);
+
+        localStorage.setItem(key, JSON.stringify(updated));
+        toast("已删除这一注号码");
+        onShowDltTicketHistory();
+      });
+    });
   } catch (error) {
     box.style.display = "";
     box.innerHTML = `
