@@ -801,6 +801,43 @@ details.open = wasOtherHistoryOpen;
         onShowDltTicketHistory();
       });
     });
+    box.querySelectorAll("[data-purchase-dlt-batch]").forEach(input => {
+  input.addEventListener("change", () => {
+    const keepOpen = input.closest("details")?.open ?? false;
+    const batchId = Number(input.dataset.purchaseDltBatch);
+    const ticketIndex = Number(input.dataset.purchaseDltIndex);
+
+    const allHistory = JSON.parse(localStorage.getItem(key) || "[]");
+    const batch = allHistory.find(item =>
+      item.id === batchId && item.lottery === "dlt"
+    );
+
+    if (!batch || !batch.tickets[ticketIndex]) {
+      toast("找不到这注历史号码");
+      onShowDltTicketHistory(keepOpen);
+      return;
+    }
+
+    ensureDltTicketIds(batch);
+
+    const ticketId = batch.ticketIds[ticketIndex];
+    if (!Array.isArray(batch.purchasedTicketIds)) {
+      batch.purchasedTicketIds = [];
+    }
+
+    if (input.checked) {
+      if (!batch.purchasedTicketIds.includes(ticketId)) {
+        batch.purchasedTicketIds.push(ticketId);
+      }
+    } else {
+      batch.purchasedTicketIds =
+        batch.purchasedTicketIds.filter(id => id !== ticketId);
+    }
+
+    localStorage.setItem(key, JSON.stringify(allHistory));
+    onShowDltTicketHistory(keepOpen);
+  });
+});
         box.querySelectorAll("[data-check-dlt-batch]").forEach(btn => {
       btn.addEventListener("click", () => {
         const batchId = Number(btn.dataset.checkDltBatch);
