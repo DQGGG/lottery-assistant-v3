@@ -699,25 +699,23 @@ function onShowDltTicketHistory() {
               </div>
 
               ${item.lottery === "dlt" ? `
+                              ${item.lottery === "dlt" ? `
                 <div style="margin:6px 0 12px 28px">
                   <button class="btn ghost" type="button"
                     data-check-dlt-batch="${item.id}"
                     data-check-dlt-index="${index}">
                     核对最新开奖
                   </button>
+                  <button class="btn ghost" type="button"
+                    data-delete-dlt-ticket-batch="${item.id}"
+                    data-delete-dlt-ticket-index="${index}">
+                    删除本注
+                  </button>
                   <div class="meta" data-check-dlt-result="${item.id}-${index}"
                     style="margin-top:6px"></div>
                 </div>
               ` : ""}
             `;
-          }).join("")}
-          <div style="text-align:right;margin-top:12px">
-            <button class="btn ghost" type="button"
-              data-delete-history="${item.id}">
-              删除这一批
-            </button>
-          </div>
-        </div>
       `).join("")}
     `;
 
