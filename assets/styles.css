@@ -419,7 +419,6 @@ a {
   letter-spacing: 0;
   line-height: 1.1;
   color: var(--text);
-   white-space: nowrap;
 }
 
 /* —— Tabs —— 编号化 chapter 切换 —— */
