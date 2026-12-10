@@ -610,7 +610,8 @@ function onShowTicketHistory() {
   const key = "lottery-assistant-ticket-history-v1";
 
   try {
-    const history = JSON.parse(localStorage.getItem(key) || "[]");
+    const history = JSON.parse(localStorage.getItem(key) || "[]")
+  .filter(item => item.lottery === "ssq");
     box.style.display = "";
 
     if (!history.length) {
