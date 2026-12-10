@@ -444,6 +444,7 @@ function onGenerate() {
   } catch (e) {
     state.lastTickets = [];
     $("#btnCopyAll").disabled = true;
+    $("#btnSaveTickets").disabled = true;
     showGenError(e.message || String(e));
     setGenDiagnostics("");
     renderSamplerDiagnostics(null);
