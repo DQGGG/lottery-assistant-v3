@@ -1,4 +1,4 @@
-/* =========================================================
+7/* =========================================================
    SSQ Data Lab · Atelier Stat
    编辑级数据工作台 · 双主题 · 零运行依赖
    v3 · 2026-05 · committed aesthetic: laboratory editorial
@@ -419,6 +419,7 @@ a {
   letter-spacing: 0;
   line-height: 1.1;
   color: var(--text);
+   white-space: nowrap;
 }
 
 /* —— Tabs —— 编号化 chapter 切换 —— */
