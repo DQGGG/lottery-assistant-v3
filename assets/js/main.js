@@ -586,6 +586,25 @@ async function onCopyAll() {
   setTimeout(() => (btn.textContent = original), 1200);
   toast(`已复制 ${state.lastTickets.length} 注到剪贴板`);
 }
+function checkSsqTicketAgainstLatest(ticket) {
+  const latest = state.draws[state.draws.length - 1];
+
+  if (!latest) return "开奖数据尚未加载";
+
+  const parts = ticket.split("+");
+  const reds = (parts[0] || "").trim().split(/\s+/).map(Number);
+  const blue = Number((parts[1] || "").trim());
+
+  if (reds.length !== 6 || !Number.isInteger(blue)) {
+    return "号码格式无法识别";
+  }
+
+  const redHit = reds.filter(n => latest.reds.includes(n)).length;
+  const blueHit = blue === latest.blue ? 1 : 0;
+  const level = classifySsqHit(redHit, blueHit);
+
+  return `对照第${latest.issue}期：红球命中${redHit}个，蓝球命中${blueHit}个，${level ? `中${level}等奖` : "未中奖"}`;
+}
 function onShowTicketHistory() {
   const box = $("#ticketHistory");
   const key = "lottery-assistant-ticket-history-v1";
