@@ -799,7 +799,7 @@ const issue = issueInput?.value.trim() || "";
 });
     box.querySelectorAll("[data-check-ssq-issue]").forEach(input => {
   input.addEventListener("change", () => {
-    const keepOpen = input.closest("details")?.open ?? false;
+    
     const parts = input.dataset.checkSsqIssue.split("-");
     const batchId = Number(parts[0]);
     const ticketIndex = Number(parts[1]);
@@ -826,7 +826,13 @@ const issue = issueInput?.value.trim() || "";
     }
 
     localStorage.setItem(key, JSON.stringify(allHistory));
-    onShowTicketHistory(keepOpen);
+
+const purchaseInput = input.closest("[data-ticket-controls]")
+  ?.querySelector("[data-purchase-ssq-batch]");
+
+if (purchaseInput?.checked) {
+  input.disabled = true;
+}
   });
 });
         box.querySelectorAll("[data-purchase-ssq-batch]").forEach(input => {
