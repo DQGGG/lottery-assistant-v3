@@ -654,10 +654,10 @@ function onSaveDltTickets() {
     toast("保存失败，请检查手机存储空间");
   }
 }
-function onShowDltTicketHistory() {
+function onShowDltTicketHistory(keepOtherHistoryOpen = null) {
   const box = $("#ticketHistory");
   const key = "lottery-assistant-ticket-history-v1";
-const wasOtherHistoryOpen = box.querySelector("details")?.open ?? false;
+const wasOtherHistoryOpen = keepOtherHistoryOpen ?? (box.querySelector("details")?.open ?? false);
   try {
     const history = JSON.parse(localStorage.getItem(key) || "[]")
   .filter(item => item.lottery === "dlt");
