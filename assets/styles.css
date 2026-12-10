@@ -1559,10 +1559,6 @@ a {
   height: 28px;
   font-size: 11px;
 }
-
-#ticketHistory .nums .ball {
-  flex-shrink: 0;
-}
 .ticket .nums .ball {
   width: 32px;
   height: 32px;
