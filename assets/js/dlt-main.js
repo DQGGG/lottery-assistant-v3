@@ -822,7 +822,7 @@ const updated = allHistory.filter(item => item.id !== id);
     });
     box.querySelectorAll("[data-check-dlt-issue]").forEach(input => {
   input.addEventListener("change", () => {
-    const keepOpen = input.closest("details")?.open ?? false;
+    
     const parts = input.dataset.checkDltIssue.split("-");
     const batchId = Number(parts[0]);
     const ticketIndex = Number(parts[1]);
@@ -849,7 +849,13 @@ const updated = allHistory.filter(item => item.id !== id);
     }
 
     localStorage.setItem(key, JSON.stringify(allHistory));
-    onShowDltTicketHistory(keepOpen);
+
+const purchaseInput = input.closest("[data-ticket-controls]")
+  ?.querySelector("[data-purchase-dlt-batch]");
+
+if (purchaseInput?.checked) {
+  input.disabled = true;
+}
   });
 });
     box.querySelectorAll("[data-purchase-dlt-batch]").forEach(input => {
