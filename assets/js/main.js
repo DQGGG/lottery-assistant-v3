@@ -33,6 +33,7 @@ import {
 import { redChi, blueChi, chiSquaredPValue } from "./chi-square.js";
 import { danTuoTickets, complexTickets, combinations, priceOf } from "./combinatorics.js";
 import { analyzeDantuo, analyzeComplex, singleTicketAnalysis } from "./dantuo-prize.js";
+import { classifyHit as classifySsqHit } from "./ssq-prize.js";
 import { buildTrendMatrix } from "./trend.js";
 import { missStats, missStatsWithSignificance } from "./miss-stats.js";
 import {
