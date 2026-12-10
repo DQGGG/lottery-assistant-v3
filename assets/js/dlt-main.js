@@ -1,4 +1,4 @@
-// 大乐透主控制器：与 main.js 同构，但全部基于 DLT 配置（5 选 35 + 2 选 12）。
+8// 大乐透主控制器：与 main.js 同构，但全部基于 DLT 配置（5 选 35 + 2 选 12）。
 import { $, $$, clamp, pad2, parseNumList } from "./utils.js";
 import { loadDltDraws } from "./dlt-data.js";
 import { DLT_CONFIG } from "./lottery-config.js";
@@ -698,8 +698,7 @@ function onShowDltTicketHistory() {
                                 ${back.map(n => `<span class="ball blue">${safe(n)}</span>`).join("")}
               </div>
 
-              ${item.lottery === "dlt" ? `
-                              ${item.lottery === "dlt" ? `
+                            ${item.lottery === "dlt" ? `
                 <div style="margin:6px 0 12px 28px">
                   <button class="btn ghost" type="button"
                     data-check-dlt-batch="${item.id}"
@@ -716,8 +715,6 @@ function onShowDltTicketHistory() {
                 </div>
               ` : ""}
             `;
-      `).join("")}
-    `;
 
     box.querySelectorAll("[data-delete-history]").forEach(btn => {
       btn.addEventListener("click", () => {
