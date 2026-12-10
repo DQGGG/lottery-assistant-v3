@@ -604,6 +604,29 @@ async function onCopyAll() {
   setTimeout(() => (btn.textContent = original), 1200);
   toast(`已复制 ${state.lastTickets.length} 注到剪贴板`);
 }
+function checkDltTicketAgainstLatest(ticket) {
+  const latest = state.draws[state.draws.length - 1];
+
+  if (!latest) return "开奖数据尚未加载";
+
+  const parts = ticket.split("+");
+  const front = (parts[0] || "").trim().split(/\s+/).map(Number);
+  const back = (parts[1] || "").trim().split(/\s+/).map(Number);
+
+  if (
+    front.length !== 5 ||
+    back.length !== 2 ||
+    [...front, ...back].some(n => !Number.isInteger(n))
+  ) {
+    return "号码格式无法识别";
+  }
+
+  const frontHit = front.filter(n => latest.front.includes(n)).length;
+  const backHit = back.filter(n => latest.back.includes(n)).length;
+  const level = classifyDltHit(frontHit, backHit);
+
+  return `对照第${latest.issue}期：前区命中${frontHit}个，后区命中${backHit}个，${level ? `中${level}等奖` : "未中奖"}`;
+}
 function onSaveDltTickets() {
   if (!state.lastTickets.length) {
     toast("请先生成号码");
