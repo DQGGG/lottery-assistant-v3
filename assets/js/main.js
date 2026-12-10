@@ -797,6 +797,38 @@ const issue = issueInput?.value.trim() || "";
       checkSsqTicketAgainstIssue(batch.tickets[ticketIndex], issue);
   });
 });
+    box.querySelectorAll("[data-check-ssq-issue]").forEach(input => {
+  input.addEventListener("change", () => {
+    const keepOpen = input.closest("details")?.open ?? false;
+    const parts = input.dataset.checkSsqIssue.split("-");
+    const batchId = Number(parts[0]);
+    const ticketIndex = Number(parts[1]);
+
+    const allHistory = JSON.parse(localStorage.getItem(key) || "[]");
+    const batch = allHistory.find(item =>
+      item.id === batchId && item.lottery === "ssq"
+    );
+
+    if (!batch || !batch.tickets[ticketIndex]) return;
+
+    ensureTicketIds(batch);
+    const ticketId = batch.ticketIds[ticketIndex];
+    const issue = input.value.trim();
+
+    if (!batch.ticketIssues || typeof batch.ticketIssues !== "object") {
+      batch.ticketIssues = {};
+    }
+
+    if (issue) {
+      batch.ticketIssues[ticketId] = issue;
+    } else {
+      delete batch.ticketIssues[ticketId];
+    }
+
+    localStorage.setItem(key, JSON.stringify(allHistory));
+    onShowTicketHistory(keepOpen);
+  });
+});
         box.querySelectorAll("[data-purchase-ssq-batch]").forEach(input => {
       input.addEventListener("change", () => {
         const keepOpen = input.closest("details")?.open ?? false;
