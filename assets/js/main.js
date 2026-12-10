@@ -500,6 +500,7 @@ function runAdvancedGenerator({ freqR, freqB, totalDraws, cfg, avoidLast, engine
     failureReasons: result.diagnostics.failureReasons || {},
   });
   $("#btnCopyAll").disabled = result.tickets.length === 0;
+  $("#btnSaveTickets").disabled = result.tickets.length === 0;
   setGenDiagnostics(
     `${result.diagnostics.samplerLabel || engine} · 已生成 ${result.tickets.length}/${cfg.count} 注 · ${priceOf(result.tickets.length)} 元`
   );
