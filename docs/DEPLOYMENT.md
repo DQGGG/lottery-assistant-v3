@@ -1,59 +1,103 @@
-# Deployment · 部署指南
+部署指南 · Deployment Guide
 
-## 推荐：双通道部署
+本文档介绍如何部署自己的彩票助手 3.0 项目。
 
-| 通道 | 目标受众 | 国内访问 | 备案要求 | 当前状态 |
-|---|---|---|---|---|
-| [GitHub Pages](https://wanghao137.github.io/ssq-data-lab/) | 海外 / 技术用户 | 时好时坏 | ❌ | ✅ 已上线 |
-| [**Cloudflare Pages**](https://ssq-data-lab.pages.dev/) | 国内用户 | 相对稳定 | ❌ | ✅ 已上线 |
+1. 项目地址
 
-## 1. GitHub Pages（自动）
+- GitHub 仓库： https://github.com/DQGGG/lottery-assistant-v3
+- GitHub Pages： https://dqggg.github.io/lottery-assistant-v3/
+- 双色球页面： https://dqggg.github.io/lottery-assistant-v3/
+- 大乐透页面： https://dqggg.github.io/lottery-assistant-v3/dlt.html
 
-已配置 `.github/workflows/pages.yml`：
+2. GitHub Pages 自动部署
 
-1. 仓库 Settings → Pages → Build and deployment → Source 选 **GitHub Actions**
-2. push 到 `main` 即触发部署
-3. 访问地址：<https://wanghao137.github.io/ssq-data-lab/>
+本项目已经配置 GitHub Actions 工作流：
 
-## 2. Cloudflare Pages（国内友好，推荐）
+".github/workflows/pages.yml"
 
-CF Pages 不需要备案，免费额度无限，在国内访问比 vercel.app / netlify.app 稳定。
+部署步骤：
 
-**步骤（踩坑后的正确版）**：
+1. 登录 GitHub，打开 "DQGGG/lottery-assistant-v3" 仓库。
+2. 进入 Settings → Pages。
+3. 在 Build and deployment 中，将 Source 设置为 GitHub Actions。
+4. 保存设置。
+5. 向 "main" 分支提交代码后，工作流会自动部署网站。
 
-1. 登录 <https://dash.cloudflare.com/> → **Workers & Pages**
-2. 点 **Create application**，**务必选 Pages 标签页，不是 Workers**
-   - 两者 UI 相似，走错会用 Worker 模式部署（拉 wrangler 二进制会超 25MB 大小限制）
-   - 如果找不到 Pages 入口，直接用 URL：`https://dash.cloudflare.com/?to=/:account/pages/new`
-3. 选 **Connect to Git** → 授权并选中这个仓库
-4. Build 配置：
-   - Project name: `ssq-data-lab`（决定 `xxx.pages.dev` 前缀）
-   - Production branch: `main`
-   - **Framework preset: None**（必须）
-   - **Build command: 留空**
-   - **Build output directory: 留空**（或填 `/`）
-5. **Save and Deploy**
+也可以进入仓库的 Actions 页面，手动运行 Deploy to GitHub Pages 工作流。
 
-1-2 分钟后即自动上线，本项目实测：<https://ssq-data-lab.pages.dev/>
+部署完成后访问：
 
-### 绑自定义域名
+https://dqggg.github.io/lottery-assistant-v3/
 
-Cloudflare Pages → Custom domains → Set up a custom domain → 按提示改 DNS CNAME 即可。
+注意：工作流配置了部分路径忽略规则，修改文档、测试文件等内容时，不一定触发网页部署。
 
-## 3. 其他托管
+3. 历史开奖数据自动更新
 
-- **Netlify** / **Vercel**：同样 connect-to-git 即可；`vercel.app` 在国内访问较差
-- **腾讯云 COS / 阿里云 OSS**：更稳但**需要备案**才能开静态网站；适合自有域名的正式项目
-- **GitCode Pages**：国内 Gitee 式服务，需要账号实名
+本项目配置了：
 
-## 4. 本地预览
+".github/workflows/update-data.yml"
 
-```bash
+自动更新任务：
+
+- 每天北京时间 22:30 运行。
+- 分别更新双色球和大乐透历史开奖数据。
+- 如果没有新开奖数据，脚本不会产生无意义的提交。
+- 数据有变化时，自动提交更新到 "main" 分支。
+
+也可以在 GitHub Actions 中手动运行 Update Lottery Data 工作流。
+
+4. 本地运行
+
+环境要求
+
+- Node.js 18 或更高版本。
+- Python 3.10 或更高版本。
+
+克隆仓库：
+
+git clone https://github.com/DQGGG/lottery-assistant-v3.git
+cd lottery-assistant-v3
+
+启动本地服务器：
+
 npm run serve
-# 打开 http://localhost:5173/
-```
 
-## 数据更新
+打开：
 
-`data/draws.json` 与 `data/dlt-draws.json` 会由 `.github/workflows/update-data.yml` 自动维护；workflow 每天北京时间 22:30 运行，无新开奖时自动 no-op。
-部署流水线只需上传静态文件，不需要运行 Python。
+http://localhost:5173/
+
+5. 运行测试
+
+运行 JavaScript 测试：
+
+npm test
+
+运行 Python 数据处理测试：
+
+npm run test:py
+
+6. 数据更新命令
+
+更新双色球和大乐透：
+
+npm run update-data
+
+只更新双色球：
+
+npm run update:ssq
+
+只更新大乐透：
+
+npm run update:dlt
+
+7. 部署说明
+
+本项目是静态网站，GitHub Pages 部署不需要额外的前端构建步骤。
+
+请保留 ".github/workflows/" 中的工作流配置，以及数据目录和项目运行所需的文件。
+
+8. 版权与来源
+
+本项目基于开源项目 "wanghao137/ssq-data-lab" (https://github.com/wanghao137/ssq-data-lab) 进行二次开发。
+
+原项目采用 MIT License。本仓库保留原作者版权声明和许可证文本。使用、修改和分发时，请遵守仓库根目录 "LICENSE" 文件中的条款。
