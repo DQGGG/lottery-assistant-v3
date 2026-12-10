@@ -730,33 +730,39 @@ const isPurchased = Array.isArray(item.purchasedTicketIds)
                 ${front.map(n => `<span class="ball red">${safe(n)}</span>`).join("")}
                 ${back.map(n => `<span class="ball blue">${safe(n)}</span>`).join("")}
               </div>
-<label class="check" style="display:flex;align-items:center;gap:6px;margin:6px 0 8px 28px">
-  <input type="checkbox"
-    data-purchase-dlt-batch="${item.id}"
-    data-purchase-dlt-index="${index}"
-    ${isPurchased ? "checked" : ""}>
-  <span>${isPurchased ? "已购买 · 已锁定 🔒" : "已购买"}</span>
-</label>
-              ${item.lottery === "dlt" ? `
-                <div style="margin:6px 0 12px 28px">
-                                    <input type="text" inputmode="numeric"
-                    placeholder="请输入大乐透期号"
-                    data-check-dlt-issue="${item.id}-${index}"
-                    style="width:150px;margin-right:6px">
-                  <button class="btn ghost" type="button"
-                    data-check-dlt-batch="${item.id}"
-                    data-check-dlt-index="${index}">
-                    核对开奖
-                  </button>
-                  <button class="btn ghost" type="button"
-                    data-delete-dlt-ticket-batch="${item.id}"
-                    data-delete-dlt-ticket-index="${index}">
-                    删除本注
-                  </button>
-                  <div class="meta" data-check-dlt-result="${item.id}-${index}"
-                    style="margin-top:6px"></div>
-                </div>
-              ` : ""}
+<div data-ticket-controls="${ticketId}">
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 4px 28px">
+    <label class="check" style="display:flex;align-items:center;gap:6px;margin:0;padding:0">
+      <input type="checkbox"
+        data-purchase-dlt-batch="${item.id}"
+        data-purchase-dlt-index="${index}"
+        ${isPurchased ? "checked" : ""}>
+      <span>${isPurchased ? "已购买 · 已锁定 🔒" : "已购买"}</span>
+    </label>
+    <input type="text" inputmode="numeric"
+      placeholder="购买期号"
+      value="${safe(ticketIssue)}"
+      data-check-dlt-issue="${item.id}-${index}"
+      ${isPurchased ? "disabled" : ""}
+      style="width:108px;box-sizing:border-box;border-radius:12px;margin:0">
+  </div>
+  <div style="display:flex;gap:8px;margin:2px 0 8px 28px">
+    <button class="btn ghost" type="button"
+      data-check-dlt-batch="${item.id}"
+      data-check-dlt-index="${index}"
+      style="flex:1;min-width:0">
+      核对开奖
+    </button>
+    <button class="btn ghost" type="button"
+      data-delete-dlt-ticket-batch="${item.id}"
+      data-delete-dlt-ticket-index="${index}"
+      style="flex:1;min-width:0">
+      删除本注
+    </button>
+  </div>
+  <div class="meta" data-check-dlt-result="${item.id}-${index}"
+    style="margin:0 0 8px 28px"></div>
+</div>
             `;
           }).join("")}
         </div>
