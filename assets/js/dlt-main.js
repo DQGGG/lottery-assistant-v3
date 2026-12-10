@@ -743,7 +743,7 @@ const isPurchased = Array.isArray(item.purchasedTicketIds)
       placeholder="购买期号"
       value="${safe(ticketIssue)}"
       data-check-dlt-issue="${item.id}-${index}"
-      ${isPurchased ? "disabled" : ""}
+      ${isPurchased && ticketIssue ? "disabled" : ""}
       style="width:108px;box-sizing:border-box;border-radius:12px;margin:0">
   </div>
   <div style="display:flex;gap:8px;margin:2px 0 8px 28px">
