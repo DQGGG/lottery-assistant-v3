@@ -609,6 +609,29 @@ function checkSsqTicketAgainstIssue(ticket, issue) {
 
   return `对照第${target.issue}期：红球命中${redHit}个，蓝球命中${blueHit}个，${level ? `中${level}等奖` : "未中奖"}`;
 }
+function ensureTicketIds(item) {
+  if (!Array.isArray(item.ticketIds)) {
+    item.ticketIds = [];
+  }
+
+  const used = new Set(item.ticketIds.filter(Boolean));
+
+  item.ticketIds = item.tickets.map((ticket, index) => {
+    let id = item.ticketIds[index];
+
+    if (!id || item.ticketIds.indexOf(id) !== index) {
+      id = `${item.id}-${index}-${Math.random().toString(36).slice(2, 10)}`;
+      while (used.has(id)) {
+        id = `${item.id}-${index}-${Math.random().toString(36).slice(2, 10)}`;
+      }
+    }
+
+    used.add(id);
+    return id;
+  });
+
+  return item.ticketIds;
+}
 function onShowTicketHistory(keepOtherHistoryOpen = null) {
   const box = $("#ticketHistory");
   const key = "lottery-assistant-ticket-history-v1";
