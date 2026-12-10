@@ -675,7 +675,7 @@ const wasOtherHistoryOpen = keepOtherHistoryOpen ?? (box.querySelector("details"
             const ticketId = item.ticketIds[index];
 const isPurchased = Array.isArray(item.purchasedTicketIds)
   && item.purchasedTicketIds.includes(ticketId);
-
+const ticketIssue = item.ticketIssues?.[ticketId] || "";
             return `
               <div class="nums" style="margin:8px 0;align-items:center">
                 <span class="meta">#${index + 1}</span>
