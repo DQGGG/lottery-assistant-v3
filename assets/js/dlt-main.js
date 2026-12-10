@@ -704,10 +704,14 @@ function onShowDltTicketHistory() {
 
               ${item.lottery === "dlt" ? `
                 <div style="margin:6px 0 12px 28px">
+                                    <input type="text" inputmode="numeric"
+                    placeholder="请输入大乐透期号"
+                    data-check-dlt-issue="${item.id}-${index}"
+                    style="width:150px;margin-right:6px">
                   <button class="btn ghost" type="button"
                     data-check-dlt-batch="${item.id}"
                     data-check-dlt-index="${index}">
-                    核对最新开奖
+                    核对开奖
                   </button>
                   <button class="btn ghost" type="button"
                     data-delete-dlt-ticket-batch="${item.id}"
