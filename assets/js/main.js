@@ -656,6 +656,7 @@ function onShowTicketHistory() {
 </div>
 
 ${item.lottery === "ssq" ? `
+  ${item.lottery === "ssq" ? `
   <div style="margin:6px 0 12px 28px">
     <input type="text" inputmode="numeric"
       placeholder="请输入双色球期号"
@@ -666,21 +667,16 @@ ${item.lottery === "ssq" ? `
       data-check-ssq-index="${index}">
       核对开奖
     </button>
+    <button class="btn ghost" type="button"
+      data-delete-ticket-batch="${item.id}"
+      data-delete-ticket-index="${index}">
+      删除本注
+    </button>
     <div class="meta" data-check-ssq-result="${item.id}-${index}"
       style="margin-top:6px"></div>
   </div>
 ` : ""}
 `;
-          }).join("")}
-
-          <div style="text-align:right;margin-top:12px">
-            <button class="btn ghost" type="button"
-              data-delete-history="${item.id}">
-              删除这一批
-            </button>
-          </div>
-        </div>
-      `).join("")}
     `;
 
     box.querySelectorAll("[data-delete-history]").forEach(btn => {
