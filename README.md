@@ -1,249 +1,198 @@
-# 双色球 / 大乐透数据实验室 · Lottery Data Lab
+彩票助手 3.0 · Lottery Assistant
 
-[![GitHub Pages](https://img.shields.io/badge/demo-github%20pages-brightgreen?style=flat-square&logo=github)](https://wanghao137.github.io/ssq-data-lab/)
-[![Cloudflare Pages](https://img.shields.io/badge/镜像-cloudflare%20pages-f38020?style=flat-square&logo=cloudflare&logoColor=white)](https://ssq-data-lab.pages.dev/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
-[![Tests](https://img.shields.io/badge/tests-node%20%2B%20python-success?style=flat-square)](./tests)
-[![No build step](https://img.shields.io/badge/build-zero--config-informational?style=flat-square)](./index.html)
-[![PWA](https://img.shields.io/badge/PWA-offline%20ready-635bff?style=flat-square)](./manifest.webmanifest)
-[![LSTM](https://img.shields.io/badge/LSTM-from--scratch-ff4a6b?style=flat-square)](./assets/js/nn-lstm.js)
+""GitHub Pages" (https://img.shields.io/badge/在线体验-GitHub%20Pages-brightgreen?style=flat-square&logo=github)" (https://dqggg.github.io/lottery-assistant-v3/)
+""License: MIT" (https://img.shields.io/badge/License-MIT-blue?style=flat-square)" (./LICENSE)
+""Tests" (https://img.shields.io/badge/测试-项目测试-success?style=flat-square)" (./tests)
+""PWA" (https://img.shields.io/badge/PWA-支持安装-635bff?style=flat-square)" (./manifest.webmanifest)
 
-[English](./README.en.md) · **中文**
+中文 · "English" (./README.en.md)
 
-一个**诚实**的彩票历史数据分析站点：用 3400+ 期双色球数据与 2800+ 期大乐透数据做可视化、分布分析、卡方检验与娱乐性号码推荐。**不预测、不承诺中奖、不引导购彩**。
+一个集双色球、大乐透历史数据分析、智能随机选号、号码管理和开奖核对于一体的个人彩票数据分析工具。
 
-> 彩票是独立同分布的随机事件。历史频率无法预测未来——这个项目就是要用数据本身证明这一点。
+本项目以公开历史开奖数据为基础，提供数据可视化、统计分析、随机号码生成和选号记录管理功能。
 
-## Live Demo
+本工具不预测开奖号码，不承诺中奖，也不提高彩票理论中奖概率。
 
-- **GitHub Pages**（海外友好）：<https://wanghao137.github.io/ssq-data-lab/>
-- **Cloudflare Pages**（国内友好镜像）：<https://ssq-data-lab.pages.dev/>
-- **大乐透入口**：<https://ssq-data-lab.pages.dev/dlt.html>
+---
 
-## 截图
+在线体验
 
-> 暗色主题（默认）+ 亮色主题，编辑级排版 · 玻璃态顶栏 · 系统化色板。
-> 顶栏右上角的月亮/太阳按钮可一键切换主题，URL hash 同步当前 Tab。
+- 软件首页（双色球）： https://dqggg.github.io/lottery-assistant-v3/
+- 大乐透： https://dqggg.github.io/lottery-assistant-v3/dlt.html
+- GitHub 项目仓库： https://github.com/DQGGG/lottery-assistant-v3
+- 项目问题反馈： https://github.com/DQGGG/lottery-assistant-v3/issues
 
-## 特性
+3.0 版本介绍
 
-### 数据与可视化
-- **双彩种入口**：顶部可在 双色球 / 大乐透 间切换；大乐透页使用前区绿、后区紫的独立视觉系统
-- **开奖倒计时**：双色球按周二/四/日 21:15，大乐透按周一/三/六 20:30，实时倒数下期开奖与销售截止
-- **走势图**：近 30/50/100 期红蓝点阵，球体加高光、当期 6 球低饱和连线
-- **走势图右侧 4 列**：出现次数 / 平均遗漏 / 最大遗漏 / 当前遗漏（500.com 标准走势版式）
-- **冷热 / 遗漏分析**：频次柱状图 + 距上次出现的期数
-- **分布分析**：奇偶比、大小比、质合比、012 路、三区比、AC 值、和值、跨度
-- **时序演化**：和值/跨度/AC/奇偶/蓝球随期数走势 + 移动均线（直观证明无规律）
-- **红球同伴号 / 极端共现对**：3450 期 33×33 共现矩阵 + lift 偏离独立基线分析
-- **卡方拟合优度检验**：实时 p 值，验证「均匀分布」假设（差异化功能）
+彩票助手 3.0 是在原有双色球 / 大乐透数据分析项目基础上继续开发的独立版本。
 
-### 大乐透
-- **规则模型**：前区 5 选 35 + 后区 2 选 12，基本投注一等奖理论概率 1 / 21,425,712
-- **大乐透完整工作台**：概览、前后区走势图、冷热/遗漏、前区分布、后区奇偶/和值、时序演化、前区共现矩阵、滚动回测、卡方检验
-- **大乐透高级生成器**：经典加权随机、Bayes + DPP、Thompson Sampling、MCMC，多注低撞号、可重现种子、采样质量诊断与历史回测
-- **大乐透工具**：前后区胆码/排除、胆拖/复式注数试算、号码体检、CSV 导出
-- **数据维护**：`tools/update_dlt.py` 从 500.com 抓取大乐透历史开奖并同步生成 `data/dlt-draws.json` 与 `data/dlt-draws.js`，2007 年至今 2800+ 期已入库
+3.0 以保留原项目数据分析能力为基础，增加号码生成、选号记录管理和开奖核对等实用功能，目标是形成一个完整、易用的双色球与大乐透辅助分析工具。
 
-### 工具
-- **加权随机生成器**：热 / 冷 / 混合 / 均匀策略 × 和值 / 奇偶 / 跨度 / 分区 / AC / 连号约束
-- **高级采样器**（4 个引擎，全部带可重现种子 + 实时诊断）：
-    - `Bayes + DPP`：Beta-Binomial 共轭先验估计号码概率，行列式点过程贪心 MAP 选号，自动多样化
-    - `Thompson Sampling`：每注从 Beta 后验独立抽 p̂ 做权重，反映"小样本不确定性"
-    - `MCMC（Metropolis-Hastings）`：多链组合空间采样，提供接受率 / ESS / Gelman-Rubin R̂ 收敛诊断
-    - `经典加权随机`：保留原行为，作为基线
-- **LSTM 神经网络预测**（纯手写，零依赖）：
-    - **多层堆叠 LSTM**（1-4 层可配），i/f/g/o 门融合 W；输入/隐藏/输出三档 dropout（inverted）
-    - Adam 优化器 + 全局梯度裁剪 + Xavier/Orthogonal 初始化 + AdamW weight decay
-    - 训练 / 推理 mode 分离，evaluate 与 backtest 强制 inference mode
-    - 在浏览器本地训练，~30s/epoch（300 期 × H=64 × L=2）
-    - **完整 walk-forward 回测**：与均匀随机 / 频率 / 贝叶斯后验 baseline 并排对比
-    - **Bootstrap 95% CI**（B=500 重采样）+ **配对显著性检验**：自动给出"差异是否包含 0"的 verdict
-    - **Reliability diagram + ECE**：可视化预测概率是否校准
-    - **Deep Ensemble (K=1-8)**：多个不同初始化模型取均值，每个号码带 epistemic uncertainty
-    - **梯度检查测试**：单层 + 多层堆叠的解析梯度都对中心差分数值梯度做了验证（rel 误差 < 5e-3）
-- **采样质量度量**：JS 距离 / Wasserstein-1 与贝叶斯后验对比，0–100 综合质量分
-- **胆码 / 排除**：胆码必含、排除号码、避开上一期号码
-- **低撞号 + 分散覆盖**：多注之间降低撞号风险（不提高单注命中率）
-- **胆拖 / 复式注数试算**：实时 C(n, k) 与金额
-- **号码体检**：任意一注红蓝号码，输出 10 项分布指标 + 历史完全重合查询
+主要功能
 
-> **关于这些算法（包括 LSTM）**：它们是**统计学上更严谨的随机采样器与预测器**，但在**独立同分布的彩票模型下**，任何采样器/预测器的中奖期望概率都等于均匀随机（双色球一等奖 ≈ 1 / 17,721,088；大乐透一等奖基本投注 ≈ 1 / 21,425,712）。LSTM 在 walk-forward 回测里的 Top-6 命中数与均匀基线统计上不可区分——这不是模型缺陷，是测度论结论。算法的真正价值是：(1) 让多注之间天然分散，降低撞号风险；(2) 用诊断指标（ESS / R̂ / backtest）让过程透明可验证；(3) 用种子机制实现完全可复现。
+1. 双色球数据分析
 
-### 数据
-- **开奖记录**：搜索（期号 / 日期 / 红球/前区组合 / 蓝/后 NN）+ CSV 导出
-- **数据源**：500.com 历史接口，每周一/三/五 GitHub Actions 自动拉取最近 30 期合并
+- 历史开奖数据展示。
+- 历史号码走势分析。
+- 红球、蓝球冷热与遗漏统计。
+- 奇偶、大小、和值、跨度等分布分析。
+- 历史数据查询与统计图表。
 
-### 设计与交互
-- **双主题**：暗色 / 亮色一键切换，本地持久化
-- **响应式**：从 360px 手机到 4K 显示器自适应
-- **键盘可访问**：Tab / 方向键导航，跳到主要内容链接，ARIA tabpanel
-- **零构建零依赖**：纯 ES Modules + SVG，加载即用
-- **PWA**：manifest + service worker，安装到桌面、离线可用
-- **离线兜底**：双击 `index.html` 也能跑（通过 `data/draws.js` 内置兜底数据）
-- **打印样式**：可直接打印任意分析页
-- **SEO 完备**：sitemap.xml / robots.txt / WebApplication + Dataset structured data
+2. 大乐透数据分析
 
-**技术栈**：原生 ES Modules + SVG，零构建；Python stdlib 抓取；Node.js / unittest 测试。**无任何 runtime 依赖**。
+- 大乐透独立数据分析页面。
+- 前区、后区号码走势。
+- 前区和后区冷热、遗漏分析。
+- 号码分布与统计分析。
+- 历史开奖数据查询。
 
-## 快速开始
+3. 智能随机选号
 
-```bash
-# 克隆
-git clone https://github.com/wanghao137/ssq-data-lab
-cd ssq-data-lab
+- 支持双色球和大乐透号码生成。
+- 提供不同随机采样与组合策略。
+- 支持多注号码生成。
+- 结合历史数据进行统计分析。
+- 号码生成结果仅供娱乐和研究参考。
 
-# 起服务器
-npm run serve
-# → http://localhost:5173/
+4. 选号历史管理
 
-# 跑测试
-npm test           # 前端单测（65 个）
-npm run test:py    # 抓取脚本（15 个）
+- 保存生成的号码组合。
+- 双色球与大乐透记录分开管理。
+- 查看已保存的号码。
+- 支持删除任意单注号码。
+- 保留其他号码记录，不必整批删除。
 
-# 抓最新数据（双色球 + 大乐透）
-npm run update-data
+5. 开奖号码核对
 
-# 只抓大乐透
-npm run update:dlt
-```
+- 支持输入指定开奖期号。
+- 将保存的号码与对应期开奖号码进行核对。
+- 显示命中号码及中奖等级信息。
+- 双色球和大乐透分别核对。
 
-> 要求：Node.js ≥ 18、Python ≥ 3.10。
+6. 手机端使用
 
-## 设计语言
+- 响应式页面布局。
+- 支持手机浏览器访问。
+- 支持 PWA 安装能力。
+- 页面采用本地存储管理选号记录。
 
-**编辑级排版**：标题 serif、正文 sans-serif、数字 JetBrains Mono / 系统等宽字体回退，所有数字 `tabular-nums` 对齐。
+---
 
-**Token 化色板**：`--bg-*` / `--surface-*` / `--stroke-*` / `--muted-*` 三层；`--red` / `--blue` / `--acid` / `--gold` / `--plum` 五种语义色；通过 `[data-theme="light|dark"]` 切换整套 Token。
+技术特点
 
-**玻璃拟态顶栏**：`backdrop-filter: blur + saturate`，配合三层径向极光背景与可见网格。
+- 原生 JavaScript ES Modules。
+- HTML、CSS、SVG。
+- 静态网页架构，无需传统前端构建流程。
+- 历史数据采用 JSON 文件管理。
+- 使用 GitHub Actions 自动化处理数据更新和项目部署。
+- 使用 Node.js 和 Python 测试项目功能。
 
-**球体**：radial-gradient 高光 + inset shadow，逼近实物质感；红/蓝两色与单一蓝球前的「+」分隔均由 CSS 完成。
+项目尽量保持轻量化，避免不必要的运行时依赖。
 
-## 目录结构
+项目目录
 
-```
-ssq-data-lab/
-├── index.html                  双色球单页入口，8 个 Tab
-├── dlt.html                    大乐透单页入口，9 个 Tab
+lottery-assistant-v3/
+├── index.html                 # 双色球首页
+├── dlt.html                   # 大乐透页面
 ├── assets/
-│   ├── styles.css              Token 化设计系统（dark + light 双主题）
-│   └── js/
-│       ├── main.js             生命周期 + 事件
-│       ├── data.js             fetch + window.__SSQ_DATA__ 兜底
-│       ├── stats.js            频次 / 遗漏 / TopN
-│       ├── distribution.js     分布分析（奇偶/大小/012路/AC 值...）
-│       ├── chi-square.js       卡方检验 + 不完全伽马 p 值
-│       ├── combinatorics.js    胆拖 / 复式 / C(n,k)
-│       ├── trend.js            走势矩阵
-│       ├── trend-chart.js      走势点阵 SVG（含右侧统计列）
-│       ├── miss-stats.js       出现次数 / 平均遗漏 / 最大遗漏 / 当前遗漏
-│       ├── cooccurrence.js     33×33 共现矩阵 / lift / topPartners
-│       ├── timeseries.js       指标时序折线 + 移动均线
-│       ├── countdown.js        下期开奖倒计时（中国时区）
-│       ├── chart.js            频次柱状图 SVG
-│       ├── generator.js        加权采样（经典引擎）
-│       ├── rng.js              可重现 PRNG (xmur3 + mulberry32) + Gamma/Beta 采样器
-│       ├── bayes.js            Beta-Binomial 共轭先验 / Thompson 权重
-│       ├── dpp.js              k-DPP 行列式点过程 greedy MAP（多样化采样）
-│       ├── mcmc.js             Metropolis-Hastings + ESS + Gelman-Rubin
-│       ├── distance.js         KL / JS / Wasserstein-1 / 质量分
-│       ├── advanced-sampler.js 高级采样器编排（4 引擎统一接口）
-│       ├── nn-math.js          矩阵运算 / Xavier·Orthogonal 初始化 / 激活函数 / 梯度裁剪
-│       ├── nn-optim.js         Adam / AdamW 优化器
-│       ├── nn-lstm.js          LSTM cell + 单/全序列 BPTT
-│       ├── nn-ssq-model.js     双色球编码 + LSTM 主体 + 双输出头（red sigmoid / blue softmax）
-│       ├── nn-trainer.js       Mini-batch 训练 + 早停 + 学习率调度
-│       ├── nn-backtest.js      Walk-forward 回测 + baseline 对比
-│       ├── dlt-backtest.js     大乐透滚动回测 + 命中型态矩阵
-│       ├── lstm-controller.js  LSTM 面板 UI 控制器
-│       ├── ui.js               DOM 渲染 / 主题 / Toast
-│       └── utils.js            $ / pad2 / clamp / ...
-├── data/
-│   ├── draws.json              双色球 3450+ 期主数据
-│   ├── draws.js                window.__SSQ_DATA__ 等价副本（file:// 兜底）
-│   ├── dlt-draws.json          大乐透 2800+ 期主数据
-│   └── dlt-draws.js            window.__DLT_DATA__ 等价副本（file:// 兜底）
-├── manifest.webmanifest        PWA manifest
-├── sw.js                       service worker（cache-first + SWR）
-├── sitemap.xml / robots.txt    SEO
-├── tools/
-│   ├── parse_ssq.py            txt / xlsx → draws.json
-│   ├── update_ssq.py           500.com 抓取双色球 + 合并
-│   ├── parse_dlt.py            txt / xlsx → dlt-draws.json
-│   ├── update_dlt.py           500.com 抓取大乐透 + 合并
-│   └── fixtures/               离线测试 HTML
-├── tests/
-│   ├── stats.test.mjs
-│   ├── generator.test.mjs
-│   ├── distribution.test.mjs
-│   ├── chi-square.test.mjs
-│   ├── combinatorics.test.mjs
-│   ├── utils.test.mjs
-│   ├── test_update_ssq.py
-│   └── test_update_dlt.py
-├── docs/
-│   └── DEPLOYMENT.md
-└── .github/
-    ├── workflows/
-    │   ├── update-data.yml     数据自动更新
-    │   └── pages.yml           GitHub Pages 部署
-    ├── ISSUE_TEMPLATE/
-    └── PULL_REQUEST_TEMPLATE.md
-```
+│   ├── styles.css             # 双色球页面样式
+│   ├── dlt-styles.css         # 大乐透页面样式
+│   └── js/                    # JavaScript 功能模块
+├── data/                      # 历史开奖数据
+├── docs/                      # 项目文档
+├── tests/                     # 自动化测试
+├── tools/                     # 数据处理工具
+├── manifest.webmanifest       # PWA 配置
+├── sw.js                      # Service Worker
+├── package.json               # 项目脚本配置
+└── LICENSE                    # MIT 许可证
 
-## 开发
+本地运行
 
-```bash
-# 前端测试
+环境要求
+
+- Node.js 18 或更高版本。
+- Python 3.10 或更高版本。
+
+克隆项目
+
+git clone https://github.com/DQGGG/lottery-assistant-v3.git
+
+cd lottery-assistant-v3
+
+启动本地服务
+
+npm run serve
+
+打开：
+
+http://localhost:5173/
+
+运行测试
+
 npm test
 
-# 抓取脚本测试
+Python 数据处理测试：
+
 npm run test:py
 
-# 手动抓一次
-python tools/update_ssq.py --count 30
-python tools/update_dlt.py --count 30
+更新历史数据
 
-# 离线跑（不发网络请求）
-python tools/update_ssq.py --fixture tools/fixtures/500_history.html
+双色球和大乐透：
 
-# 重新解析历史 txt/xlsx
-python tools/parse_ssq.py 历史.txt data/draws.json
-```
+npm run update-data
 
-## 部署
+只更新双色球：
 
-见 [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md)。推荐 **GitHub Pages + Cloudflare Pages 双通道**（覆盖海外 + 国内）。
+npm run update:ssq
 
-## 这个项目和别的「双色球分析工具」哪里不一样
+只更新大乐透：
 
-GitHub 上的「双色球分析」基本只有两类：
+npm run update:dlt
 
-1. **走势图玩具** — 抄 500.com 的版式，没有任何统计严谨度
-2. **「AI 预测」黑盒** — LSTM 调包预测，模型架构 / 训练过程 / backtesting 全藏起来
+项目部署
 
-本项目两类都做，但都做到学术级透明：
-- **统计层**：3450 期数据上的卡方检验、Beta-Binomial 后验、k-DPP 多样化采样、多链 MCMC（带 ESS / R̂ 收敛诊断）
-- **神经网络层**：纯手写 LSTM（无 TensorFlow.js / PyTorch 依赖），BPTT 反向传播 + Adam 优化器 + 梯度裁剪 + 梯度检查测试，完整公开训练曲线和 walk-forward backtest 结果
+本项目使用 GitHub Pages 部署。
 
-无论是哪一层，**所有数学细节都在源码里**，没有黑盒。
+仓库地址：
 
-## 贡献
+https://github.com/DQGGG/lottery-assistant-v3
 
-欢迎 PR。先读 [CONTRIBUTING.md](./CONTRIBUTING.md)。
+在线访问：
 
-**会被拒绝的 PR**：
-- 任何引导未成年人购彩的功能
-- 封闭式爬虫（数据源必须可替换）
+https://dqggg.github.io/lottery-assistant-v3/
 
-## 免责声明
+向 "main" 分支提交更新后，由项目配置的 GitHub Actions 工作流执行相应部署任务。
 
-- 彩票为随机事件，历史统计**无法**预测未来
-- 本工具仅输出「加权随机」建议，**不提高**中奖概率
-- 理性消费、量力而行；**未成年人禁止参与**
-- 本项目不从购彩行为中获取任何直接或间接收益
+项目来源与版权说明
 
-## License
+本项目基于开源项目 "wanghao137/ssq-data-lab" (https://github.com/wanghao137/ssq-data-lab) 进行二次开发。
 
-[MIT](./LICENSE)
+感谢原项目作者及贡献者提供的数据分析架构、统计模块、页面设计和基础功能。
+
+本项目在原项目基础上进行了功能扩展、界面调整和独立版本开发。
+
+原项目采用 MIT License。本仓库保留原项目的 "LICENSE" 文件及原作者版权声明。
+
+本项目新增的代码和功能也遵循仓库中适用的许可证要求。
+
+免责声明
+
+1. 彩票开奖结果具有随机性，历史开奖数据不能预测未来结果。
+2. 本软件提供的号码仅为随机组合及统计分析参考，不保证中奖。
+3. 任何统计算法、随机采样方法或历史频率分析，都不能改变彩票开奖结果的理论概率。
+4. 本软件仅供成年人学习、研究和娱乐使用。
+5. 请理性对待彩票，不要超出个人经济承受能力参与投注。
+6. 本项目不提供购彩服务，也不从用户购彩行为中获取收益。
+
+参与项目
+
+欢迎通过 GitHub Issues 反馈问题或提出改进建议。
+
+- "提交问题" (https://github.com/DQGGG/lottery-assistant-v3/issues)
+- "查看源代码" (https://github.com/DQGGG/lottery-assistant-v3)
+- "查看原始开源项目" (https://github.com/wanghao137/ssq-data-lab)
+
+License
+
+本项目遵循 MIT License，具体内容请查看 "LICENSE" (./LICENSE)。使用、修改和分发时请遵守许可证中的版权声明及相关条件。
