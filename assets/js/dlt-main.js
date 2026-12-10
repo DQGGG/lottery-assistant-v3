@@ -603,7 +603,30 @@ async function onCopyAll() {
   setTimeout(() => (btn.textContent = original), 1200);
   toast(`已复制 ${state.lastTickets.length} 注到剪贴板`);
 }
+function onSaveDltTickets() {
+  if (!state.lastTickets.length) {
+    toast("请先生成号码");
+    return;
+  }
 
+  const key = "lottery-assistant-ticket-history-v1";
+
+  try {
+    const history = JSON.parse(localStorage.getItem(key) || "[]");
+
+    history.unshift({
+      id: Date.now(),
+      lottery: "dlt",
+      savedAt: new Date().toISOString(),
+      tickets: state.lastTickets.map(formatDltTicketLine),
+    });
+
+    localStorage.setItem(key, JSON.stringify(history));
+    toast(`已保存 ${state.lastTickets.length} 注大乐透号码`);
+  } catch (error) {
+    toast("保存失败，请检查手机存储空间");
+  }
+}
 function onRunBacktest() {
   const btn = $("#btnRunBacktest");
   const originalText = btn?.textContent || "运行回测";
@@ -673,6 +696,7 @@ function bindInteractions() {
   });
   $("#btnGen")?.addEventListener("click", onGenerate);
   $("#btnCopyAll")?.addEventListener("click", onCopyAll);
+  $("#btnSaveTickets")?.addEventListener("click", onSaveDltTickets);
   $("#btnRunBacktest")?.addEventListener("click", onRunBacktest);
   $("#btnSearch")?.addEventListener("click", onSearch);
   $("#qIssue")?.addEventListener("keydown", (e) => {
