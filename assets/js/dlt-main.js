@@ -695,8 +695,20 @@ function onShowDltTicketHistory() {
               <div class="nums" style="margin:8px 0;align-items:center">
                 <span class="meta">#${index + 1}</span>
                 ${front.map(n => `<span class="ball red">${safe(n)}</span>`).join("")}
-                ${back.map(n => `<span class="ball blue">${safe(n)}</span>`).join("")}
+                                ${back.map(n => `<span class="ball blue">${safe(n)}</span>`).join("")}
               </div>
+
+              ${item.lottery === "dlt" ? `
+                <div style="margin:6px 0 12px 28px">
+                  <button class="btn ghost" type="button"
+                    data-check-dlt-batch="${item.id}"
+                    data-check-dlt-index="${index}">
+                    核对最新开奖
+                  </button>
+                  <div class="meta" data-check-dlt-result="${item.id}-${index}"
+                    style="margin-top:6px"></div>
+                </div>
+              ` : ""}
             `;
           }).join("")}
           <div style="text-align:right;margin-top:12px">
