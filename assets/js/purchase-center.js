@@ -246,7 +246,7 @@ function setupPurchaseCenter(lottery) {
       return;
     }
     if (!draw) {
-      checkNotice.textContent = `${lottery === "ssq" ? "双色球" : "大乐透"}第 ${record.issue} 期尚未查到官方开奖数据，保持待开奖状态。`;
+      checkNotice.textContent = `${lottery === "ssq" ? "双色球" : "大乐透"}第 ${record.issue} 期尚未查到官方开奖数据；当前状态“${record.status || "待开奖"}”和已有核奖结果均已保留。`;
       return;
     }
 
@@ -378,6 +378,8 @@ function setupPurchaseCenter(lottery) {
       const foot = element("div", "purchase-record-foot");
       foot.append(element("span", "", "购买日期：" + (record.date || "未填写")));
       foot.append(element("span", "", "来源：" + (record.source || "手动录入")));
+      if (record.drawSource) foot.append(element("span", "", "核奖数据：" + record.drawSource));
+      if (record.checkedAt) foot.append(element("span", "", "核奖时间：" + new Date(record.checkedAt).toLocaleString()));
       foot.append(element("strong", "", money(lines.reduce((sum, line) => sum + (Number(line.amount) || 0), 0))));
       card.append(foot);
 
@@ -396,7 +398,12 @@ function setupPurchaseCenter(lottery) {
         const summary = element("summary", "", `核奖修订记录（${record.revisions.length}）`);
         revisionDetails.append(summary);
         record.revisions.forEach((revision) => {
-          revisionDetails.append(element("p", "meta", `${new Date(revision.checkedAt).toLocaleString()} · ${revision.reason}`));
+          const oldSummary = (revision.previousResults || [])
+            .map((result) => result
+              ? `${result.prizeLabel || "已核对"}（${result.prizeAmount === null ? "金额待确认" : money(result.prizeAmount)}）`
+              : "此前未核奖")
+            .join("；");
+          revisionDetails.append(element("p", "meta", `${new Date(revision.checkedAt).toLocaleString()} · ${revision.reason} · 原结果：${oldSummary || "无"}`));
         });
         actions.append(revisionDetails);
       }
