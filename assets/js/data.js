@@ -1,4 +1,4 @@
-const DATA_URL = "https://raw.githubusercontent.com/DQGGG/lottery-assistant-v3-auto/main/data/draws.json";
+const DATA_URL = "./data/draws.json";
 
 function normalise(json) {
   const meta = json?.meta || {};
