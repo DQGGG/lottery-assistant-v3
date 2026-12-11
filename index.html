@@ -1020,6 +1020,12 @@
             <div class="card-title">号码体检 <span class="card-num">checkup</span></div>
             <div class="stack">
               <label class="field">
+                <span>号码智能识别（支持连续数字串）</span>
+                <input id="manualTicketInput" type="text" placeholder="例如：03 11 18 22 27 31 + 08" />
+              </label>
+              <button id="btnRecognizeManualTicket" class="btn ghost" type="button">智能识别</button>
+              <div id="manualTicketCandidates" class="purchase-recognition"></div>
+              <label class="field">
                 <span>红球</span>
                 <input id="manualReds" type="text" placeholder="例如：03 11 18 22 27 31" />
               </label>
@@ -1030,6 +1036,7 @@
               <button id="btnAnalyseTicket" class="btn primary" type="button">分析号码</button>
             </div>
             <div class="analysis-box" id="ticketAnalysis">输入一注号码，查看分布指标、历史重号与最新期重复情况。</div>
+            <button id="btnSaveManualTicket" class="btn ghost" type="button" hidden>保存为实体彩票</button>
           </div>
           <div class="card">
             <div class="card-title">常用参考 <span class="card-num">cheatsheet</span></div>
