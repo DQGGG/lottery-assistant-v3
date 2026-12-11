@@ -3,7 +3,7 @@ name: Update Lottery Data
 on:
   schedule:
     # 每小时启动一次；实际执行时间在该小时内随机延迟 0–45 分钟
-    - cron: "0 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch: {}
 
 permissions:
