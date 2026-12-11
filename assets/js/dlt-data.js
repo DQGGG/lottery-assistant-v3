@@ -6,7 +6,7 @@
 //                front: [3, 11, 15, 22, 30], back: [4, 9] }, ... ] }
 //   draws 按 issue 升序。
 
-const DATA_URL = "https://raw.githubusercontent.com/DQGGG/lottery-assistant-v3-auto/main/data/dlt-draws.json";
+const DATA_URL = "./data/dlt-draws.json";
 
 function normalise(json) {
   const meta = json?.meta || {};
