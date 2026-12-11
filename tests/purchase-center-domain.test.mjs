@@ -123,3 +123,21 @@ test("未中奖号码返回零奖金", () => {
   assert.equal(result.prizeLabel, "未中奖");
   assert.equal(result.unitPrizeAmount, 0);
 });
+
+test("大乐透选号历史转入时保留追加投注标记", () => {
+  const historyKey = "lottery-assistant-ticket-history-v1";
+  const purchaseKey = "lottery-assistant-v3-purchase-center-v1";
+  const values = mockStorage({
+    [historyKey]: JSON.stringify([{
+      id: 789, lottery: "dlt", savedAt: "2026-12-11T08:00:00.000Z",
+      tickets: ["01 02 03 04 05 + 06 07"],
+      ticketIds: ["ticket-dlt-add"], purchasedTicketIds: ["ticket-dlt-add"],
+      ticketIssues: { "ticket-dlt-add": "26123" },
+    }]),
+    [purchaseKey]: "[]",
+  });
+  const result = transferPurchasedHistoryTickets("dlt", () => 3, () => true);
+  assert.equal(result.ok, true);
+  const purchases = JSON.parse(values.get(purchaseKey));
+  assert.equal(purchases[0].lines[0].additional, true);
+});
