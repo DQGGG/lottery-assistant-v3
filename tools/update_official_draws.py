@@ -266,12 +266,20 @@ def atomic_write(path: Path, content: str) -> None:
 def run(path: Path = OUTPUT) -> int:
     existing = load_existing(path)
     full_history = not bool(existing.get("meta", {}).get("fullHistory"))
-    print("首次完整采集官方历史数据" if full_history else "增量检查最近 30 期官方数据")
+    print("尝试完整历史采集" if full_history else "增量检查最近 30 期数据")
     session = make_session()
-    ssq = fetch_ssq(session, full_history)
-    dlt = fetch_dlt(session, full_history)
-    fresh = ssq + dlt
 
+    # 两个彩种分开处理：某一来源暂时不可用，不阻断另一彩种的有效数据更新。
+    ssq = fetch_ssq(session, full_history)
+    dlt_error = None
+    try:
+        dlt = fetch_dlt(session, full_history)
+    except Exception as exc:
+        dlt = []
+        dlt_error = str(exc)
+        print("WARNING: 大乐透官方接口暂不可用，保留现有大乐透数据：" + dlt_error, file=sys.stderr)
+
+    fresh = ssq + dlt
     by_key = {}
     for draw in existing["draws"]:
         if isinstance(draw, dict) and draw.get("lottery") and draw.get("issue"):
@@ -283,11 +291,7 @@ def run(path: Path = OUTPUT) -> int:
         by_key.values(),
         key=lambda draw: (str(draw["lottery"]), str(draw["issue"])),
     )
-    old_draws = existing["draws"]
-    if merged == old_draws and existing.get("meta", {}).get("fullHistory") == full_history:
-        print("no_update: official records unchanged (" + str(len(merged)) + " records)")
-        return 0
-
+    completed_full_history = bool(full_history and dlt_error is None)
     coverage = {}
     for lottery in ("ssq", "dlt"):
         issues = [str(item["issue"]) for item in merged if item.get("lottery") == lottery]
@@ -301,17 +305,26 @@ def run(path: Path = OUTPUT) -> int:
         "meta": {
             "source": "双色球：乐彩网第三方数据；大乐透：中国体育彩票官方接口",
             "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "fullHistory": True,
+            "fullHistory": completed_full_history,
             "sourceNotice": "双色球为第三方数据，仅供参考；请以福彩官方公告为准。大乐透数据来自中国体育彩票官方接口。",
+            "sourceStatus": {
+                "ssq": "ok",
+                "dlt": "ok" if dlt_error is None else "暂不可用，保留已有记录并在下次调度重试",
+            },
             "coverage": coverage,
         },
         "draws": merged,
     }
-    atomic_write(path, json.dumps(document, ensure_ascii=False, separators=(",", ":")))
+    serialized = json.dumps(document, ensure_ascii=False, separators=(",", ":"))
+    if path.exists() and path.read_text(encoding="utf-8-sig") == serialized:
+        print("no_update: source records unchanged (" + str(len(merged)) + " records)")
+        return 0
+    atomic_write(path, serialized)
     print("updated: " + str(len(merged)) + " draw records; SSQ=" + str(len(ssq)) + ", DLT=" + str(len(dlt)))
     print("coverage: " + json.dumps(coverage, ensure_ascii=False))
+    if dlt_error:
+        print("partial_success: SSQ updated; DLT official source will be retried next run")
     return 0
-
 
 if __name__ == "__main__":
     try:
