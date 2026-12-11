@@ -3017,3 +3017,196 @@ a {
     min-width: 70px;
   }
 }
+
+/* ─────────────────────────────────────────────
+ * Purchase Center · 购买记录管理
+ * ───────────────────────────────────────────── */
+.purchase-center { display: block; }
+.purchase-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.purchase-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-md, 12px);
+  background: color-mix(in oklab, var(--surface) 78%, transparent);
+}
+.purchase-stat > span,
+.purchase-stat > small { color: var(--muted-2); font-size: 11px; }
+.purchase-stat > strong {
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: clamp(20px, 3vw, 28px);
+  font-weight: 650;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.purchase-toolbar,
+.purchase-entry-heading,
+.purchase-lines-heading,
+.purchase-form-actions,
+.purchase-record-head,
+.purchase-record-title,
+.purchase-record-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.purchase-toolbar .card-title { margin-bottom: 0; }
+.purchase-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+.purchase-filters .btn { padding: 7px 12px; font-size: 12px; }
+.purchase-filters .btn.is-active {
+  border-color: color-mix(in oklab, var(--acid) 55%, var(--stroke));
+  color: var(--text);
+  background: color-mix(in oklab, var(--acid) 13%, var(--surface));
+}
+.purchase-filters .fine { margin-left: auto; }
+.purchase-entry-form {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--stroke-2);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.purchase-entry-heading { margin-bottom: 14px; }
+.purchase-entry-heading strong { font-size: 15px; }
+.purchase-entry-heading p { margin: 5px 0 0; }
+.purchase-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.purchase-line-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted-2);
+  font-size: 11px;
+}
+.purchase-line-field input,
+.purchase-line-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 1px solid var(--stroke);
+  border-radius: 9px;
+  outline: none;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.purchase-line-field input:focus,
+.purchase-line-field select:focus {
+  border-color: var(--acid);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--acid) 18%, transparent);
+}
+.purchase-lines-heading { margin: 4px 0 10px; }
+.purchase-entry-lines { display: flex; flex-direction: column; gap: 9px; margin-bottom: 12px; }
+.purchase-entry-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px 130px auto;
+  align-items: end;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--surface-2) 70%, transparent);
+}
+.purchase-remove-line { padding: 8px 10px; font-size: 11px; }
+.purchase-form-notice { min-height: 18px; margin: 8px 0; color: var(--ember); font-size: 12px; }
+.purchase-form-actions { justify-content: flex-start; margin-top: 4px; }
+.purchase-record-list { display: flex; flex-direction: column; gap: 12px; }
+.purchase-record {
+  padding: 15px;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+}
+.purchase-record-title { justify-content: flex-start; gap: 9px; }
+.purchase-record-title strong { font-size: 13px; }
+.purchase-record-issue,
+.purchase-record-meta,
+.purchase-record-index { color: var(--muted-2); font-family: var(--mono); font-size: 11px; }
+.purchase-status {
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-pill);
+  color: var(--muted-2);
+  font-size: 11px;
+}
+.purchase-status.is-waiting { border-color: color-mix(in oklab, var(--acid) 38%, var(--stroke)); color: var(--acid); }
+.purchase-status.is-checking { border-color: color-mix(in oklab, var(--ember) 45%, var(--stroke)); color: var(--ember); }
+.purchase-status.is-checked { border-color: color-mix(in oklab, #65c995 45%, var(--stroke)); color: #65c995; }
+.purchase-record-line {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--stroke);
+}
+.purchase-record-number { color: var(--text); font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+.purchase-record-foot {
+  flex-wrap: wrap;
+  margin-top: 10px;
+  color: var(--muted-2);
+  font-size: 11px;
+}
+.purchase-record-foot strong { margin-left: auto; color: var(--text); font-family: var(--mono); font-size: 13px; }
+.purchase-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 32px 16px;
+  border: 1px dashed var(--stroke-2);
+  border-radius: var(--radius-lg);
+  color: var(--muted-2);
+  text-align: center;
+}
+.purchase-empty-mark { color: var(--acid); font-size: 28px; line-height: 1; }
+.purchase-empty strong { color: var(--text); font-size: 14px; }
+.purchase-empty p { max-width: 340px; margin: 0; font-size: 12px; }
+.purchase-planned-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--stroke);
+  font-size: 12px;
+}
+.purchase-planned-item:last-child { border-bottom: 0; }
+.purchase-planned-item span { color: var(--muted-2); }
+.purchase-disclaimer { margin: 14px 2px 0; color: var(--muted-2); font-size: 11px; line-height: 1.6; }
+@media (max-width: 760px) {
+  .purchase-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .purchase-form-grid { grid-template-columns: 1fr 1fr; }
+  .purchase-entry-line { grid-template-columns: minmax(0, 1fr) 76px; }
+  .purchase-entry-line .purchase-line-field:first-child { grid-column: 1 / -1; }
+  .purchase-remove-line { justify-self: start; }
+}
+@media (max-width: 460px) {
+  .purchase-toolbar { align-items: flex-start; }
+  .purchase-form-grid { grid-template-columns: 1fr; }
+  .purchase-record-foot { align-items: flex-start; flex-direction: column; }
+  .purchase-record-foot strong { margin-left: 0; }
+  .purchase-filters .fine { width: 100%; margin-left: 0; }
+}
