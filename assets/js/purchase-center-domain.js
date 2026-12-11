@@ -104,7 +104,7 @@ export function formatTicketForLottery(lottery, front, back) {
 
 export { LOTTERY_RULES };
 
-export function evaluateTicketAgainstDraw(lottery, rawTicket, draw, classifyHit) {
+export function evaluateTicketAgainstDraw(lottery, rawTicket, draw, classifyHit, { additional = false } = {}) {
   const parsed = parseTicketCandidates(lottery, rawTicket);
   if (parsed.status !== "ok") {
     return { status: "invalid", message: "号码格式异常，无法核奖" };
@@ -120,12 +120,17 @@ export function evaluateTicketAgainstDraw(lottery, rawTicket, draw, classifyHit)
       ? (draw.prizes || []).find((item) => item.level === level)
       : (draw.prizes || []).find((item) => item.label === prizeLabel))
     : null;
+  let unitPrizeAmount = level ? prize?.amount ?? null : 0;
+  if (lottery === "dlt" && additional && level >= 1 && level <= 3
+    && unitPrizeAmount !== null) {
+    unitPrizeAmount *= 1.8;
+  }
   return {
     status: "checked",
     frontHit,
     backHit,
     level,
     prizeLabel,
-    unitPrizeAmount: level ? prize?.amount ?? null : 0,
+    unitPrizeAmount,
   };
 }
