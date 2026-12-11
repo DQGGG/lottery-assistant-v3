@@ -301,7 +301,8 @@ def run(path: Path = OUTPUT) -> int:
         "meta": {
             "source": "双色球：乐彩网第三方数据；大乐透：中国体育彩票官方接口",
             "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "fullHistory": True,\n            "sourceNotice": "双色球为第三方数据，仅供参考；请以福彩官方公告为准。大乐透数据来自中国体育彩票官方接口。",
+            "fullHistory": True,
+            "sourceNotice": "双色球为第三方数据，仅供参考；请以福彩官方公告为准。大乐透数据来自中国体育彩票官方接口。",
             "coverage": coverage,
         },
         "draws": merged,
