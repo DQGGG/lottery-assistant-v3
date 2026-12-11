@@ -74,6 +74,25 @@ test("未找到尚未同步或无匹配期号时返回 null", async () => {
   }
 });
 
+test("大乐透来源暂不可用时不误报为期号不存在", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => ({
+      meta: { sourceStatus: { ssq: "ok", dlt: "暂不可用，保留已有记录并在下次调度重试" } },
+      draws: [],
+    }),
+  });
+  try {
+    await assert.rejects(
+      fetchOfficialDraw("dlt", "26142"),
+      /大乐透官方数据源暂不可用/
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("官方数据文件异常时给出明确错误", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => ({ ok: false, status: 503 });
