@@ -315,12 +315,17 @@ function setupPurchaseCenter(lottery) {
     record.checkedAt = checkedAt;
     record.checkedDrawSnapshot = snapshot;
     record.drawSource = draw.source;
+    record.drawSourceUrl = draw.sourceUrl;
+    record.drawOfficialUrl = draw.officialUrl;
     record.status = (record.lines || []).every((line) => line.checkResult?.status === "checked")
       ? "已核奖"
       : "待核奖";
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-      checkNotice.textContent = `已使用${draw.source}核对第 ${draw.issue} 期；${record.revisions?.length || 0} 条数据修订记录。`;
+      const thirdPartyNotice = String(draw.source || "").includes("第三方")
+        ? "（第三方数据仅供参考，请以官方公告为准）"
+        : "";
+      checkNotice.textContent = `已使用${draw.source}核对第 ${draw.issue} 期${thirdPartyNotice}；${record.revisions?.length || 0} 条数据修订记录。`;
     } catch (_) {
       checkNotice.textContent = "核奖结果保存失败，原购买记录未被覆盖。";
     }
@@ -398,6 +403,13 @@ function setupPurchaseCenter(lottery) {
         }
       }
       if (record.drawSource) foot.append(element("span", "", "核奖数据：" + record.drawSource));
+      if (record.drawOfficialUrl) {
+        const verifyLink = element("a", "purchase-source-link", "官方核验入口");
+        verifyLink.href = record.drawOfficialUrl;
+        verifyLink.target = "_blank";
+        verifyLink.rel = "noopener noreferrer";
+        foot.append(verifyLink);
+      }
       if (record.checkedAt) foot.append(element("span", "", "核奖时间：" + new Date(record.checkedAt).toLocaleString()));
       foot.append(element("strong", "", money(lines.reduce((sum, line) => sum + (Number(line.amount) || 0), 0))));
       card.append(foot);
