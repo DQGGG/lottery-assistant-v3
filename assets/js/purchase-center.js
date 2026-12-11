@@ -265,7 +265,7 @@ function setupPurchaseCenter(lottery) {
     try {
       draw = await fetchOfficialDraw(lottery, record.issue);
     } catch (error) {
-      checkNotice.textContent = `官方开奖数据暂时无法获取：${error.message || "网络或接口异常"}。本次未修改核奖结果。`;
+      checkNotice.textContent = `开奖数据源暂时无法获取：${error.message || "网络或接口异常"}。本次未修改核奖结果。`;
       return;
     }
     if (!draw) {
