@@ -3098,6 +3098,27 @@ a {
   color: var(--muted-2);
   font-size: 11px;
 }
+.purchase-line-field > label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.purchase-recognition {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.purchase-recognition .meta {
+  width: 100%;
+}
+.purchase-recognition .btn {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
 .purchase-line-field input,
 .purchase-line-field select {
   width: 100%;
@@ -3171,6 +3192,23 @@ a {
   font-size: 11px;
 }
 .purchase-record-foot strong { margin-left: auto; color: var(--text); font-family: var(--mono); font-size: 13px; }
+.purchase-record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.purchase-revisions {
+  flex: 1 1 100%;
+  color: var(--muted-2);
+  font-size: 11px;
+}
+.purchase-revisions summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+.purchase-revisions p { margin: 5px 0; }
 .purchase-empty {
   display: flex;
   flex-direction: column;
