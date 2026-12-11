@@ -158,29 +158,25 @@ def request_json(session: requests.Session, url: str, *, params=None, referer=No
 
 
 def fetch_ssq(session: requests.Session, full_history: bool) -> list[dict]:
-    # 先访问官网开奖页取得会话 Cookie，再请求其公开 JSON 接口。
-    page = session.get(SSQ_PAGE, headers={"Referer": "https://www.cwl.gov.cn/"}, timeout=30)
-    page.raise_for_status()
-    page_size = 100 if full_history else 30
+    # 直接请求福彩官网公开 JSON 接口，不先访问开奖 HTML 页面；
+    # 有些云端运行环境访问页面会被拒绝，但 API 本身可能允许公开查询。
+    batch_size = 100 if full_history else 30
     max_pages = 100 if full_history else 1
     output = []
     seen_pages = set()
-    for page_no in range(1, max_pages + 1):
+    issue_start = ""
+    for _page_no in range(1, max_pages + 1):
+        params = {
+            "name": "ssq",
+            "issueCount": str(batch_size),
+        }
+        if issue_start:
+            params["issueStart"] = issue_start
         payload = request_json(
             session,
             SSQ_API,
-            params={
-                "name": "ssq",
-                "issueCount": "",
-                "issueStart": "",
-                "issueEnd": "",
-                "dayStart": "",
-                "dayEnd": "",
-                "pageNo": str(page_no),
-                "pageSize": str(page_size),
-                "systemType": "PC",
-            },
-            referer=SSQ_PAGE,
+            params=params,
+            referer="https://www.cwl.gov.cn/",
         )
         rows = payload.get("result")
         if not isinstance(rows, list):
@@ -192,15 +188,18 @@ def fetch_ssq(session: requests.Session, full_history: bool) -> list[dict]:
             raise RuntimeError("福彩官网分页重复，停止写入以避免误判为完整历史")
         seen_pages.add(signature)
         output.extend(parse_ssq_item(row) for row in rows)
-        if len(rows) < page_size:
+        if len(rows) < batch_size:
             break
-        time.sleep(0.15)
+        next_start = str(rows[-1].get("code") or "")
+        if not next_start or next_start == issue_start:
+            raise RuntimeError("福彩官网分页游标无效，停止写入以避免遗漏")
+        issue_start = next_start
+        time.sleep(0.3)
     else:
         raise RuntimeError("福彩官网分页超过安全上限，未确认完整历史")
     if not output:
         raise RuntimeError("福彩官网未返回任何双色球开奖记录")
     return output
-
 
 def fetch_dlt(session: requests.Session, full_history: bool) -> list[dict]:
     page_size = 100 if full_history else 30
