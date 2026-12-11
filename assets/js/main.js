@@ -381,7 +381,8 @@ function saveManualTicketAsEntity() {
   }));
 }
 
-function analyseManualTicket() {  const saveButton = $("#btnSaveManualTicket");
+function analyseManualTicket() {
+  const saveButton = $("#btnSaveManualTicket");
   if (saveButton) saveButton.hidden = true;
 
   const reds = parseNumList($("#manualReds")?.value, 1, 33).sort((a, b) => a - b);
