@@ -488,6 +488,8 @@ function setupPurchaseCenter(lottery) {
     const detail = event.detail || {};
     if (detail.lottery !== lottery) return;
     showForm("实体彩票");
+    lineList.replaceChildren();
+    addEntryLine();
     const numberInput = lineList.querySelector("[data-number]");
     if (numberInput) numberInput.value = String(detail.number || "");
     notice.textContent = "";
