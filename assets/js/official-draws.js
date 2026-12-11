@@ -40,5 +40,6 @@ export async function fetchOfficialDraw(lottery, issue) {
     prizes: Array.isArray(draw.prizes) ? draw.prizes : [],
     source: draw.source || (lottery === "ssq" ? "中国福利彩票官网" : "中国体育彩票官方接口"),
     sourceUrl: draw.sourceUrl || (lottery === "ssq" ? "https://www.cwl.gov.cn/" : "https://www.lottery.gov.cn/"),
+    officialUrl: draw.officialUrl || (lottery === "ssq" ? "https://www.cwl.gov.cn/" : "https://www.lottery.gov.cn/"),
   };
 }
