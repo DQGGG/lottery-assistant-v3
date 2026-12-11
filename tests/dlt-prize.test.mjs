@@ -76,3 +76,16 @@ test("hitClassProbability 边界值", () => {
   assert.equal(hitClassProbability(0, 3), 0);
   assert.equal(hitClassProbability(6, 0), 0);
 });
+
+
+test("DLT classification switches to seven official prize tiers at issue 26014", () => {
+  assert.equal(classifyHit(5, 0, "26141"), 3);
+  assert.equal(classifyHit(4, 2, "26141"), 3);
+  assert.equal(classifyHit(4, 1, "26141"), 4);
+  assert.equal(classifyHit(4, 0, "26141"), 5);
+  assert.equal(classifyHit(3, 2, "26141"), 5);
+  assert.equal(classifyHit(3, 1, "26141"), 6);
+  assert.equal(classifyHit(2, 2, "26141"), 6);
+  assert.equal(classifyHit(3, 0, "26141"), 7);
+  assert.equal(classifyHit(5, 0, "26013"), 3);
+});
