@@ -112,7 +112,7 @@ export function evaluateTicketAgainstDraw(lottery, rawTicket, draw, classifyHit,
   const ticket = parsed.candidates[0];
   const frontHit = ticket.front.filter((number) => draw.front.includes(number)).length;
   const backHit = ticket.back.filter((number) => draw.back.includes(number)).length;
-  const level = classifyHit(frontHit, backHit);
+  const level = classifyHit(frontHit, backHit, draw.issue);
   const labels = ["", "一等奖", "二等奖", "三等奖", "四等奖", "五等奖", "六等奖", "七等奖", "八等奖", "九等奖"];
   const prizeLabel = level ? labels[level] : "未中奖";
   const prize = level
@@ -121,7 +121,7 @@ export function evaluateTicketAgainstDraw(lottery, rawTicket, draw, classifyHit,
       : (draw.prizes || []).find((item) => item.label === prizeLabel))
     : null;
   let unitPrizeAmount = level ? prize?.amount ?? null : 0;
-  if (lottery === "dlt" && additional && level >= 1 && level <= 3
+  if (lottery === "dlt" && additional && level >= 1 && level <= 2
     && unitPrizeAmount !== null) {
     unitPrizeAmount *= 1.8;
   }
