@@ -101,6 +101,7 @@ def parse_ssq_item(item: dict) -> dict:
         "prizes": prizes,
         "source": SSQ_SOURCE,
         "sourceUrl": "https://www.cwl.gov.cn/",
+        "officialUrl": "https://www.cwl.gov.cn/",
     }
 
 
@@ -140,6 +141,7 @@ def parse_dlt_item(item: dict) -> dict:
         "prizes": prizes,
         "source": DLT_SOURCE,
         "sourceUrl": "https://www.lottery.gov.cn/",
+        "officialUrl": "https://www.lottery.gov.cn/",
     }
 
 
@@ -181,6 +183,7 @@ def parse_ssq_text_line(line: str) -> dict:
         "front": reds, "back": [blue], "prizes": prizes,
         "source": "乐彩网第三方数据",
         "sourceUrl": "https://data.17500.cn/ssq_asc.txt",
+        "officialUrl": "https://www.cwl.gov.cn/",
     }
 
 
@@ -234,6 +237,7 @@ def parse_dlt_text_line(line: str) -> dict:
         "front": front, "back": back, "prizes": prizes,
         "source": "乐彩网第三方数据",
         "sourceUrl": "https://data.17500.cn/dlt_asc.txt",
+        "officialUrl": "https://www.lottery.gov.cn/",
     }
 
 
