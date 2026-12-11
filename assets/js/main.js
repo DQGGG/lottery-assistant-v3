@@ -1,4 +1,5 @@
-import { $, $$, clamp, pad2, parseNumList } from "./utils.js";
+import { $, $, clamp, pad2, parseNumList } from "./utils.js";
+import { setupPurchaseCenter } from "./purchase-center.js";
 import { loadDraws } from "./data.js";
 import {
   freqFromDraws,
@@ -1084,6 +1085,7 @@ function debounceResize() {
 
 async function main() {
   setupTabs();
+  setupPurchaseCenter("ssq");
   setupTheme();
   try {
     const { meta, draws, source, fetchError } = await loadDraws();
