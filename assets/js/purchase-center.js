@@ -407,7 +407,7 @@ function setupPurchaseCenter(lottery) {
       checkButton.type = "button";
       checkButton.addEventListener("click", async () => {
         checkButton.disabled = true;
-        checkButton.textContent = "正在查询官方开奖…";
+        checkButton.textContent = "正在查询开奖数据…";
         await checkRecord(record.id);
         render();
       });
