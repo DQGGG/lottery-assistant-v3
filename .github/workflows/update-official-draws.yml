@@ -1,4 +1,4 @@
-name: Update Official Draw Data
+name: Update Lottery Draw Data
 
 on:
   schedule:
@@ -34,7 +34,7 @@ jobs:
       - name: Install HTTP client
         run: python -m pip install requests==2.32.3
 
-      - name: Fetch official SSQ and DLT draw/prize data
+      - name: Fetch SSQ and DLT draw/prize data (official preferred, third-party fallback)
         run: python tools/update_official_draws.py
 
       - name: Commit & push if changed
