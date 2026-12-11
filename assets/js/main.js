@@ -887,6 +887,10 @@ if (input.checked) {
   }
 
   batch.ticketIssues[ticketId] = issue;
+  if (!batch.ticketPurchasedAt || typeof batch.ticketPurchasedAt !== "object") {
+    batch.ticketPurchasedAt = {};
+  }
+  batch.ticketPurchasedAt[ticketId] = new Date().toISOString();
 
   if (!batch.purchasedTicketIds.includes(ticketId)) {
     batch.purchasedTicketIds.push(ticketId);
@@ -894,6 +898,7 @@ if (input.checked) {
 } else {
   batch.purchasedTicketIds =
     batch.purchasedTicketIds.filter(id => id !== ticketId);
+  if (batch.ticketPurchasedAt) delete batch.ticketPurchasedAt[ticketId];
 }
           
 
