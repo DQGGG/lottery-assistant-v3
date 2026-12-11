@@ -1,6 +1,6 @@
 import unittest
 
-from tools.update_official_draws import parse_dlt_item, parse_money, parse_ssq_item, parse_ssq_text_line
+from tools.update_official_draws import parse_dlt_item, parse_dlt_text_line, parse_money, parse_ssq_item, parse_ssq_text_line
 
 
 class OfficialDrawParsingTests(unittest.TestCase):
@@ -67,6 +67,27 @@ class OfficialDrawParsingTests(unittest.TestCase):
         self.assertEqual(draw["source"], "乐彩网第三方数据")
         self.assertIn("17500.cn", draw["sourceUrl"])
 
+
+    def test_parse_17500_dlt_text_with_seven_prize_tiers_and_attribution(self):
+        line = (
+            "26141 2026-12-09 01 02 06 18 34 08 11 02 18 06 34 01 11 08 "
+            "303738364 782482026 1 10000000 105 143437 769 5000 "
+            "13473 300 50069 150 667282 15 7550794 5 0 0 0 0 0 0 33 114750 0 0 0 0 0"
+        )
+        draw = parse_dlt_text_line(line)
+        self.assertEqual(draw["issue"], "26141")
+        self.assertEqual(draw["front"], [1, 2, 6, 18, 34])
+        self.assertEqual(draw["back"], [8, 11])
+        self.assertEqual(len(draw["prizes"]), 7)
+        self.assertEqual(draw["prizes"][0], {"label": "一等奖", "amount": 10000000, "winners": 1})
+        self.assertEqual(draw["prizes"][6], {"label": "七等奖", "amount": 5, "winners": 7550794})
+        self.assertEqual(draw["source"], "乐彩网第三方数据")
+        self.assertIn("dlt_asc.txt", draw["sourceUrl"])
+
+    def test_ssq_legacy_missing_prize_stats_are_null_not_zero(self):
+        line = "2003001 2003-02-23 10 11 12 13 26 28 11 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+        draw = parse_ssq_text_line(line)
+        self.assertTrue(all(item["amount"] is None and item["winners"] is None for item in draw["prizes"]))
 
 if __name__ == "__main__":
     unittest.main()
