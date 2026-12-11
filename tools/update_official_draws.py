@@ -37,7 +37,7 @@ def make_session() -> requests.Session:
         connect=3,
         read=3,
         backoff_factor=1,
-        status_forcelist=(429, 500, 502, 503, 504),
+        status_forcelist=(429, 500, 502, 503, 504, 567),
         allowed_methods=frozenset(["GET"]),
     )
     adapter = HTTPAdapter(max_retries=retry)
@@ -219,7 +219,7 @@ def fetch_dlt(session: requests.Session, full_history: bool) -> list[dict]:
                 "isVerify": "1",
                 "pageNo": str(page_no),
             },
-            referer="https://www.lottery.gov.cn/",
+            referer="https://m.lottery.gov.cn/",
         )
         value = payload.get("value") or {}
         rows = value.get("list") if isinstance(value, dict) else None
