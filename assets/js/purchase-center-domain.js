@@ -103,3 +103,29 @@ export function formatTicketForLottery(lottery, front, back) {
 }
 
 export { LOTTERY_RULES };
+
+export function evaluateTicketAgainstDraw(lottery, rawTicket, draw, classifyHit) {
+  const parsed = parseTicketCandidates(lottery, rawTicket);
+  if (parsed.status !== "ok") {
+    return { status: "invalid", message: "号码格式异常，无法核奖" };
+  }
+  const ticket = parsed.candidates[0];
+  const frontHit = ticket.front.filter((number) => draw.front.includes(number)).length;
+  const backHit = ticket.back.filter((number) => draw.back.includes(number)).length;
+  const level = classifyHit(frontHit, backHit);
+  const labels = ["", "一等奖", "二等奖", "三等奖", "四等奖", "五等奖", "六等奖", "七等奖", "八等奖", "九等奖"];
+  const prizeLabel = level ? labels[level] : "未中奖";
+  const prize = level
+    ? (lottery === "ssq"
+      ? (draw.prizes || []).find((item) => item.level === level)
+      : (draw.prizes || []).find((item) => item.label === prizeLabel))
+    : null;
+  return {
+    status: "checked",
+    frontHit,
+    backHit,
+    level,
+    prizeLabel,
+    unitPrizeAmount: level ? prize?.amount ?? null : 0,
+  };
+}
