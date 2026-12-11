@@ -736,6 +736,7 @@
                 <button class="btn ghost" type="button" data-purchase-filter="已核奖" aria-pressed="false">核奖历史</button>
                 <span id="purchaseRecordCount" class="fine muted">当前 0 条</span>
               </div>
+              <p id="purchaseCheckNotice" class="purchase-form-notice" role="status" aria-live="polite"></p>
 
               <form id="purchaseEntryForm" class="purchase-entry-form" hidden>
                 <div class="purchase-entry-heading">
@@ -774,13 +775,12 @@
               <button id="purchaseEntityButton" class="btn ghost" type="button">录入实体彩票</button>
             </div>
             <div class="card">
-              <div class="card-title">后续功能 <span class="card-num">planned</span></div>
-              <div class="purchase-planned-item"><strong>选号历史转入</strong><span>待接入</span></div>
-              <div class="purchase-planned-item"><strong>自动核奖</strong><span>待接入</span></div>
-              <div class="purchase-planned-item"><strong>核奖修订记录</strong><span>待接入</span></div>
+              <div class="card-title">核奖说明 <span class="card-num">official data</span></div>
+              <p class="fine muted">已购买号码可从选号历史转入。核奖时按购买期号查询中国福利彩票或中国体育彩票官方开奖接口，并保留官方数据更正前后的核奖记录。</p>
+              <p class="fine muted">官方接口暂不可用或尚未开奖时，不会覆盖已有核奖结果。最终奖金以发行机构公告及实体彩票兑奖结果为准。</p>
             </div>
           </div>
-          <p class="purchase-disclaimer">当前阶段：购买中心界面与本机记录录入。记录保存在当前设备浏览器中；选号历史转入、官方开奖匹配和自动核奖尚未接入。</p>
+          <p class="purchase-disclaimer">购买记录保存在当前设备浏览器中，不会自动跨设备同步。官方接口不可用时会提示并保留原核奖结果；奖金以发行机构公告和实体票兑奖结果为准。</p>
         </div>
       </section>
 
