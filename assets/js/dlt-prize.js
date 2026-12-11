@@ -145,7 +145,19 @@ export function withPrizeProbabilities() {
 /**
  * 计算一注的中奖等级（命中型态 → 奖项 level，未中返回 0）。
  */
-export function classifyHit(frontHit, backHit) {
+export function classifyHit(frontHit, backHit, issue = null) {
+  // 26014 期起按官方新规改为七个奖级，旧期号继续沿用九奖级规则。
+  if (issue != null && Number(issue) >= 26014) {
+    if (frontHit === 5 && backHit === 2) return 1;
+    if (frontHit === 5 && backHit === 1) return 2;
+    if ((frontHit === 5 && backHit === 0) || (frontHit === 4 && backHit === 2)) return 3;
+    if (frontHit === 4 && backHit === 1) return 4;
+    if ((frontHit === 4 && backHit === 0) || (frontHit === 3 && backHit === 2)) return 5;
+    if ((frontHit === 3 && backHit === 1) || (frontHit === 2 && backHit === 2)) return 6;
+    if ((frontHit === 3 && backHit === 0) || (frontHit === 2 && backHit === 1)
+      || (frontHit === 1 && backHit === 2) || (frontHit === 0 && backHit === 2)) return 7;
+    return 0;
+  }
   for (const p of DLT_PRIZES) {
     for (const h of p.hits) {
       if (h.f === frontHit && h.b === backHit) return p.level;

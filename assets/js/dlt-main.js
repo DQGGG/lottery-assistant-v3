@@ -1,7 +1,8 @@
 8// 大乐透主控制器：与 main.js 同构，但全部基于 DLT 配置（5 选 35 + 2 选 12）。
 import { $, \u0024\u0024 as queryAll, clamp, pad2, parseNumList } from "./utils.js";
 const \u0024\u0024 = queryAll;
-import { setupPurchaseCenter } from "./purchase-center.js";
+import { setupPurchaseCenter, transferPurchasedHistoryTickets } from "./purchase-center.js";
+import { parseTicketCandidates } from "./purchase-center-domain.js";
 import { loadDltDraws } from "./dlt-data.js";
 import { DLT_CONFIG } from "./lottery-config.js";
 import {
@@ -16,7 +17,6 @@ import {
   expectedReturn, additionalBetEdge, withPrizeProbabilities,
   ticketsExpectedReturn, breakevenJackpot,
 } from "./dlt-prize.js";
-import { classifyHit as classifyDltHit } from "./dlt-prize.js";
 import { simulateChase } from "./dlt-chase.js";
 import {
   frontBackSumCorrelation, oddCountIndependenceTest,
@@ -412,7 +412,48 @@ function exportCurrentCsv() {
   URL.revokeObjectURL(url);
 }
 
+function recognizeManualTicket() {
+  const result = parseTicketCandidates("dlt", $("#manualTicketInput")?.value || "");
+  const container = $("#manualTicketCandidates");
+  if (!container) return;
+  container.replaceChildren();
+  const message = document.createElement("span");
+  message.className = "meta";
+  message.textContent = result.message;
+  container.append(message);
+  result.candidates.forEach((candidate, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn ghost";
+    button.textContent = result.candidates.length > 1
+      ? `候选 ${index + 1}：${candidate.value}`
+      : `确认号码：${candidate.value}`;
+    button.addEventListener("click", () => {
+      const [frontText, backText] = candidate.value.split("+").map((part) => part.trim());
+      $("#manualFront").value = frontText;
+      $("#manualBack").value = backText;
+      container.replaceChildren();
+      analyseManualTicket();
+    });
+    container.append(button);
+  });
+}
+
+function saveManualTicketAsEntity() {
+  const first = $("#manualFront")?.value?.trim();
+  const second = $("#manualBack")?.value?.trim();
+  if (!first || !second) return;
+  const number = first + " + " + second;
+  $("#tab-purchase-center")?.click();
+  window.dispatchEvent(new CustomEvent("lottery-assistant:open-purchase-entry", {
+    detail: { lottery: "dlt", number },
+  }));
+}
+
 function analyseManualTicket() {
+  const saveButton = $("#btnSaveManualTicket");
+  if (saveButton) saveButton.hidden = true;
+
   const front = parseNumList($("#manualFront")?.value, 1, FRONT_SIZE).sort((a, b) => a - b);
   const back = parseNumList($("#manualBack")?.value, 1, BACK_SIZE).sort((a, b) => a - b);
   if (front.length !== FRONT_PICK) {
@@ -452,6 +493,7 @@ function analyseManualTicket() {
     historyHits,
     diagnosis: diag,
   });
+  if (saveButton) saveButton.hidden = false;
 }
 
 function renderTools() {
@@ -483,6 +525,14 @@ function renderTools() {
     }
   });
   $("#btnAnalyseTicket")?.addEventListener("click", analyseManualTicket);
+  $("#btnRecognizeManualTicket")?.addEventListener("click", recognizeManualTicket);
+  $("#btnSaveManualTicket")?.addEventListener("click", saveManualTicketAsEntity);
+  ["#manualTicketInput", "#manualFront", "#manualBack"].forEach((selector) => {
+    $(selector)?.addEventListener("input", () => {
+      const saveButton = $("#btnSaveManualTicket");
+      if (saveButton) saveButton.hidden = true;
+    });
+  });
   $("#manualFront")?.addEventListener("keydown", (e) => {
     if (e.key === "Enter") analyseManualTicket();
   });
@@ -605,33 +655,6 @@ async function onCopyAll() {
   setTimeout(() => (btn.textContent = original), 1200);
   toast(`已复制 ${state.lastTickets.length} 注到剪贴板`);
 }
-function checkDltTicketAgainstIssue(ticket, issue) {
-  const target = state.draws.find(
-    draw => String(draw.issue) === String(issue).trim()
-  );
-
-  if (!issue || !target) {
-    return `没有找到大乐透第${issue || ""}期的开奖数据`;
-  }
-
-  const parts = ticket.split("+");
-  const front = (parts[0] || "").trim().split(/\s+/).map(Number);
-  const back = (parts[1] || "").trim().split(/\s+/).map(Number);
-
-  if (
-    front.length !== 5 ||
-    back.length !== 2 ||
-    [...front, ...back].some(n => !Number.isInteger(n))
-  ) {
-    return "号码格式无法识别";
-  }
-
-  const frontHit = front.filter(n => target.front.includes(n)).length;
-  const backHit = back.filter(n => target.back.includes(n)).length;
-  const level = classifyDltHit(frontHit, backHit);
-
-  return `对照第${target.issue}期：前区命中${frontHit}个，后区命中${backHit}个，${level ? `中${level}等奖` : "未中奖"}`;
-}
 function onSaveDltTickets() {
   if (!state.lastTickets.length) {
     toast("请先生成号码");
@@ -707,8 +730,9 @@ localStorage.setItem(key, JSON.stringify(allHistory));
       .replaceAll(">", "&gt;");
 
     box.innerHTML = `
-      <div class="card-title">
-        选号历史 <span class="card-num">${history.length} 批记录</span>
+      <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <span>选号历史 <span class="card-num">${history.length} 批记录</span></span>
+        <button class="btn ghost" type="button" data-transfer-dlt-history>转入购买中心</button>
       </div>
       ${history.map(item => `
         <div class="ticket" style="display:block">
@@ -744,17 +768,11 @@ const isPurchased = Array.isArray(item.purchasedTicketIds)
     <input type="text" inputmode="numeric"
       placeholder="购买期号"
       value="${safe(ticketIssue)}"
-      data-check-dlt-issue="${item.id}-${index}"
+      data-ticket-issue="${item.id}-${index}"
       ${isPurchased && ticketIssue ? "disabled" : ""}
       class="ticket-issue-input" size="${Math.min(12, Math.max(8, String(ticketIssue).length + 2))}">
   </div>
   <div style="display:flex;gap:8px;margin:2px 0 8px 28px">
-    <button class="btn ghost" type="button"
-      data-check-dlt-batch="${item.id}"
-      data-check-dlt-index="${index}"
-      style="flex:1;min-width:0">
-      核对开奖
-    </button>
     <button class="btn ghost" type="button"
       data-delete-dlt-ticket-batch="${item.id}"
       data-delete-dlt-ticket-index="${index}"
@@ -762,8 +780,6 @@ const isPurchased = Array.isArray(item.purchasedTicketIds)
       删除本注
     </button>
   </div>
-  <div class="meta" data-check-dlt-result="${item.id}-${index}"
-    style="margin:0 0 8px 28px"></div>
 </div>
             `;
           }).join("")}
@@ -799,7 +815,16 @@ details.open = wasOtherHistoryOpen;
     otherCard.appendChild(details);
     box.appendChild(latestCard);
     box.appendChild(otherCard);
-    box.querySelectorAll("[data-check-dlt-issue]").forEach(input => {
+    box.querySelector("[data-transfer-dlt-history]")?.addEventListener("click", () => {
+      const result = transferPurchasedHistoryTickets(
+        "dlt",
+        ({ index }) => window.prompt(`请填写第 ${index + 1} 注的实际购买金额（元）`),
+        ({ index }) => window.confirm(`第 ${index + 1} 注是否为大乐透追加投注？确定=追加，取消=基本投注`),
+      );
+      toast(result.message);
+      if (result.ok) onShowDltTicketHistory(wasOtherHistoryOpen);
+    });
+    box.querySelectorAll("[data-ticket-issue]").forEach(input => {
       const fitIssueInput = () => {
         input.size = Math.min(12, Math.max(8, input.value.length + 2));
       };
@@ -829,10 +854,10 @@ const updated = allHistory.filter(item => item.id !== id);
         onShowDltTicketHistory();
       });
     });
-    box.querySelectorAll("[data-check-dlt-issue]").forEach(input => {
+    box.querySelectorAll("[data-ticket-issue]").forEach(input => {
   input.addEventListener("change", () => {
     
-    const parts = input.dataset.checkDltIssue.split("-");
+    const parts = input.dataset.ticketIssue.split("-");
     const batchId = Number(parts[0]);
     const ticketIndex = Number(parts[1]);
 
@@ -892,7 +917,7 @@ if (purchaseInput?.checked) {
     }
 
     const controls = input.closest("[data-ticket-controls]");
-const issueInput = controls?.querySelector("[data-check-dlt-issue]");
+const issueInput = controls?.querySelector("[data-ticket-issue]");
 const issue = issueInput?.value.trim() || "";
 
 if (input.checked) {
@@ -907,6 +932,10 @@ if (input.checked) {
   }
 
   batch.ticketIssues[ticketId] = issue;
+  if (!batch.ticketPurchasedAt || typeof batch.ticketPurchasedAt !== "object") {
+    batch.ticketPurchasedAt = {};
+  }
+  batch.ticketPurchasedAt[ticketId] = new Date().toISOString();
 
   if (!batch.purchasedTicketIds.includes(ticketId)) {
     batch.purchasedTicketIds.push(ticketId);
@@ -914,39 +943,14 @@ if (input.checked) {
 } else {
   batch.purchasedTicketIds =
     batch.purchasedTicketIds.filter(id => id !== ticketId);
+  if (batch.ticketPurchasedAt) delete batch.ticketPurchasedAt[ticketId];
 }
 
     localStorage.setItem(key, JSON.stringify(allHistory));
     onShowDltTicketHistory(keepOpen);
   });
 });
-        box.querySelectorAll("[data-check-dlt-batch]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const batchId = Number(btn.dataset.checkDltBatch);
-        const ticketIndex = Number(btn.dataset.checkDltIndex);
-
-        const history = JSON.parse(localStorage.getItem(key) || "[]");
-        const batch = history.find(item =>
-          item.id === batchId && item.lottery === "dlt"
-        );
-
-                const wrap = btn.closest("[data-ticket-controls]");
-        const issueInput = wrap?.querySelector("[data-check-dlt-issue]");
-const result = wrap?.querySelector("[data-check-dlt-result]");
-const issue = issueInput?.value.trim() || "";
-        if (!batch || !batch.tickets[ticketIndex]) {
-          result.textContent = "找不到这注历史号码";
-          return;
-        }
-if (!issue) {
-  result.textContent = "请先填写购买期号，再核对开奖";
-  return;
-}
-                result.textContent =
-          checkDltTicketAgainstIssue(batch.tickets[ticketIndex], issue);
-      });
-    });
-        box.querySelectorAll("[data-delete-dlt-ticket-batch]").forEach(btn => {
+            box.querySelectorAll("[data-delete-dlt-ticket-batch]").forEach(btn => {
       btn.addEventListener("click", () => {
         const keepOpen = btn.closest("details")?.open ?? false;
         const batchId = Number(btn.dataset.deleteDltTicketBatch);
@@ -1149,6 +1153,7 @@ async function main() {
     computeStats();
     renderAll();
     bindInteractions();
+    document.documentElement.dataset.appReady = "true";
     setupDltLstmController(state.draws);
     renderBettingPanel({ container: document.querySelector("#rationalBettingBody"), lottery: "dlt" });
     renderPrizePanel();

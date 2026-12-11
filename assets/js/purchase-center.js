@@ -1,9 +1,22 @@
+import { evaluateTicketAgainstDraw, parseTicketCandidates } from "./purchase-center-domain.js";
+import { fetchOfficialDraw } from "./official-draws.js";
+import { classifyHit as classifySsqHit } from "./ssq-prize.js";
+import { classifyHit as classifyDltHit } from "./dlt-prize.js";
+
 const STORAGE_KEY = "lottery-assistant-v3-purchase-center-v1";
 
 function localDateValue() {
   const now = new Date();
   const offset = now.getTimezoneOffset();
   return new Date(now.getTime() - offset * 60000).toISOString().slice(0, 10);
+}
+
+function localDateFrom(value) {
+  if (!value) return localDateValue();
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return localDateValue();
+  const offset = date.getTimezoneOffset();
+  return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 10);
 }
 
 function readRecords() {
@@ -21,6 +34,108 @@ function money(value) {
   return "¥" + (Number(value) || 0).toFixed(2);
 }
 
+const HISTORY_STORAGE_KEY = "lottery-assistant-ticket-history-v1";
+
+export function transferPurchasedHistoryTickets(lottery, amountProvider, additionalProvider = () => false) {
+  let history;
+  let purchases;
+  try {
+    history = JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY) || "[]");
+    purchases = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  } catch (_) {
+    return { ok: false, message: "历史记录或购买记录读取失败，未进行转入。" };
+  }
+  if (!Array.isArray(history) || !Array.isArray(purchases)) {
+    return { ok: false, message: "本机记录格式异常，已停止转入以保护原数据。" };
+  }
+
+  const existingSources = new Set(purchases
+    .map((record) => record.sourceHistory?.ticketId)
+    .filter(Boolean));
+  const additions = [];
+  const removals = new Map();
+
+  for (const batch of history.filter((item) => item.lottery === lottery)) {
+    const ids = Array.isArray(batch.ticketIds) ? batch.ticketIds : [];
+    const purchased = new Set(Array.isArray(batch.purchasedTicketIds) ? batch.purchasedTicketIds : []);
+    const issues = batch.ticketIssues && typeof batch.ticketIssues === "object" ? batch.ticketIssues : {};
+    for (let index = 0; index < (batch.tickets || []).length; index += 1) {
+      const ticketId = ids[index];
+      if (!ticketId || !purchased.has(ticketId)) continue;
+      const issue = String(issues[ticketId] || "").trim();
+      if (!issue) {
+        return { ok: false, message: "有已购买号码尚未填写购买期号，请补齐后再转入。" };
+      }
+      if (!existingSources.has(ticketId)) {
+        const amount = amountProvider({ lottery, batch, ticket: batch.tickets[index], ticketId, index, issue });
+        if (amount === null || amount === undefined || amount === "") {
+          return { ok: false, cancelled: true, message: "已取消转入，选号历史保持不变。" };
+        }
+        const numericAmount = Number(amount);
+        if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+          return { ok: false, message: "每注实际金额必须大于 0，选号历史保持不变。" };
+        }
+        const additional = lottery === "dlt" ? additionalProvider({ batch, ticket: batch.tickets[index], ticketId, index, issue }) === true : false;
+        additions.push({
+          id: "purchase-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8),
+          lottery,
+          issue,
+          date: localDateFrom(batch.ticketPurchasedAt?.[ticketId]),
+          source: "选号历史转入",
+          status: "待开奖",
+          lines: [{ number: batch.tickets[index], multiplier: 1, amount: numericAmount, additional }],
+          sourceHistory: {
+            batchId: batch.id,
+            ticketId,
+            savedAt: batch.savedAt || null,
+            method: batch.method || batch.source || "选号历史",
+          },
+          createdAt: new Date().toISOString(),
+        });
+      }
+      if (!removals.has(batch.id)) removals.set(batch.id, new Set());
+      removals.get(batch.id).add(ticketId);
+    }
+  }
+
+  const transferredCount = [...removals.values()].reduce((sum, ids) => sum + ids.size, 0);
+  if (!transferredCount) {
+    return { ok: false, message: "没有找到已勾选且填写期号的号码，请先标记已购买。" };
+  }
+
+  const nextHistory = [];
+  for (const batch of history) {
+    const removeIds = removals.get(batch.id);
+    if (!removeIds) {
+      nextHistory.push(batch);
+      continue;
+    }
+    const oldIds = Array.isArray(batch.ticketIds) ? batch.ticketIds : [];
+    const keepIndexes = oldIds.map((id, index) => ({ id, index })).filter(({ id }) => !removeIds.has(id));
+    if (!keepIndexes.length) continue;
+    const nextBatch = {
+      ...batch,
+      tickets: keepIndexes.map(({ index }) => batch.tickets[index]),
+      ticketIds: keepIndexes.map(({ id }) => id),
+      purchasedTicketIds: (batch.purchasedTicketIds || []).filter((id) => !removeIds.has(id)),
+      ticketIssues: Object.fromEntries(Object.entries(batch.ticketIssues || {}).filter(([id]) => !removeIds.has(id))),
+      ticketPurchasedAt: Object.fromEntries(Object.entries(batch.ticketPurchasedAt || {}).filter(([id]) => !removeIds.has(id))),
+    };
+    nextHistory.push(nextBatch);
+  }
+
+  const nextPurchases = [...purchases, ...additions];
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextPurchases));
+    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(nextHistory));
+  } catch (_) {
+    // If history removal failed after purchase save, restore the purchase snapshot.
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(purchases)); } catch (_) {}
+    return { ok: false, message: "保存失败，未完成转入；请检查本机存储空间。" };
+  }
+  return { ok: true, count: transferredCount, message: `已转入 ${transferredCount} 注购买记录，选号历史中的对应号码已移除。` };
+}
+
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -36,6 +151,7 @@ function setupPurchaseCenter(lottery) {
   const lineList = root.querySelector("#purchaseEntryLines");
   const recordList = root.querySelector("#purchaseRecordList");
   const notice = root.querySelector("#purchaseFormNotice");
+  const checkNotice = root.querySelector("#purchaseCheckNotice");
   const sourceSelect = root.querySelector("#purchaseSource");
   let activeFilter = "全部记录";
 
@@ -48,13 +164,37 @@ function setupPurchaseCenter(lottery) {
 
   function addEntryLine() {
     const row = element("div", "purchase-entry-line");
-    const numberField = element("label", "purchase-line-field");
-    numberField.append(element("span", "", "购买号码"));
+    const numberField = element("div", "purchase-line-field");
+    const numberLabel = element("label", "", "购买号码");
     const numberInput = element("input");
     numberInput.type = "text";
     numberInput.dataset.number = "true";
+    numberInput.setAttribute("aria-label", "购买号码");
     numberInput.placeholder = lottery === "ssq" ? "例如：03 08 12 19 25 31 + 09" : "例如：03 08 12 19 25 + 04 09";
-    numberField.append(numberInput);
+    numberLabel.append(numberInput);
+    numberField.append(numberLabel);
+
+    const recognitionBox = element("div", "purchase-recognition");
+    const recognizeButton = element("button", "btn ghost", "智能识别");
+    recognizeButton.type = "button";
+    recognizeButton.addEventListener("click", () => {
+      recognitionBox.replaceChildren();
+      const result = parseTicketCandidates(lottery, numberInput.value);
+      recognitionBox.append(element("span", "meta", result.message));
+      result.candidates.forEach((candidate, index) => {
+        const choose = element("button", "btn ghost", result.candidates.length > 1
+          ? `候选 ${index + 1}：${candidate.value}`
+          : `确认号码：${candidate.value}`);
+        choose.type = "button";
+        choose.addEventListener("click", () => {
+          numberInput.value = candidate.value;
+          recognitionBox.replaceChildren(element("span", "meta", "号码已确认，可以继续填写倍数和实际金额。"));
+        });
+        recognitionBox.append(choose);
+      });
+    });
+    recognitionBox.append(recognizeButton);
+    numberField.append(recognitionBox);
 
     const multiplierField = element("label", "purchase-line-field purchase-line-small");
     multiplierField.append(element("span", "", "倍数"));
@@ -76,6 +216,16 @@ function setupPurchaseCenter(lottery) {
     amountInput.dataset.amount = "true";
     amountField.append(amountInput);
 
+    let additionalField = null;
+    if (lottery === "dlt") {
+      additionalField = element("label", "purchase-line-field purchase-line-small");
+      additionalField.append(element("span", "", "追加投注"));
+      const additionalInput = element("input");
+      additionalInput.type = "checkbox";
+      additionalInput.dataset.additional = "true";
+      additionalField.append(additionalInput);
+    }
+
     const remove = element("button", "btn ghost purchase-remove-line", "删除");
     remove.type = "button";
     remove.setAttribute("aria-label", "删除这一注");
@@ -84,7 +234,10 @@ function setupPurchaseCenter(lottery) {
       else numberInput.value = "";
     });
 
-    row.append(numberField, multiplierField, amountField, remove);
+    if (lottery === "dlt") row.classList.add("purchase-entry-line-dlt");
+    row.append(numberField, multiplierField, amountField);
+    if (additionalField) row.append(additionalField);
+    row.append(remove);
     lineList.append(row);
   }
 
@@ -95,6 +248,87 @@ function setupPurchaseCenter(lottery) {
     const dateInput = root.querySelector("#purchaseDate");
     if (!dateInput.value) dateInput.value = localDateValue();
     form.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  async function checkRecord(recordId) {
+    const records = readRecords();
+    if (!Array.isArray(records)) {
+      checkNotice.textContent = "购买记录读取失败，已停止核奖。";
+      return;
+    }
+    const record = records.find((item) => item.id === recordId && item.lottery === lottery);
+    if (!record) {
+      checkNotice.textContent = "找不到这条购买记录。";
+      return;
+    }
+    let draw;
+    try {
+      draw = await fetchOfficialDraw(lottery, record.issue);
+    } catch (error) {
+      checkNotice.textContent = `开奖数据源暂时无法获取：${error.message || "网络或接口异常"}。本次未修改核奖结果。`;
+      return;
+    }
+    if (!draw) {
+      checkNotice.textContent = `${lottery === "ssq" ? "双色球" : "大乐透"}第 ${record.issue} 期尚未查到开奖数据；当前状态“${record.status || "待开奖"}”和已有核奖结果均已保留。`;
+      return;
+    }
+
+    const snapshot = JSON.stringify({
+      issue: draw.issue, front: draw.front, back: draw.back, prizes: draw.prizes,
+    });
+    const checkedAt = new Date().toISOString();
+    const previousResults = (record.lines || []).map((line) => line.checkResult || null);
+    if (record.checkedDrawSnapshot && record.checkedDrawSnapshot !== snapshot) {
+      if (!Array.isArray(record.revisions)) record.revisions = [];
+      record.revisions.push({
+        checkedAt,
+        issue: record.issue,
+        reason: "官方开奖数据发生变化，保留前次核奖结果",
+        previousDrawSnapshot: record.checkedDrawSnapshot,
+        previousResults,
+      });
+    }
+
+    const classifyHit = lottery === "ssq" ? classifySsqHit : classifyDltHit;
+    for (const line of record.lines || []) {
+      const evaluation = evaluateTicketAgainstDraw(lottery, line.number, draw, classifyHit, {
+        additional: line.additional === true,
+      });
+      if (evaluation.status !== "checked") {
+        line.checkResult = { ...evaluation, checkedAt };
+        continue;
+      }
+      const multiplier = Math.max(1, Number(line.multiplier) || 1);
+      line.checkResult = {
+        ...evaluation,
+        checkedAt,
+        issue: draw.issue,
+        source: draw.source,
+        sourceUrl: draw.sourceUrl,
+        prizeAmount: evaluation.unitPrizeAmount === null
+          ? null
+          : evaluation.unitPrizeAmount * multiplier,
+        drawSnapshot: snapshot,
+      };
+    }
+
+    record.checkedAt = checkedAt;
+    record.checkedDrawSnapshot = snapshot;
+    record.drawSource = draw.source;
+    record.drawSourceUrl = draw.sourceUrl;
+    record.drawOfficialUrl = draw.officialUrl;
+    record.status = (record.lines || []).every((line) => line.checkResult?.status === "checked")
+      ? "已核奖"
+      : "待核奖";
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      const thirdPartyNotice = String(draw.source || "").includes("第三方")
+        ? "（第三方数据仅供参考，请以官方公告为准）"
+        : "";
+      checkNotice.textContent = `已使用${draw.source}核对第 ${draw.issue} 期${thirdPartyNotice}；${record.revisions?.length || 0} 条数据修订记录。`;
+    } catch (_) {
+      checkNotice.textContent = "核奖结果保存失败，原购买记录未被覆盖。";
+    }
   }
 
   function render() {
@@ -143,16 +377,68 @@ function setupPurchaseCenter(lottery) {
         const lineNode = element("div", "purchase-record-line");
         lineNode.append(element("span", "purchase-record-index", String(index + 1).padStart(2, "0")));
         lineNode.append(element("span", "purchase-record-number", line.number || "号码未填写"));
-        const meta = element("span", "purchase-record-meta", (Number(line.multiplier) || 1) + "倍 · " + money(line.amount));
+        const meta = element("span", "purchase-record-meta", (Number(line.multiplier) || 1) + "倍 · " + money(line.amount) + (line.additional ? " · 追加投注" : ""));
         lineNode.append(meta);
+        if (line.checkResult) {
+          const resultText = line.checkResult.status !== "checked"
+            ? line.checkResult.message || "待核对"
+            : line.checkResult.level
+              ? `${line.checkResult.prizeLabel} · ${line.checkResult.prizeAmount === null ? "奖金金额待官方数据" : money(line.checkResult.prizeAmount)}`
+              : "未中奖";
+          lineNode.append(element("span", "purchase-record-meta", resultText));
+        }
         card.append(lineNode);
       });
 
       const foot = element("div", "purchase-record-foot");
       foot.append(element("span", "", "购买日期：" + (record.date || "未填写")));
       foot.append(element("span", "", "来源：" + (record.source || "手动录入")));
+      if (record.sourceHistory) {
+        foot.append(element("span", "", "关联选号批次：" + String(record.sourceHistory.batchId || "—")));
+        if (record.sourceHistory.savedAt) {
+          foot.append(element("span", "", "选号保存时间：" + new Date(record.sourceHistory.savedAt).toLocaleString()));
+        }
+        if (record.sourceHistory.method) {
+          foot.append(element("span", "", "选号方式：" + String(record.sourceHistory.method)));
+        }
+      }
+      if (record.drawSource) foot.append(element("span", "", "核奖数据：" + record.drawSource));
+      if (record.drawOfficialUrl) {
+        const verifyLink = element("a", "purchase-source-link", "官方核验入口");
+        verifyLink.href = record.drawOfficialUrl;
+        verifyLink.target = "_blank";
+        verifyLink.rel = "noopener noreferrer";
+        foot.append(verifyLink);
+      }
+      if (record.checkedAt) foot.append(element("span", "", "核奖时间：" + new Date(record.checkedAt).toLocaleString()));
       foot.append(element("strong", "", money(lines.reduce((sum, line) => sum + (Number(line.amount) || 0), 0))));
       card.append(foot);
+
+      const actions = element("div", "purchase-record-actions");
+      const checkButton = element("button", "btn ghost", record.status === "已核奖" ? "重新核奖" : "自动核奖");
+      checkButton.type = "button";
+      checkButton.addEventListener("click", async () => {
+        checkButton.disabled = true;
+        checkButton.textContent = "正在查询开奖数据…";
+        await checkRecord(record.id);
+        render();
+      });
+      actions.append(checkButton);
+      if (Array.isArray(record.revisions) && record.revisions.length) {
+        const revisionDetails = element("details", "purchase-revisions");
+        const summary = element("summary", "", `核奖修订记录（${record.revisions.length}）`);
+        revisionDetails.append(summary);
+        record.revisions.forEach((revision) => {
+          const oldSummary = (revision.previousResults || [])
+            .map((result) => result
+              ? `${result.prizeLabel || "已核对"}（${result.prizeAmount === null ? "金额待确认" : money(result.prizeAmount)}）`
+              : "此前未核奖")
+            .join("；");
+          revisionDetails.append(element("p", "meta", `${new Date(revision.checkedAt).toLocaleString()} · ${revision.reason} · 原结果：${oldSummary || "无"}`));
+        });
+        actions.append(revisionDetails);
+      }
+      card.append(actions);
       recordList.append(card);
     });
   }
@@ -197,7 +483,19 @@ function setupPurchaseCenter(lottery) {
         notice.textContent = "每注都需要填写号码、正整数倍数和大于 0 的实际金额。";
         return;
       }
-      lines.push({ number, multiplier, amount });
+      const parsed = parseTicketCandidates(lottery, number);
+      if (parsed.status !== "ok") {
+        notice.textContent = parsed.status === "ambiguous"
+          ? "这注号码存在多种有效拆分，请先点击“智能识别”并确认正确候选。"
+          : "号码数量、范围或重复号码不符合规则，请先使用“智能识别”检查。";
+        return;
+      }
+      lines.push({
+        number: parsed.candidates[0].value,
+        multiplier,
+        amount,
+        additional: row.querySelector("[data-additional]")?.checked === true,
+      });
     }
 
     const records = readRecords();
@@ -234,6 +532,18 @@ function setupPurchaseCenter(lottery) {
       button.setAttribute("aria-pressed", active ? "true" : "false");
     });
     render();
+  });
+
+  window.addEventListener("lottery-assistant:open-purchase-entry", (event) => {
+    const detail = event.detail || {};
+    if (detail.lottery !== lottery) return;
+    showForm("实体彩票");
+    lineList.replaceChildren();
+    addEntryLine();
+    const numberInput = lineList.querySelector("[data-number]");
+    if (numberInput) numberInput.value = String(detail.number || "");
+    notice.textContent = "";
+    checkNotice.textContent = "";
   });
 
   addEntryLine();

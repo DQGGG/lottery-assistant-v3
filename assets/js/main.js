@@ -1,6 +1,7 @@
 import { $, \u0024\u0024 as queryAll, clamp, pad2, parseNumList } from "./utils.js";
 const \u0024\u0024 = queryAll;
-import { setupPurchaseCenter } from "./purchase-center.js";
+import { setupPurchaseCenter, transferPurchasedHistoryTickets } from "./purchase-center.js";
+import { parseTicketCandidates } from "./purchase-center-domain.js";
 import { loadDraws } from "./data.js";
 import {
   freqFromDraws,
@@ -35,7 +36,6 @@ import {
 import { redChi, blueChi, chiSquaredPValue } from "./chi-square.js";
 import { danTuoTickets, complexTickets, combinations, priceOf } from "./combinatorics.js";
 import { analyzeDantuo, analyzeComplex, singleTicketAnalysis } from "./dantuo-prize.js";
-import { classifyHit as classifySsqHit } from "./ssq-prize.js";
 import { buildTrendMatrix } from "./trend.js";
 import { missStats, missStatsWithSignificance } from "./miss-stats.js";
 import {
@@ -344,7 +344,48 @@ function exportCurrentCsv() {
   URL.revokeObjectURL(url);
 }
 
+function recognizeManualTicket() {
+  const result = parseTicketCandidates("ssq", $("#manualTicketInput")?.value || "");
+  const container = $("#manualTicketCandidates");
+  if (!container) return;
+  container.replaceChildren();
+  const message = document.createElement("span");
+  message.className = "meta";
+  message.textContent = result.message;
+  container.append(message);
+  result.candidates.forEach((candidate, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn ghost";
+    button.textContent = result.candidates.length > 1
+      ? `候选 ${index + 1}：${candidate.value}`
+      : `确认号码：${candidate.value}`;
+    button.addEventListener("click", () => {
+      const [redText, blueText] = candidate.value.split("+").map((part) => part.trim());
+      $("#manualReds").value = redText;
+      $("#manualBlue").value = blueText;
+      container.replaceChildren();
+      analyseManualTicket();
+    });
+    container.append(button);
+  });
+}
+
+function saveManualTicketAsEntity() {
+  const first = $("#manualReds")?.value?.trim();
+  const second = $("#manualBlue")?.value?.trim();
+  if (!first || !second) return;
+  const number = first + " + " + second;
+  $("#tab-purchase-center")?.click();
+  window.dispatchEvent(new CustomEvent("lottery-assistant:open-purchase-entry", {
+    detail: { lottery: "ssq", number },
+  }));
+}
+
 function analyseManualTicket() {
+  const saveButton = $("#btnSaveManualTicket");
+  if (saveButton) saveButton.hidden = true;
+
   const reds = parseNumList($("#manualReds")?.value, 1, 33).sort((a, b) => a - b);
   const blueList = parseNumList($("#manualBlue")?.value, 1, 16);
   if (reds.length !== 6) {
@@ -379,6 +420,7 @@ function analyseManualTicket() {
     historyHits,
     prizeAnalysis,
   });
+  if (saveButton) saveButton.hidden = false;
 }
 
 function renderTools() {
@@ -407,6 +449,14 @@ function renderTools() {
     }
   });
   $("#btnAnalyseTicket").addEventListener("click", analyseManualTicket);
+  $("#btnRecognizeManualTicket")?.addEventListener("click", recognizeManualTicket);
+  $("#btnSaveManualTicket")?.addEventListener("click", saveManualTicketAsEntity);
+  ["#manualTicketInput", "#manualReds", "#manualBlue"].forEach((selector) => {
+    $(selector)?.addEventListener("input", () => {
+      const saveButton = $("#btnSaveManualTicket");
+      if (saveButton) saveButton.hidden = true;
+    });
+  });
   $("#manualReds").addEventListener("keydown", (e) => {
     if (e.key === "Enter") analyseManualTicket();
   });
@@ -588,29 +638,6 @@ async function onCopyAll() {
   setTimeout(() => (btn.textContent = original), 1200);
   toast(`已复制 ${state.lastTickets.length} 注到剪贴板`);
 }
-function checkSsqTicketAgainstIssue(ticket, issue) {
-  const target = state.draws.find(
-    draw => String(draw.issue) === String(issue).trim()
-  );
-
-  if (!issue || !target) {
-    return `没有找到双色球第${issue || ""}期的开奖数据`;
-  }
-
-  const parts = ticket.split("+");
-  const reds = (parts[0] || "").trim().split(/\s+/).map(Number);
-  const blue = Number((parts[1] || "").trim());
-
-  if (reds.length !== 6 || !Number.isInteger(blue)) {
-    return "号码格式无法识别";
-  }
-
-  const redHit = reds.filter(n => target.reds.includes(n)).length;
-  const blueHit = blue === target.blue ? 1 : 0;
-  const level = classifySsqHit(redHit, blueHit);
-
-  return `对照第${target.issue}期：红球命中${redHit}个，蓝球命中${blueHit}个，${level ? `中${level}等奖` : "未中奖"}`;
-}
 function ensureTicketIds(item) {
   if (!Array.isArray(item.ticketIds)) {
     item.ticketIds = [];
@@ -659,8 +686,9 @@ const wasOtherHistoryOpen = keepOtherHistoryOpen ?? (box.querySelector("details"
     }
 
     box.innerHTML = `
-      <div class="card-title">
-        选号历史 <span class="card-num">${history.length} 批记录</span>
+      <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <span>选号历史 <span class="card-num">${history.length} 批记录</span></span>
+        <button class="btn ghost" type="button" data-transfer-ssq-history>转入购买中心</button>
       </div>
             ${history.map(item => `
         <div class="ticket" style="display:block">
@@ -696,17 +724,11 @@ const ticketIssue = item.ticketIssues?.[ticketId] || "";
     <input type="text" inputmode="numeric"
       placeholder="购买期号"
       value="${escape(ticketIssue)}"
-      data-check-ssq-issue="${item.id}-${index}"
+      data-ticket-issue="${item.id}-${index}"
       ${isPurchased && ticketIssue ? "disabled" : ""}
       class="ticket-issue-input" size="${Math.min(12, Math.max(8, String(ticketIssue).length + 2))}">
   </div>
   <div style="display:flex;gap:8px;margin:2px 0 8px 28px">
-    <button class="btn ghost" type="button"
-      data-check-ssq-batch="${item.id}"
-      data-check-ssq-index="${index}"
-      style="flex:1;min-width:0">
-      核对开奖
-    </button>
     <button class="btn ghost" type="button"
       data-delete-ticket-batch="${item.id}"
       data-delete-ticket-index="${index}"
@@ -714,8 +736,6 @@ const ticketIssue = item.ticketIssues?.[ticketId] || "";
       删除本注
     </button>
   </div>
-  <div class="meta" data-check-ssq-result="${item.id}-${index}"
-    style="margin:0 0 8px 28px"></div>
 </div>
             `;
           }).join("")}
@@ -751,7 +771,14 @@ details.open = wasOtherHistoryOpen;
     otherCard.appendChild(details);
     box.appendChild(latestCard);
     box.appendChild(otherCard);
-    box.querySelectorAll("[data-check-ssq-issue]").forEach(input => {
+    box.querySelector("[data-transfer-ssq-history]")?.addEventListener("click", () => {
+      const result = transferPurchasedHistoryTickets("ssq", ({ index }) =>
+        window.prompt(`请填写第 ${index + 1} 注的实际购买金额（元）`)
+      );
+      toast(result.message);
+      if (result.ok) onShowTicketHistory(wasOtherHistoryOpen);
+    });
+    box.querySelectorAll("[data-ticket-issue]").forEach(input => {
       const fitIssueInput = () => {
         input.size = Math.min(12, Math.max(8, input.value.length + 2));
       };
@@ -782,37 +809,10 @@ const updated = allHistory.filter(item => item.id !== id);
         onShowTicketHistory(keepOpen);
       });
     });
-    box.querySelectorAll("[data-check-ssq-batch]").forEach(btn => {
-  btn.addEventListener("click", () => {
-    const batchId = Number(btn.dataset.checkSsqBatch);
-    const ticketIndex = Number(btn.dataset.checkSsqIndex);
-
-    const history = JSON.parse(localStorage.getItem(key) || "[]");
-    const batch = history.find(item =>
-      item.id === batchId && item.lottery === "ssq"
-    );
-
-    const wrap = btn.closest("[data-ticket-controls]");
-const issueInput = wrap.querySelector("[data-check-ssq-issue]");
-const result = wrap.querySelector("[data-check-ssq-result]");
-const issue = issueInput?.value.trim() || "";
-
-    if (!batch || !batch.tickets[ticketIndex]) {
-      result.textContent = "找不到这注历史号码";
-      return;
-    }
-if (!issue) {
-  result.textContent = "请先填写购买期号，再核对开奖";
-  return;
-}
-    result.textContent =
-      checkSsqTicketAgainstIssue(batch.tickets[ticketIndex], issue);
-  });
-});
-    box.querySelectorAll("[data-check-ssq-issue]").forEach(input => {
+    box.querySelectorAll("[data-ticket-issue]").forEach(input => {
   input.addEventListener("change", () => {
     
-    const parts = input.dataset.checkSsqIssue.split("-");
+    const parts = input.dataset.ticketIssue.split("-");
     const batchId = Number(parts[0]);
     const ticketIndex = Number(parts[1]);
 
@@ -872,7 +872,7 @@ if (purchaseInput?.checked) {
         }
 
         const controls = input.closest("[data-ticket-controls]");
-const issueInput = controls?.querySelector("[data-check-ssq-issue]");
+const issueInput = controls?.querySelector("[data-ticket-issue]");
 const issue = issueInput?.value.trim() || "";
 
 if (input.checked) {
@@ -887,6 +887,10 @@ if (input.checked) {
   }
 
   batch.ticketIssues[ticketId] = issue;
+  if (!batch.ticketPurchasedAt || typeof batch.ticketPurchasedAt !== "object") {
+    batch.ticketPurchasedAt = {};
+  }
+  batch.ticketPurchasedAt[ticketId] = new Date().toISOString();
 
   if (!batch.purchasedTicketIds.includes(ticketId)) {
     batch.purchasedTicketIds.push(ticketId);
@@ -894,6 +898,7 @@ if (input.checked) {
 } else {
   batch.purchasedTicketIds =
     batch.purchasedTicketIds.filter(id => id !== ticketId);
+  if (batch.ticketPurchasedAt) delete batch.ticketPurchasedAt[ticketId];
 }
           
 
@@ -1097,6 +1102,7 @@ async function main() {
     computeStats();
     renderAll();
     bindInteractions();
+    document.documentElement.dataset.appReady = "true";
     showDataSourceBanner(source, fetchError);
     startCountdown();
     setupLstmController(draws);
