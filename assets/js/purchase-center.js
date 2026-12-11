@@ -206,6 +206,16 @@ function setupPurchaseCenter(lottery) {
     amountInput.dataset.amount = "true";
     amountField.append(amountInput);
 
+    let additionalField = null;
+    if (lottery === "dlt") {
+      additionalField = element("label", "purchase-line-field purchase-line-small");
+      additionalField.append(element("span", "", "追加投注"));
+      const additionalInput = element("input");
+      additionalInput.type = "checkbox";
+      additionalInput.dataset.additional = "true";
+      additionalField.append(additionalInput);
+    }
+
     const remove = element("button", "btn ghost purchase-remove-line", "删除");
     remove.type = "button";
     remove.setAttribute("aria-label", "删除这一注");
@@ -214,7 +224,10 @@ function setupPurchaseCenter(lottery) {
       else numberInput.value = "";
     });
 
-    row.append(numberField, multiplierField, amountField, remove);
+    if (lottery === "dlt") row.classList.add("purchase-entry-line-dlt");
+    row.append(numberField, multiplierField, amountField);
+    if (additionalField) row.append(additionalField);
+    row.append(remove);
     lineList.append(row);
   }
 
@@ -268,7 +281,9 @@ function setupPurchaseCenter(lottery) {
 
     const classifyHit = lottery === "ssq" ? classifySsqHit : classifyDltHit;
     for (const line of record.lines || []) {
-      const evaluation = evaluateTicketAgainstDraw(lottery, line.number, draw, classifyHit);
+      const evaluation = evaluateTicketAgainstDraw(lottery, line.number, draw, classifyHit, {
+        additional: line.additional === true,
+      });
       if (evaluation.status !== "checked") {
         line.checkResult = { ...evaluation, checkedAt };
         continue;
@@ -347,7 +362,7 @@ function setupPurchaseCenter(lottery) {
         const lineNode = element("div", "purchase-record-line");
         lineNode.append(element("span", "purchase-record-index", String(index + 1).padStart(2, "0")));
         lineNode.append(element("span", "purchase-record-number", line.number || "号码未填写"));
-        const meta = element("span", "purchase-record-meta", (Number(line.multiplier) || 1) + "倍 · " + money(line.amount));
+        const meta = element("span", "purchase-record-meta", (Number(line.multiplier) || 1) + "倍 · " + money(line.amount) + (line.additional ? " · 追加投注" : ""));
         lineNode.append(meta);
         if (line.checkResult) {
           const resultText = line.checkResult.status !== "checked"
@@ -437,7 +452,12 @@ function setupPurchaseCenter(lottery) {
         notice.textContent = "每注都需要填写号码、正整数倍数和大于 0 的实际金额。";
         return;
       }
-      lines.push({ number, multiplier, amount });
+      lines.push({
+        number,
+        multiplier,
+        amount,
+        additional: row.querySelector("[data-additional]")?.checked === true,
+      });
     }
 
     const records = readRecords();
