@@ -429,8 +429,9 @@ function recognizeManualTicket() {
       ? `候选 ${index + 1}：${candidate.value}`
       : `确认号码：${candidate.value}`;
     button.addEventListener("click", () => {
-      $("#manualFront").value = candidate.front.join(" ");
-      $("#manualBack").value = candidate.back.join(" ");
+      const [frontText, backText] = candidate.value.split("+").map((part) => part.trim());
+      $("#manualFront").value = frontText;
+      $("#manualBack").value = backText;
       container.replaceChildren();
       analyseManualTicket();
     });
