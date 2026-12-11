@@ -141,6 +141,7 @@ function setupPurchaseCenter(lottery) {
   const lineList = root.querySelector("#purchaseEntryLines");
   const recordList = root.querySelector("#purchaseRecordList");
   const notice = root.querySelector("#purchaseFormNotice");
+  const checkNotice = root.querySelector("#purchaseCheckNotice");
   const sourceSelect = root.querySelector("#purchaseSource");
   let activeFilter = "全部记录";
 
@@ -229,23 +230,23 @@ function setupPurchaseCenter(lottery) {
   async function checkRecord(recordId) {
     const records = readRecords();
     if (!Array.isArray(records)) {
-      notice.textContent = "购买记录读取失败，已停止核奖。";
+      checkNotice.textContent = "购买记录读取失败，已停止核奖。";
       return;
     }
     const record = records.find((item) => item.id === recordId && item.lottery === lottery);
     if (!record) {
-      notice.textContent = "找不到这条购买记录。";
+      checkNotice.textContent = "找不到这条购买记录。";
       return;
     }
     let draw;
     try {
       draw = await fetchOfficialDraw(lottery, record.issue);
     } catch (error) {
-      notice.textContent = `官方开奖数据暂时无法获取：${error.message || "网络或接口异常"}。本次未修改核奖结果。`;
+      checkNotice.textContent = `官方开奖数据暂时无法获取：${error.message || "网络或接口异常"}。本次未修改核奖结果。`;
       return;
     }
     if (!draw) {
-      notice.textContent = `${lottery === "ssq" ? "双色球" : "大乐透"}第 ${record.issue} 期尚未查到官方开奖数据，保持待开奖状态。`;
+      checkNotice.textContent = `${lottery === "ssq" ? "双色球" : "大乐透"}第 ${record.issue} 期尚未查到官方开奖数据，保持待开奖状态。`;
       return;
     }
 
@@ -309,9 +310,9 @@ function setupPurchaseCenter(lottery) {
       : "待核奖";
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-      notice.textContent = `已使用${draw.source}核对第 ${draw.issue} 期；${record.revisions?.length || 0} 条数据修订记录。`;
+      checkNotice.textContent = `已使用${draw.source}核对第 ${draw.issue} 期；${record.revisions?.length || 0} 条数据修订记录。`;
     } catch (_) {
-      notice.textContent = "核奖结果保存失败，原购买记录未被覆盖。";
+      checkNotice.textContent = "核奖结果保存失败，原购买记录未被覆盖。";
     }
   }
 
