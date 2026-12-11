@@ -1144,7 +1144,6 @@ async function main() {
     renderPrizePanel();
     showDltDataSourceBanner(source, fetchError);
     startCountdown();
-    startDltAutoRefresh();
   } catch (err) {
     showLoadError(String(err.message || err));
   }
