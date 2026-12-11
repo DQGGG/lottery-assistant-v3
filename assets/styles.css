@@ -3209,7 +3209,7 @@ a {
   gap: 6px 8px;
   min-width: 0;
 }
-.purchase-record-result { white-space: nowrap; }
+.purchase-record-result { white-space: normal; }
 .purchase-delete-ticket {
   padding: 3px 7px;
   min-height: 26px;
