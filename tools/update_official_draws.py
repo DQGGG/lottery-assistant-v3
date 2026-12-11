@@ -171,11 +171,11 @@ def parse_ssq_text_line(line: str) -> dict:
     if len(set(reds)) != 6 or any(n < 1 or n > 33 for n in reds) or not 1 <= blue <= 16:
         raise ValueError("乐彩网双色球号码无效：" + issue)
     prizes = []
-    # 数据行的第 18-29 列为六个奖级的“中奖注数、单注奖金”配对。
-    for level in range(1, 7):
-        winners = parse_money(fields[15 + level * 2])
-        amount = parse_money(fields[16 + level * 2])
-        prizes.append({"level": level, "amount": amount, "winners": winners})
+    # 早期历史行整组奖级统计均为 0，表示源文件未收录奖级数据，不把它误记为零奖金。
+    prize_pairs = [(parse_money(fields[15 + level * 2]), parse_money(fields[16 + level * 2])) for level in range(1, 7)]
+    missing_prize_stats = all(winners == 0 and amount == 0 for winners, amount in prize_pairs)
+    for level, (winners, amount) in enumerate(prize_pairs, start=1):
+        prizes.append({"level": level, "amount": None if missing_prize_stats else amount, "winners": None if missing_prize_stats else winners})
     return {
         "lottery": "ssq", "issue": issue, "date": draw_date,
         "front": reds, "back": [blue], "prizes": prizes,
@@ -203,43 +203,93 @@ def fetch_ssq(session: requests.Session, full_history: bool) -> list[dict]:
         raise RuntimeError("乐彩网双色球历史记录数量异常，拒绝覆盖现有数据")
     return output
 
+
+def parse_dlt_text_line(line: str) -> dict:
+    fields = line.strip().split()
+    if not fields:
+        return None
+    if len(fields) < 32:
+        raise ValueError("乐彩网大乐透记录字段不足：" + line[:100])
+    issue, draw_date = fields[0], fields[1]
+    if not re.fullmatch(r"\\d{5,6}", issue):
+        raise ValueError("乐彩网大乐透期号无效：" + issue)
+    front = sorted(int(value) for value in fields[2:7])
+    back = sorted(int(value) for value in fields[7:9])
+    if len(set(front)) != 5 or any(n < 1 or n > 35 for n in front):
+        raise ValueError("乐彩网大乐透前区号码无效：" + issue)
+    if len(set(back)) != 2 or any(n < 1 or n > 12 for n in back):
+        raise ValueError("乐彩网大乐透后区号码无效：" + issue)
+    labels = ["一等奖", "二等奖", "三等奖", "四等奖", "五等奖", "六等奖", "七等奖"]
+    prizes = []
+    for index, label in enumerate(labels):
+        winners = parse_money(fields[18 + index * 2])
+        amount = parse_money(fields[19 + index * 2])
+        prizes.append({"label": label, "amount": amount, "winners": winners})
+    return {
+        "lottery": "dlt", "issue": issue, "date": draw_date,
+        "front": front, "back": back, "prizes": prizes,
+        "source": "乐彩网第三方数据",
+        "sourceUrl": "https://data.17500.cn/dlt_asc.txt",
+    }
+
+
+def fetch_dlt_third_party(session: requests.Session) -> list[dict]:
+    response = session.get(
+        "https://data.17500.cn/dlt_asc.txt",
+        headers={"Referer": "https://www.17500.cn/"}, timeout=45
+    )
+    response.raise_for_status()
+    response.encoding = "utf-8"
+    output = [parse_dlt_text_line(line) for line in response.text.splitlines() if line.strip()]
+    output = [item for item in output if item is not None]
+    if not output:
+        raise RuntimeError("乐彩网大乐透历史文件为空")
+    issues = [item["issue"] for item in output]
+    if len(issues) != len(set(issues)):
+        raise RuntimeError("乐彩网大乐透历史文件存在重复期号，停止写入")
+    if len(output) < 1000:
+        raise RuntimeError("乐彩网大乐透历史记录数量异常，拒绝覆盖现有数据")
+    return output
+
+
 def fetch_dlt(session: requests.Session, full_history: bool) -> list[dict]:
     page_size = 100 if full_history else 30
     max_pages = 100 if full_history else 1
     output = []
     seen_pages = set()
-    for page_no in range(1, max_pages + 1):
-        payload = request_json(
-            session,
-            DLT_API,
-            params={
-                "gameNo": "85",
-                "provinceId": "0",
-                "pageSize": str(page_size),
-                "isVerify": "1",
-                "pageNo": str(page_no),
-            },
-            referer="https://m.lottery.gov.cn/",
-        )
-        value = payload.get("value") or {}
-        rows = value.get("list") if isinstance(value, dict) else None
-        if not isinstance(rows, list):
-            raise RuntimeError("体彩官网接口未返回 value.list 列表")
-        if not rows:
-            break
-        signature = tuple(str(row.get("lotteryDrawNum") or "") for row in rows)
-        if signature in seen_pages:
-            raise RuntimeError("体彩官网分页重复，停止写入以避免误判为完整历史")
-        seen_pages.add(signature)
-        output.extend(parse_dlt_item(row) for row in rows)
-        if len(rows) < page_size:
-            break
-        time.sleep(0.15)
-    else:
-        raise RuntimeError("体彩官网分页超过安全上限，未确认完整历史")
-    if not output:
-        raise RuntimeError("体彩官网未返回任何大乐透开奖记录")
-    return output
+    try:
+        for page_no in range(1, max_pages + 1):
+            payload = request_json(
+                session, DLT_API,
+                params={"gameNo": "85", "provinceId": "0", "pageSize": str(page_size),
+                        "isVerify": "1", "pageNo": str(page_no)},
+                referer="https://m.lottery.gov.cn/",
+            )
+            value = payload.get("value") or {}
+            rows = value.get("list") if isinstance(value, dict) else None
+            if not isinstance(rows, list):
+                raise RuntimeError("体彩官网接口未返回 value.list 列表")
+            if not rows:
+                break
+            signature = tuple(str(row.get("lotteryDrawNum") or "") for row in rows)
+            if signature in seen_pages:
+                raise RuntimeError("体彩官网分页重复，停止写入以避免误判为完整历史")
+            seen_pages.add(signature)
+            output.extend(parse_dlt_item(row) for row in rows)
+            if len(rows) < page_size:
+                break
+            time.sleep(0.15)
+        else:
+            raise RuntimeError("体彩官网分页超过安全上限，未确认完整历史")
+        if not output:
+            raise RuntimeError("体彩官网未返回任何大乐透开奖记录")
+        return output
+    except Exception as official_error:
+        print("WARNING: 大乐透官方接口不可用，尝试乐彩网第三方备用数据：" + str(official_error), file=sys.stderr)
+        try:
+            return fetch_dlt_third_party(session)
+        except Exception as fallback_error:
+            raise RuntimeError("大乐透官方接口和第三方备用源均不可用；官方错误：" + str(official_error) + "；备用源错误：" + str(fallback_error)) from fallback_error
 
 
 def load_existing(path: Path) -> dict:
@@ -301,10 +351,10 @@ def run(path: Path = OUTPUT) -> int:
             "toIssue": max(issues) if issues else None,
         }
 
-    next_source_status = {
-        "ssq": "ok",
-        "dlt": "ok" if dlt_error is None else "暂不可用，保留已有记录并在下次调度重试",
-    }
+    dlt_draws = [item for item in merged if item.get("lottery") == "dlt"]
+    dlt_source = dlt_draws[-1].get("source") if dlt_draws else None
+    dlt_status = "ok" if dlt_error is None and dlt_source != "乐彩网第三方数据" else ("ok-third-party" if dlt_source == "乐彩网第三方数据" else "暂不可用，保留已有记录并在下次调度重试")
+    next_source_status = {"ssq": "ok", "dlt": dlt_status}
     old_meta = existing.get("meta", {})
     if (
         merged == existing["draws"]
@@ -316,10 +366,10 @@ def run(path: Path = OUTPUT) -> int:
 
     document = {
         "meta": {
-            "source": "双色球：乐彩网第三方数据；大乐透：中国体育彩票官方接口",
+            "source": "双色球：乐彩网第三方数据；大乐透：" + ("中国体育彩票官方接口" if dlt_status == "ok" else "乐彩网第三方备用数据" if dlt_status == "ok-third-party" else "官方源暂不可用"),
             "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "fullHistory": completed_full_history,
-            "sourceNotice": "双色球为第三方数据，仅供参考；请以福彩官方公告为准。大乐透数据来自中国体育彩票官方接口。",
+            "sourceNotice": "双色球数据来自乐彩网第三方，仅供参考，以福彩官方公告为准；大乐透优先使用体彩官方接口，官方源不可用时使用乐彩网第三方备用数据，仅供参考，以体彩官方公告为准。",
             "sourceStatus": next_source_status,
             "coverage": coverage,
         },
