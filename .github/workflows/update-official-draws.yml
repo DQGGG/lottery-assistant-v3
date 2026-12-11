@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: official-draw-data
+  group: official-draw-data-v2
   cancel-in-progress: false
 
 jobs:
