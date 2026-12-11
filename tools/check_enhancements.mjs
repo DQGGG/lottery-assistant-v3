@@ -111,6 +111,8 @@ try {
     number: document.querySelector("#purchaseEntryLines [data-number]")?.value,
     source: document.querySelector("#purchaseSource")?.value,
   }));
+  console.log("  SSQ smart/save:", JSON.stringify({ ssqSmart, ssqSave }));
+  console.log("  DLT smart/save:", JSON.stringify({ dltSmart, dltSave }));
 
   const checks = [
     ["胆拖：显示中奖率", dantuoText.includes("中奖") || dantuoText.includes("中一")],
