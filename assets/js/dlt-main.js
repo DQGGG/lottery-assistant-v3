@@ -527,7 +527,7 @@ function renderTools() {
   $("#btnAnalyseTicket")?.addEventListener("click", analyseManualTicket);
   $("#btnRecognizeManualTicket")?.addEventListener("click", recognizeManualTicket);
   $("#btnSaveManualTicket")?.addEventListener("click", saveManualTicketAsEntity);
-  ["#manualFront", "#manualBack"].forEach((selector) => {
+  ["#manualTicketInput", "#manualFront", "#manualBack"].forEach((selector) => {
     $(selector)?.addEventListener("input", () => {
       const saveButton = $("#btnSaveManualTicket");
       if (saveButton) saveButton.hidden = true;
