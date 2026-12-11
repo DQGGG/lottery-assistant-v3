@@ -1153,6 +1153,7 @@ async function main() {
     computeStats();
     renderAll();
     bindInteractions();
+    document.documentElement.dataset.appReady = "true";
     setupDltLstmController(state.draws);
     renderBettingPanel({ container: document.querySelector("#rationalBettingBody"), lottery: "dlt" });
     renderPrizePanel();
