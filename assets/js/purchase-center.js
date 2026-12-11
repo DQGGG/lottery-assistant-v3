@@ -11,6 +11,14 @@ function localDateValue() {
   return new Date(now.getTime() - offset * 60000).toISOString().slice(0, 10);
 }
 
+function localDateFrom(value) {
+  if (!value) return localDateValue();
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return localDateValue();
+  const offset = date.getTimezoneOffset();
+  return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 10);
+}
+
 function readRecords() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -72,7 +80,7 @@ export function transferPurchasedHistoryTickets(lottery, amountProvider, additio
           id: "purchase-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8),
           lottery,
           issue,
-          date: localDateValue(),
+          date: localDateFrom(batch.ticketPurchasedAt?.[ticketId]),
           source: "选号历史转入",
           status: "待开奖",
           lines: [{ number: batch.tickets[index], multiplier: 1, amount: numericAmount, additional }],
@@ -111,6 +119,7 @@ export function transferPurchasedHistoryTickets(lottery, amountProvider, additio
       ticketIds: keepIndexes.map(({ id }) => id),
       purchasedTicketIds: (batch.purchasedTicketIds || []).filter((id) => !removeIds.has(id)),
       ticketIssues: Object.fromEntries(Object.entries(batch.ticketIssues || {}).filter(([id]) => !removeIds.has(id))),
+      ticketPurchasedAt: Object.fromEntries(Object.entries(batch.ticketPurchasedAt || {}).filter(([id]) => !removeIds.has(id))),
     };
     nextHistory.push(nextBatch);
   }
