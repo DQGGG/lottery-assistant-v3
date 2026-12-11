@@ -89,5 +89,17 @@ class OfficialDrawParsingTests(unittest.TestCase):
         draw = parse_ssq_text_line(line)
         self.assertTrue(all(item["amount"] is None and item["winners"] is None for item in draw["prizes"]))
 
+    def test_parse_legacy_dlt_text_keeps_nine_prize_tiers_before_issue_26014(self):
+        line = (
+            "26013 2026-01-31 03 05 06 23 26 01 04 05 26 23 06 03 01 04 "
+            "350779828 782886373 10 6149358 409 26110 1185 10000 1635 3000 "
+            "39581 300 32863 200 117292 100 1090299 15 10225722 5 "
+            "0 0 94 20888 0 0 0 0 0"
+        )
+        draw = parse_dlt_text_line(line)
+        self.assertEqual(len(draw["prizes"]), 9)
+        self.assertEqual(draw["prizes"][2], {"label": "三等奖", "amount": 10000, "winners": 1185})
+        self.assertEqual(draw["prizes"][8], {"label": "九等奖", "amount": 5, "winners": 10225722})
+
 if __name__ == "__main__":
     unittest.main()
