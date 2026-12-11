@@ -449,7 +449,8 @@ function saveManualTicketAsEntity() {
   }));
 }
 
-function analyseManualTicket() {  const saveButton = $("#btnSaveManualTicket");
+function analyseManualTicket() {
+  const saveButton = $("#btnSaveManualTicket");
   if (saveButton) saveButton.hidden = true;
 
   const front = parseNumList($("#manualFront")?.value, 1, FRONT_SIZE).sort((a, b) => a - b);
