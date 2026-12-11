@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseTicketCandidates } from "../assets/js/purchase-center-domain.js";
+import { transferPurchasedHistoryTickets } from "../assets/js/purchase-center.js";
 
 test("双色球：识别带分区符的号码并补齐前导零", () => {
   const result = parseTicketCandidates("ssq", "1 2 8 12 18 31 + 8");
@@ -30,4 +31,53 @@ test("拒绝超范围、重复或数量错误的号码", () => {
   assert.equal(parseTicketCandidates("ssq", "01 02 03 04 05 06 + 17").status, "invalid");
   assert.equal(parseTicketCandidates("dlt", "01 02 03 04 04 + 01 02").status, "invalid");
   assert.equal(parseTicketCandidates("ssq", "01 02 03 04 05 + 06").status, "invalid");
+});
+
+function mockStorage(seed) {
+  const values = new Map(Object.entries(seed));
+  globalThis.localStorage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, value); },
+  };
+  return values;
+}
+
+test("转入购买中心：成功后只移除已购买号码并保留来源关联", () => {
+  const historyKey = "lottery-assistant-ticket-history-v1";
+  const purchaseKey = "lottery-assistant-v3-purchase-center-v1";
+  const values = mockStorage({
+    [historyKey]: JSON.stringify([{
+      id: 123, lottery: "ssq", savedAt: "2026-12-11T08:00:00.000Z",
+      tickets: ["01 02 03 04 05 06 + 07", "02 03 04 05 06 07 + 08"],
+      ticketIds: ["ticket-a", "ticket-b"], purchasedTicketIds: ["ticket-a"],
+      ticketIssues: { "ticket-a": "2026123" },
+    }]),
+    [purchaseKey]: "[]",
+  });
+  const result = transferPurchasedHistoryTickets("ssq", () => 2);
+  assert.equal(result.ok, true);
+  assert.equal(result.count, 1);
+  const purchases = JSON.parse(values.get(purchaseKey));
+  assert.equal(purchases.length, 1);
+  assert.equal(purchases[0].sourceHistory.ticketId, "ticket-a");
+  assert.equal(purchases[0].issue, "2026123");
+  const remaining = JSON.parse(values.get(historyKey));
+  assert.deepEqual(remaining[0].ticketIds, ["ticket-b"]);
+  assert.deepEqual(remaining[0].tickets, ["02 03 04 05 06 07 + 08"]);
+});
+
+test("转入取消时购买记录和选号历史均保持不变", () => {
+  const historyKey = "lottery-assistant-ticket-history-v1";
+  const purchaseKey = "lottery-assistant-v3-purchase-center-v1";
+  const originalHistory = JSON.stringify([{
+    id: 456, lottery: "dlt", tickets: ["01 02 03 04 05 + 06 07"],
+    ticketIds: ["ticket-c"], purchasedTicketIds: ["ticket-c"],
+    ticketIssues: { "ticket-c": "26123" },
+  }]);
+  const values = mockStorage({ [historyKey]: originalHistory, [purchaseKey]: "[]" });
+  const result = transferPurchasedHistoryTickets("dlt", () => null);
+  assert.equal(result.ok, false);
+  assert.equal(result.cancelled, true);
+  assert.equal(values.get(historyKey), originalHistory);
+  assert.equal(values.get(purchaseKey), "[]");
 });
