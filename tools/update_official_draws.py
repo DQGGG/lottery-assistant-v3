@@ -307,7 +307,7 @@ def run(path: Path = OUTPUT) -> int:
         "draws": merged,
     }
     atomic_write(path, json.dumps(document, ensure_ascii=False, separators=(",", ":")))
-    print("updated: " + str(len(merged)) + " official records; SSQ=" + str(len(ssq)) + ", DLT=" + str(len(dlt)))
+    print("updated: " + str(len(merged)) + " draw records; SSQ=" + str(len(ssq)) + ", DLT=" + str(len(dlt)))
     print("coverage: " + json.dumps(coverage, ensure_ascii=False))
     return 0
 
