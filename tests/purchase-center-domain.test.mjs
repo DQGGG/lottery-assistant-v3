@@ -98,15 +98,18 @@ test("双色球：按命中规则计算奖级和官方单注奖金", () => {
 });
 
 test("大乐透：按命中规则计算奖级和官方单注奖金", () => {
-  const result = evaluateTicketAgainstDraw("dlt", "01 02 03 04 05 + 06 07", {
+  const draw = {
     front: [1, 2, 3, 4, 5],
     back: [6, 7],
     prizes: [{ label: "一等奖", amount: 12000000 }],
-  }, classifyDltHit);
+  };
+  const result = evaluateTicketAgainstDraw("dlt", "01 02 03 04 05 + 06 07", draw, classifyDltHit);
   assert.equal(result.status, "checked");
   assert.equal(result.level, 1);
   assert.equal(result.prizeLabel, "一等奖");
   assert.equal(result.unitPrizeAmount, 12000000);
+  const additional = evaluateTicketAgainstDraw("dlt", "01 02 03 04 05 + 06 07", draw, classifyDltHit, { additional: true });
+  assert.equal(additional.unitPrizeAmount, 21600000);
 });
 
 test("未中奖号码返回零奖金", () => {
