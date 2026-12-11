@@ -211,7 +211,7 @@ def parse_dlt_text_line(line: str) -> dict:
     if len(fields) < 32:
         raise ValueError("乐彩网大乐透记录字段不足：" + line[:100])
     issue, draw_date = fields[0], fields[1]
-    if not re.fullmatch(r"\\d{5,6}", issue):
+    if not re.fullmatch(r"\d{5,6}", issue):
         raise ValueError("乐彩网大乐透期号无效：" + issue)
     front = sorted(int(value) for value in fields[2:7])
     back = sorted(int(value) for value in fields[7:9])
