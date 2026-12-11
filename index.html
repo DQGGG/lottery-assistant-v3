@@ -107,6 +107,7 @@
         <button class="tab" role="tab" aria-selected="false" tabindex="-1" data-tab="lstm">LSTM 预测</button>
         <button class="tab" role="tab" aria-selected="false" tabindex="-1" data-tab="rational">理性投注</button>
         <button class="tab" role="tab" aria-selected="false" tabindex="-1" data-tab="generator">生成器</button>
+        <button class="tab" id="tab-purchase-center" role="tab" aria-selected="false" tabindex="-1" data-tab="purchase-center" aria-controls="panel-purchase-center">购买中心</button>
         <button class="tab" role="tab" aria-selected="false" tabindex="-1" data-tab="backtest">回测</button>
         <button class="tab" role="tab" aria-selected="false" tabindex="-1" data-tab="prize">奖级 · EV</button>
         <button class="tab" role="tab" aria-selected="false" tabindex="-1" data-tab="chase">追号风险</button>
@@ -702,6 +703,84 @@
             <div id="ticketHistory" class="results" style="display:none"></div>
             <div class="hint">号码会在你的浏览器本地生成，不会上传任何信息。<strong>所有引擎仅是更高级的随机采样器，不预测中奖号码。</strong></div>
           </div>
+        </div>
+      </section>
+
+      <!-- ========== 购买中心 ========== -->
+      <section class="panel" id="panel-purchase-center" data-panel="purchase-center" role="tabpanel" aria-labelledby="tab-purchase-center">
+        <div class="panel-header">
+          <h2>购买中心 · Purchase Center</h2>
+          <span class="meta">F · Purchase Records</span>
+        </div>
+        <div id="purchaseCenterRoot" class="purchase-center">
+          <div class="panel-grid">
+            <div class="card span-full">
+              <div class="card-title">购买概况 <span class="card-num">overview</span></div>
+              <div class="purchase-stat-grid">
+                <div class="purchase-stat"><span>购买记录</span><strong id="purchaseStatCount">0</strong><small>条记录</small></div>
+                <div class="purchase-stat"><span>累计投入</span><strong id="purchaseStatAmount">¥0.00</strong><small>本地记录金额</small></div>
+                <div class="purchase-stat"><span>待开奖</span><strong id="purchaseStatWaiting">0</strong><small>条记录</small></div>
+                <div class="purchase-stat"><span>待核奖</span><strong id="purchaseStatCheck">0</strong><small>条记录</small></div>
+              </div>
+            </div>
+
+            <div class="card span-full">
+              <div class="purchase-toolbar">
+                <div class="card-title">购买记录 <span class="card-num">records</span></div>
+                <button id="purchaseAddButton" class="btn primary" type="button">＋ 新增购买</button>
+              </div>
+              <div class="purchase-filters" role="group" aria-label="购买记录筛选">
+                <button class="btn ghost is-active" type="button" data-purchase-filter="全部记录" aria-pressed="true">全部记录</button>
+                <button class="btn ghost" type="button" data-purchase-filter="待开奖" aria-pressed="false">待开奖</button>
+                <button class="btn ghost" type="button" data-purchase-filter="待核奖" aria-pressed="false">待核奖</button>
+                <button class="btn ghost" type="button" data-purchase-filter="已核奖" aria-pressed="false">核奖历史</button>
+                <span id="purchaseRecordCount" class="fine muted">当前 0 条</span>
+              </div>
+
+              <form id="purchaseEntryForm" class="purchase-entry-form" hidden>
+                <div class="purchase-entry-heading">
+                  <div>
+                    <strong>新增购买记录</strong>
+                    <p class="fine muted">每注单独填写倍数和实际金额，不自动套用彩种价格。</p>
+                  </div>
+                  <span class="card-num">new ticket</span>
+                </div>
+                <div class="purchase-form-grid">
+                  <label class="purchase-line-field"><span>开奖期号</span><input id="purchaseIssue" type="text" required placeholder="输入期号" /></label>
+                  <label class="purchase-line-field"><span>购买日期</span><input id="purchaseDate" type="date" required /></label>
+                  <label class="purchase-line-field"><span>记录来源</span>
+                    <select id="purchaseSource">
+                      <option value="手动录入">手动录入</option>
+                      <option value="实体彩票">实体彩票</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="purchase-lines-heading"><strong>号码明细</strong><span class="fine muted">每行代表一注</span></div>
+                <div id="purchaseEntryLines" class="purchase-entry-lines"></div>
+                <button id="purchaseAddLineButton" class="btn ghost" type="button">＋ 增加一注</button>
+                <p id="purchaseFormNotice" class="purchase-form-notice" role="alert"></p>
+                <div class="purchase-form-actions">
+                  <button class="btn primary" type="submit">保存购买记录</button>
+                  <button id="purchaseCancelButton" class="btn ghost" type="button">取消</button>
+                </div>
+              </form>
+
+              <div id="purchaseRecordList" class="purchase-record-list" aria-live="polite"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">实体票录入 <span class="card-num">manual</span></div>
+              <p class="fine muted">录入实体彩票号码、期号、倍数和实际金额。</p>
+              <button id="purchaseEntityButton" class="btn ghost" type="button">录入实体彩票</button>
+            </div>
+            <div class="card">
+              <div class="card-title">后续功能 <span class="card-num">planned</span></div>
+              <div class="purchase-planned-item"><strong>选号历史转入</strong><span>待接入</span></div>
+              <div class="purchase-planned-item"><strong>自动核奖</strong><span>待接入</span></div>
+              <div class="purchase-planned-item"><strong>核奖修订记录</strong><span>待接入</span></div>
+            </div>
+          </div>
+          <p class="purchase-disclaimer">当前阶段：购买中心界面与本机记录录入。记录保存在当前设备浏览器中；选号历史转入、官方开奖匹配和自动核奖尚未接入。</p>
         </div>
       </section>
 
