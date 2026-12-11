@@ -1134,6 +1134,7 @@ async function main() {
     bindInteractions();
     showDataSourceBanner(source, fetchError);
     startCountdown();
+    startAutoRefresh();
     setupLstmController(draws);
     renderBettingPanel({ container: document.querySelector("#rationalBettingBody"), lottery: "ssq" });
 
