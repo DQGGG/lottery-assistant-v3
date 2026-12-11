@@ -25,7 +25,7 @@
 //     c) 缓存命中前先校验 redirected==false，否则丢弃重新拉
 //     d) 静态资源（JS/CSS）走 cache-first，但同样校验 redirected
 
-const CACHE_VERSION = "lottery-assistant-v3-v33";
+const CACHE_VERSION = "lottery-assistant-v3-v34";
 const APP_SHELL = [
   "./assets/styles.css",
   "./assets/dlt-styles.css",
@@ -179,7 +179,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   // 1) 数据接口：stale-while-revalidate
-  if (url.pathname.endsWith("/data/draws.json") || url.pathname.endsWith("/data/dlt-draws.json")) {
+  if (url.pathname.endsWith("/data/draws.json") || url.pathname.endsWith("/data/dlt-draws.json") || url.pathname.endsWith("/data/official-draws.json")) {
     event.respondWith(staleWhileRevalidate(req));
     return;
   }
