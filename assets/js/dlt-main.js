@@ -1037,50 +1037,6 @@ async function onRefresh() {
     setRefreshLoading(false);
   }
 }
-let dltAutoRefreshTimer = null;
-let dltAutoRefreshBusy = false;
-
-async function runDltAutoRefresh() {
-  if (dltAutoRefreshBusy || document.visibilityState !== "visible") return;
-
-  dltAutoRefreshBusy = true;
-  try {
-    const { meta, draws } = await loadDltDraws({ noCache: true });
-
-    const oldLatest = state.draws[state.draws.length - 1];
-    const newLatest = draws[draws.length - 1];
-
-    const changed =
-      meta.generatedAt !== state.meta?.generatedAt ||
-      draws.length !== state.draws.length ||
-      JSON.stringify(oldLatest) !== JSON.stringify(newLatest);
-
-    if (!changed) return;
-
-    state.meta = meta;
-    state.draws = draws;
-    state.winSize = readDltWinSize();
-    computeStats();
-    renderAll();
-    updateDltLstmDraws(draws);
-  } catch (err) {
-    console.warn("大乐透自动刷新失败：", err);
-  } finally {
-    dltAutoRefreshBusy = false;
-  }
-}
-
-function startDltAutoRefresh() {
-  if (dltAutoRefreshTimer) clearInterval(dltAutoRefreshTimer);
-
-  dltAutoRefreshTimer = setInterval(runDltAutoRefresh, 5 * 60 * 1000);
-
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") {
-      runDltAutoRefresh();
-    }
-  });
-    }
 function renderAll() {
   renderOverviewAndInsight();
   renderTrendPanel();
