@@ -1,5 +1,6 @@
 8// 大乐透主控制器：与 main.js 同构，但全部基于 DLT 配置（5 选 35 + 2 选 12）。
 import { $, $$, clamp, pad2, parseNumList } from "./utils.js";
+import { setupPurchaseCenter } from "./purchase-center.js";
 import { loadDltDraws } from "./dlt-data.js";
 import { DLT_CONFIG } from "./lottery-config.js";
 import {
@@ -1129,6 +1130,7 @@ function debounceResize() {
 async function main() {
   document.body.dataset.lottery = "dlt";
   setupTabs();
+  setupPurchaseCenter("dlt");
   setupTheme();
   try {
     const { meta, draws, source, fetchError } = await loadDltDraws();
