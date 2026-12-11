@@ -484,6 +484,16 @@ function setupPurchaseCenter(lottery) {
     render();
   });
 
+  window.addEventListener("lottery-assistant:open-purchase-entry", (event) => {
+    const detail = event.detail || {};
+    if (detail.lottery !== lottery) return;
+    showForm("实体彩票");
+    const numberInput = lineList.querySelector("[data-number]");
+    if (numberInput) numberInput.value = String(detail.number || "");
+    notice.textContent = "";
+    checkNotice.textContent = "";
+  });
+
   addEntryLine();
   render();
 }
