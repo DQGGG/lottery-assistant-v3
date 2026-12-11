@@ -3007,3 +3007,13 @@ a {
   border-radius: 12px;
   margin: 0;
 }
+
+@media (max-width: 380px) {
+  .ticket-purchase-controls {
+    margin-left: 0;
+    gap: 6px;
+  }
+  .ticket-issue-input {
+    min-width: 70px;
+  }
+}
