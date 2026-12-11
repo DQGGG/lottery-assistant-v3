@@ -301,16 +301,26 @@ def run(path: Path = OUTPUT) -> int:
             "toIssue": max(issues) if issues else None,
         }
 
+    next_source_status = {
+        "ssq": "ok",
+        "dlt": "ok" if dlt_error is None else "暂不可用，保留已有记录并在下次调度重试",
+    }
+    old_meta = existing.get("meta", {})
+    if (
+        merged == existing["draws"]
+        and old_meta.get("fullHistory") == completed_full_history
+        and old_meta.get("sourceStatus") == next_source_status
+    ):
+        print("no_update: source records unchanged (" + str(len(merged)) + " records)")
+        return 0
+
     document = {
         "meta": {
             "source": "双色球：乐彩网第三方数据；大乐透：中国体育彩票官方接口",
             "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "fullHistory": completed_full_history,
             "sourceNotice": "双色球为第三方数据，仅供参考；请以福彩官方公告为准。大乐透数据来自中国体育彩票官方接口。",
-            "sourceStatus": {
-                "ssq": "ok",
-                "dlt": "ok" if dlt_error is None else "暂不可用，保留已有记录并在下次调度重试",
-            },
+            "sourceStatus": next_source_status,
             "coverage": coverage,
         },
         "draws": merged,
