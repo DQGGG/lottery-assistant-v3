@@ -55,6 +55,27 @@ try {
   await sleep(200);
   const checkup = await page.evaluate(() => document.querySelector("#ticketAnalysis")?.textContent || "");
 
+  // ===== 智能号码识别 + 保存为实体彩票（SSQ） =====
+  console.log("[3.5] SSQ 智能识别与保存实体票");
+  await page.evaluate(() => {
+    document.querySelector("#manualTicketInput").value = "03 11 18 22 27 31 + 08";
+    document.querySelector("#btnRecognizeManualTicket").click();
+  });
+  await page.waitForFunction(() => !!document.querySelector("#manualTicketCandidates button"), { timeout: 5000 });
+  await page.evaluate(() => document.querySelector("#manualTicketCandidates button")?.click());
+  await page.waitForFunction(() => !document.querySelector("#btnSaveManualTicket")?.hidden, { timeout: 5000 });
+  const ssqSmart = await page.evaluate(() => ({
+    reds: document.querySelector("#manualReds")?.value,
+    blue: document.querySelector("#manualBlue")?.value,
+    report: document.querySelector("#ticketAnalysis")?.textContent || "",
+  }));
+  await page.evaluate(() => document.querySelector("#btnSaveManualTicket")?.click());
+  await page.waitForFunction(() => !document.querySelector("#purchaseEntryForm")?.hidden, { timeout: 5000 });
+  const ssqSave = await page.evaluate(() => ({
+    number: document.querySelector("#purchaseEntryLines [data-number]")?.value,
+    source: document.querySelector("#purchaseSource")?.value,
+  }));
+
   // ===== 奖级 EV 显示盈亏平衡奖池 =====
   console.log("[4] 奖级 EV：盈亏平衡奖池");
   await page.evaluate(() => document.querySelector('[data-tab="prize"]').click());
@@ -67,6 +88,30 @@ try {
   await sleep(400);
   const insightChips = await page.evaluate(() => document.querySelector("#insightChips")?.textContent || "");
 
+  // ===== 大乐透智能号码识别 + 保存为实体彩票 =====
+  console.log("[6] open DLT and verify smart input");
+  await page.goto(`http://127.0.0.1:${PORT}/dlt.html`, { waitUntil: "networkidle2", timeout: 20000 });
+  await sleep(1000);
+  await page.evaluate(() => document.querySelector('[data-tab="tools"]')?.click());
+  await page.evaluate(() => {
+    document.querySelector("#manualTicketInput").value = "03 11 18 22 31 + 04 09";
+    document.querySelector("#btnRecognizeManualTicket").click();
+  });
+  await page.waitForFunction(() => !!document.querySelector("#manualTicketCandidates button"), { timeout: 5000 });
+  await page.evaluate(() => document.querySelector("#manualTicketCandidates button")?.click());
+  await page.waitForFunction(() => !document.querySelector("#btnSaveManualTicket")?.hidden, { timeout: 5000 });
+  const dltSmart = await page.evaluate(() => ({
+    front: document.querySelector("#manualFront")?.value,
+    back: document.querySelector("#manualBack")?.value,
+    report: document.querySelector("#ticketAnalysis")?.textContent || "",
+  }));
+  await page.evaluate(() => document.querySelector("#btnSaveManualTicket")?.click());
+  await page.waitForFunction(() => !document.querySelector("#purchaseEntryForm")?.hidden, { timeout: 5000 });
+  const dltSave = await page.evaluate(() => ({
+    number: document.querySelector("#purchaseEntryLines [data-number]")?.value,
+    source: document.querySelector("#purchaseSource")?.value,
+  }));
+
   const checks = [
     ["胆拖：显示中奖率", dantuoText.includes("中奖") || dantuoText.includes("中一")],
     ["胆拖：显示 payback", dantuoText.includes("payback") || dantuoText.includes("回报") || dantuoText.includes("期望")],
@@ -74,6 +119,12 @@ try {
     ["体检：显示精确中奖率", checkup.includes("中一注") || checkup.includes("精确") || checkup.includes("期望回报")],
     ["奖级：盈亏平衡奖池", prizeText.includes("盈亏平衡") || prizeText.includes("breakeven")],
     ["冷热：χ² chip 文案", insightChips.includes("χ²") || insightChips.includes("严格") || insightChips.includes("Bonferroni") || insightChips.includes("z=")],
+    ["双色球智能识别填入号码", ssqSmart.reds === "03 11 18 22 27 31" && ssqSmart.blue === "08"],
+    ["双色球识别后生成体检报告", ssqSmart.report.length > 20],
+    ["双色球保存实体票转入购买表单", ssqSave.number === "03 11 18 22 27 31 + 08" && ssqSave.source === "实体彩票"],
+    ["大乐透智能识别填入号码", dltSmart.front === "03 11 18 22 31" && dltSmart.back === "04 09"],
+    ["大乐透识别后生成体检报告", dltSmart.report.length > 20],
+    ["大乐透保存实体票转入购买表单", dltSave.number === "03 11 18 22 31 + 04 09" && dltSave.source === "实体彩票"],
   ];
   let pass = 0;
   for (const [n, ok] of checks) {
