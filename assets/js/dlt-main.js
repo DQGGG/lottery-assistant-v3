@@ -808,8 +808,10 @@ details.open = wasOtherHistoryOpen;
     box.appendChild(latestCard);
     box.appendChild(otherCard);
     box.querySelector("[data-transfer-dlt-history]")?.addEventListener("click", () => {
-      const result = transferPurchasedHistoryTickets("dlt", ({ index }) =>
-        window.prompt(`请填写第 ${index + 1} 注的实际购买金额（元）`)
+      const result = transferPurchasedHistoryTickets(
+        "dlt",
+        ({ index }) => window.prompt(`请填写第 ${index + 1} 注的实际购买金额（元）`),
+        ({ index }) => window.confirm(`第 ${index + 1} 注是否为大乐透追加投注？确定=追加，取消=基本投注`),
       );
       toast(result.message);
       if (result.ok) onShowDltTicketHistory(wasOtherHistoryOpen);
