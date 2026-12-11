@@ -54,6 +54,7 @@ test("转入购买中心：成功后只移除已购买号码并保留来源关�
       tickets: ["01 02 03 04 05 06 + 07", "02 03 04 05 06 07 + 08"],
       ticketIds: ["ticket-a", "ticket-b"], purchasedTicketIds: ["ticket-a"],
       ticketIssues: { "ticket-a": "2026123" },
+      ticketPurchasedAt: { "ticket-a": "2026-12-10T15:00:00.000Z" },
     }]),
     [purchaseKey]: "[]",
   });
@@ -64,6 +65,7 @@ test("转入购买中心：成功后只移除已购买号码并保留来源关�
   assert.equal(purchases.length, 1);
   assert.equal(purchases[0].sourceHistory.ticketId, "ticket-a");
   assert.equal(purchases[0].issue, "2026123");
+  assert.equal(purchases[0].date, "2026-12-10");
   const remaining = JSON.parse(values.get(historyKey));
   assert.deepEqual(remaining[0].ticketIds, ["ticket-b"]);
   assert.deepEqual(remaining[0].tickets, ["02 03 04 05 06 07 + 08"]);
