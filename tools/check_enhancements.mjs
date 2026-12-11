@@ -21,6 +21,56 @@ try {
     args: ["--no-sandbox", "--disable-dev-shm-usage"],
   });
   const page = await browser.newPage();
+  let ssqDrawRevision = 0;
+  await page.setBypassServiceWorker(true);
+  await page.setRequestInterception(true);
+  page.on("request", (request) => {
+    const url = request.url();
+    if (url.includes("cwl.gov.cn")) {
+      request.respond({
+        status: 200,
+        contentType: "application/json",
+        headers: { "Access-Control-Allow-Origin": "*" },
+        body: JSON.stringify({ result: [{
+          code: "2026123", date: "2026-12-10",
+          red: "01,02,03,04,05,06", blue: "07",
+          prizegrades: [{ type: "1", typenum: "1", typemoney: ssqDrawRevision ? "6,000,000" : "5,000,000" }],
+        }] }),
+      }).catch(() => {});
+      return;
+    }
+    if (url.includes("webapi.sporttery.cn")) {
+      request.respond({
+        status: 200,
+        contentType: "application/json",
+        headers: { "Access-Control-Allow-Origin": "*" },
+        body: JSON.stringify({ value: { list: [{
+          lotteryDrawNum: "26123", lotteryDrawTime: "2026-12-10",
+          lotteryUnsortDrawresult: "01 02 03 04 05 06 07",
+          prizeLevelList: [{
+            prizeLevel: "一等奖", stakeCount: "1",
+            stakeAmount: "12,000,000", stakeAmountFormat: "12000000",
+          }],
+        }] } }),
+      }).catch(() => {});
+      return;
+    }
+    request.continue().catch(() => {});
+  });
+  await page.evaluateOnNewDocument(() => {
+    localStorage.setItem("lottery-assistant-v3-purchase-center-v1", JSON.stringify([
+      {
+        id: "e2e-ssq-purchase", lottery: "ssq", issue: "2026123",
+        date: "2026-12-11", source: "E2E", status: "待开奖",
+        lines: [{ number: "01 02 03 04 05 06 + 07", multiplier: 1, amount: 2 }],
+      },
+      {
+        id: "e2e-dlt-purchase", lottery: "dlt", issue: "26123",
+        date: "2026-12-11", source: "E2E", status: "待开奖",
+        lines: [{ number: "01 02 03 04 05 + 06 07", multiplier: 1, amount: 3, additional: true }],
+      },
+    ]));
+  });
   const errors = [];
   page.on("console", (m) => { if (m.type() === "error" && !/sw|service worker/i.test(m.text())) errors.push(m.text()); });
   page.on("pageerror", (e) => errors.push(`PageError: ${e.message}`));
@@ -76,6 +126,15 @@ try {
     source: document.querySelector("#purchaseSource")?.value,
   }));
 
+  // ===== 官方自动核奖 + 官方数据更正留痕（SSQ） =====
+  await page.evaluate(() => document.querySelector("#purchaseRecordList .purchase-record-actions button")?.click());
+  await page.waitForFunction(() => document.querySelector("#purchaseRecordList")?.textContent.includes("一等奖"), { timeout: 5000 });
+  const ssqPrizeCheck = await page.evaluate(() => document.querySelector("#purchaseRecordList")?.textContent || "");
+  ssqDrawRevision = 1;
+  await page.evaluate(() => document.querySelector("#purchaseRecordList .purchase-record-actions button")?.click());
+  await page.waitForFunction(() => document.querySelector("#purchaseRecordList")?.textContent.includes("核奖修订记录（1）"), { timeout: 5000 });
+  const ssqRevision = await page.evaluate(() => document.querySelector("#purchaseRecordList")?.textContent || "");
+
   // ===== 奖级 EV 显示盈亏平衡奖池 =====
   console.log("[4] 奖级 EV：盈亏平衡奖池");
   await page.evaluate(() => document.querySelector('[data-tab="prize"]').click());
@@ -111,7 +170,14 @@ try {
     number: document.querySelector("#purchaseEntryLines [data-number]")?.value,
     source: document.querySelector("#purchaseSource")?.value,
   }));
+
+  // ===== 官方自动核奖（DLT 追加投注奖金） =====
+  await page.evaluate(() => document.querySelector("#purchaseRecordList .purchase-record-actions button")?.click());
+  await page.waitForFunction(() => document.querySelector("#purchaseRecordList")?.textContent.includes("一等奖"), { timeout: 5000 });
+  const dltPrizeCheck = await page.evaluate(() => document.querySelector("#purchaseRecordList")?.textContent || "");
+
   console.log("  SSQ smart/save:", JSON.stringify({ ssqSmart, ssqSave }));
+  console.log("  DLT smart/save:", JSON.stringify({ dltSmart, dltSave }));
   console.log("  DLT smart/save:", JSON.stringify({ dltSmart, dltSave }));
 
   const checks = [
@@ -127,6 +193,9 @@ try {
     ["大乐透智能识别填入号码", dltSmart.front === "03 11 18 22 31" && dltSmart.back === "04 09"],
     ["大乐透识别后生成体检报告", dltSmart.report.length > 20],
     ["大乐透保存实体票转入购买表单", dltSave.number === "03 11 18 22 31 + 04 09" && dltSave.source === "实体彩票"],
+    ["双色球官方核奖显示奖级和奖金", ssqPrizeCheck.includes("一等奖") && ssqPrizeCheck.includes("¥5000000.00")],
+    ["双色球官方更正生成修订记录", ssqRevision.includes("核奖修订记录（1）") && ssqRevision.includes("¥6000000.00")],
+    ["大乐透官方核奖包含追加奖金", dltPrizeCheck.includes("一等奖") && dltPrizeCheck.includes("¥21600000.00")],
   ];
   let pass = 0;
   for (const [n, ok] of checks) {
