@@ -3059,6 +3059,13 @@ a {
   justify-content: space-between;
   gap: 12px;
 }
+.purchase-source-link {
+  color: var(--acid);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
 .purchase-toolbar .card-title { margin-bottom: 0; }
 .purchase-filters {
   display: flex;
