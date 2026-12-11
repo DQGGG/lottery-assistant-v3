@@ -2,8 +2,9 @@ name: Update Lottery Data
 
 on:
   schedule:
-    # 北京时间每天 22:30 跑一次；无新开奖时脚本会 no-op。
-    - cron: "0 1 * * *"
+    # 北京时间每天 09:07 自动检查开奖数据
+    - cron: "7 9 * * *"
+      timezone: "Asia/Shanghai"
   workflow_dispatch: {}
 
 permissions:
