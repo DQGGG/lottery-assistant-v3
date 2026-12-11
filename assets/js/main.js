@@ -1102,6 +1102,7 @@ async function main() {
     computeStats();
     renderAll();
     bindInteractions();
+    document.documentElement.dataset.appReady = "true";
     showDataSourceBanner(source, fetchError);
     startCountdown();
     setupLstmController(draws);
