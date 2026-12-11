@@ -269,7 +269,7 @@ function setupPurchaseCenter(lottery) {
       return;
     }
     if (!draw) {
-      checkNotice.textContent = `${lottery === "ssq" ? "双色球" : "大乐透"}第 ${record.issue} 期尚未查到官方开奖数据；当前状态“${record.status || "待开奖"}”和已有核奖结果均已保留。`;
+      checkNotice.textContent = `${lottery === "ssq" ? "双色球" : "大乐透"}第 ${record.issue} 期尚未查到开奖数据；当前状态“${record.status || "待开奖"}”和已有核奖结果均已保留。`;
       return;
     }
 
