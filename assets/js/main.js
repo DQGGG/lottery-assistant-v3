@@ -683,8 +683,8 @@ const ticketIssue = item.ticketIssues?.[ticketId] || "";
                 <span class="ball blue">${escape(blue)}</span>
               </div>
                             <div data-ticket-controls="${ticketId}">
-  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 4px 28px">
-    <label class="check" style="display:flex;align-items:center;gap:6px;margin:0;padding:0">
+  <div class="ticket-purchase-controls">
+    <label class="check ticket-purchase-label">
       <input type="checkbox"
         data-purchase-ssq-batch="${item.id}"
         data-purchase-ssq-index="${index}"
@@ -696,7 +696,7 @@ const ticketIssue = item.ticketIssues?.[ticketId] || "";
       value="${escape(ticketIssue)}"
       data-check-ssq-issue="${item.id}-${index}"
       ${isPurchased && ticketIssue ? "disabled" : ""}
-      style="width:108px;box-sizing:border-box;border-radius:12px;margin:0">
+      class="ticket-issue-input" size="${Math.min(12, Math.max(8, String(ticketIssue).length + 2))}">
   </div>
   <div style="display:flex;gap:8px;margin:2px 0 8px 28px">
     <button class="btn ghost" type="button"
@@ -731,7 +731,7 @@ const ticketIssue = item.ticketIssues?.[ticketId] || "";
     latestCard.appendChild(historyBatches[0]);
 
     const otherCard = document.createElement("div");
-    otherCard.className = "ticket";
+    otherCard.className = "ticket ticket-history-other";
     const details = document.createElement("details");
     const summary = document.createElement("summary");
     summary.textContent = `其他历史记录（${historyBatches.length - 1}批）`;
@@ -749,6 +749,13 @@ details.open = wasOtherHistoryOpen;
     otherCard.appendChild(details);
     box.appendChild(latestCard);
     box.appendChild(otherCard);
+    box.querySelectorAll("[data-check-ssq-issue]").forEach(input => {
+      const fitIssueInput = () => {
+        input.size = Math.min(12, Math.max(8, input.value.length + 2));
+      };
+      input.addEventListener("input", fitIssueInput);
+      fitIssueInput();
+    });
     box.querySelectorAll("[data-delete-history]").forEach(btn => {
       btn.addEventListener("click", () => {
         const keepOpen = btn.closest("details")?.open ?? false;
