@@ -2,6 +2,7 @@
 import { $, \u0024\u0024 as queryAll, clamp, pad2, parseNumList } from "./utils.js";
 const \u0024\u0024 = queryAll;
 import { setupPurchaseCenter, transferPurchasedHistoryTickets } from "./purchase-center.js";
+import { parseTicketCandidates } from "./purchase-center-domain.js";
 import { loadDltDraws } from "./dlt-data.js";
 import { DLT_CONFIG } from "./lottery-config.js";
 import {
@@ -411,7 +412,46 @@ function exportCurrentCsv() {
   URL.revokeObjectURL(url);
 }
 
-function analyseManualTicket() {
+function recognizeManualTicket() {
+  const result = parseTicketCandidates("dlt", $("#manualTicketInput")?.value || "");
+  const container = $("#manualTicketCandidates");
+  if (!container) return;
+  container.replaceChildren();
+  const message = document.createElement("span");
+  message.className = "meta";
+  message.textContent = result.message;
+  container.append(message);
+  result.candidates.forEach((candidate, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn ghost";
+    button.textContent = result.candidates.length > 1
+      ? `候选 ${index + 1}：${candidate.value}`
+      : `确认号码：${candidate.value}`;
+    button.addEventListener("click", () => {
+      $("#manualFront").value = candidate.front.join(" ");
+      $("#manualBack").value = candidate.back.join(" ");
+      container.replaceChildren();
+      analyseManualTicket();
+    });
+    container.append(button);
+  });
+}
+
+function saveManualTicketAsEntity() {
+  const first = $("#manualFront")?.value?.trim();
+  const second = $("#manualBack")?.value?.trim();
+  if (!first || !second) return;
+  const number = first + " + " + second;
+  $("#tab-purchase-center")?.click();
+  window.dispatchEvent(new CustomEvent("lottery-assistant:open-purchase-entry", {
+    detail: { lottery: "dlt", number },
+  }));
+}
+
+function analyseManualTicket() {  const saveButton = $("#btnSaveManualTicket");
+  if (saveButton) saveButton.hidden = true;
+
   const front = parseNumList($("#manualFront")?.value, 1, FRONT_SIZE).sort((a, b) => a - b);
   const back = parseNumList($("#manualBack")?.value, 1, BACK_SIZE).sort((a, b) => a - b);
   if (front.length !== FRONT_PICK) {
@@ -451,6 +491,7 @@ function analyseManualTicket() {
     historyHits,
     diagnosis: diag,
   });
+  if (saveButton) saveButton.hidden = false;
 }
 
 function renderTools() {
@@ -482,6 +523,8 @@ function renderTools() {
     }
   });
   $("#btnAnalyseTicket")?.addEventListener("click", analyseManualTicket);
+  $("#btnRecognizeManualTicket")?.addEventListener("click", recognizeManualTicket);
+  $("#btnSaveManualTicket")?.addEventListener("click", saveManualTicketAsEntity);
   $("#manualFront")?.addEventListener("keydown", (e) => {
     if (e.key === "Enter") analyseManualTicket();
   });
