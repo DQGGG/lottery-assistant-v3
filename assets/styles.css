@@ -3194,11 +3194,21 @@ a {
 .purchase-status.is-checked { border-color: color-mix(in oklab, #65c995 45%, var(--stroke)); color: #65c995; }
 .purchase-record-line {
   display: grid;
-  grid-template-columns: 26px minmax(0, 1fr) auto;
+  grid-template-columns: 26px minmax(0, 1fr);
+  grid-template-rows: auto auto;
   align-items: center;
-  gap: 8px;
+  column-gap: 8px;
+  row-gap: 5px;
   padding: 10px 0;
   border-bottom: 1px solid var(--stroke);
+}
+.purchase-record-line > .purchase-record-index { grid-column: 1; grid-row: 1; }
+.purchase-record-line > .purchase-record-number { grid-column: 2; grid-row: 1; }
+.purchase-record-line > .purchase-record-line-tools {
+  grid-column: 2;
+  grid-row: 2;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
 }
 .purchase-record-number {
   display: flex;
@@ -3236,12 +3246,18 @@ a {
 .purchase-record-line-tools {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
   gap: 6px 8px;
   min-width: 0;
 }
-.purchase-record-result { white-space: normal; }
+.purchase-record-result {
+  display: block;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
 .purchase-delete-ticket {
   padding: 6px 10px;
   min-height: 32px;
