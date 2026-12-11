@@ -7,7 +7,7 @@ on:
   workflow_dispatch: {}
   push:
     branches:
-      - "test/purchase-center-transfer-prize-smart-input"
+      - "test/purchase-center-transfer-prize-smart-input"\n      - "main"
     paths-ignore:
       - "data/official-draws.json"
 
