@@ -696,17 +696,11 @@ const ticketIssue = item.ticketIssues?.[ticketId] || "";
     <input type="text" inputmode="numeric"
       placeholder="购买期号"
       value="${escape(ticketIssue)}"
-      data-check-ssq-issue="${item.id}-${index}"
+      data-ticket-issue="${item.id}-${index}"
       ${isPurchased && ticketIssue ? "disabled" : ""}
       class="ticket-issue-input" size="${Math.min(12, Math.max(8, String(ticketIssue).length + 2))}">
   </div>
   <div style="display:flex;gap:8px;margin:2px 0 8px 28px">
-    <button class="btn ghost" type="button"
-      data-check-ssq-batch="${item.id}"
-      data-check-ssq-index="${index}"
-      style="flex:1;min-width:0">
-      核对开奖
-    </button>
     <button class="btn ghost" type="button"
       data-delete-ticket-batch="${item.id}"
       data-delete-ticket-index="${index}"
@@ -714,8 +708,6 @@ const ticketIssue = item.ticketIssues?.[ticketId] || "";
       删除本注
     </button>
   </div>
-  <div class="meta" data-check-ssq-result="${item.id}-${index}"
-    style="margin:0 0 8px 28px"></div>
 </div>
             `;
           }).join("")}
@@ -751,7 +743,7 @@ details.open = wasOtherHistoryOpen;
     otherCard.appendChild(details);
     box.appendChild(latestCard);
     box.appendChild(otherCard);
-    box.querySelectorAll("[data-check-ssq-issue]").forEach(input => {
+    box.querySelectorAll("[data-ticket-issue]").forEach(input => {
       const fitIssueInput = () => {
         input.size = Math.min(12, Math.max(8, input.value.length + 2));
       };
@@ -782,37 +774,10 @@ const updated = allHistory.filter(item => item.id !== id);
         onShowTicketHistory(keepOpen);
       });
     });
-    box.querySelectorAll("[data-check-ssq-batch]").forEach(btn => {
-  btn.addEventListener("click", () => {
-    const batchId = Number(btn.dataset.checkSsqBatch);
-    const ticketIndex = Number(btn.dataset.checkSsqIndex);
-
-    const history = JSON.parse(localStorage.getItem(key) || "[]");
-    const batch = history.find(item =>
-      item.id === batchId && item.lottery === "ssq"
-    );
-
-    const wrap = btn.closest("[data-ticket-controls]");
-const issueInput = wrap.querySelector("[data-check-ssq-issue]");
-const result = wrap.querySelector("[data-check-ssq-result]");
-const issue = issueInput?.value.trim() || "";
-
-    if (!batch || !batch.tickets[ticketIndex]) {
-      result.textContent = "找不到这注历史号码";
-      return;
-    }
-if (!issue) {
-  result.textContent = "请先填写购买期号，再核对开奖";
-  return;
-}
-    result.textContent =
-      checkSsqTicketAgainstIssue(batch.tickets[ticketIndex], issue);
-  });
-});
-    box.querySelectorAll("[data-check-ssq-issue]").forEach(input => {
+    box.querySelectorAll("[data-ticket-issue]").forEach(input => {
   input.addEventListener("change", () => {
     
-    const parts = input.dataset.checkSsqIssue.split("-");
+    const parts = input.dataset.ticketIssue.split("-");
     const batchId = Number(parts[0]);
     const ticketIndex = Number(parts[1]);
 
@@ -872,7 +837,7 @@ if (purchaseInput?.checked) {
         }
 
         const controls = input.closest("[data-ticket-controls]");
-const issueInput = controls?.querySelector("[data-check-ssq-issue]");
+const issueInput = controls?.querySelector("[data-ticket-issue]");
 const issue = issueInput?.value.trim() || "";
 
 if (input.checked) {
