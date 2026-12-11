@@ -451,6 +451,12 @@ function renderTools() {
   $("#btnAnalyseTicket").addEventListener("click", analyseManualTicket);
   $("#btnRecognizeManualTicket")?.addEventListener("click", recognizeManualTicket);
   $("#btnSaveManualTicket")?.addEventListener("click", saveManualTicketAsEntity);
+  ["#manualReds", "#manualBlue"].forEach((selector) => {
+    $(selector)?.addEventListener("input", () => {
+      const saveButton = $("#btnSaveManualTicket");
+      if (saveButton) saveButton.hidden = true;
+    });
+  });
   $("#manualReds").addEventListener("keydown", (e) => {
     if (e.key === "Enter") analyseManualTicket();
   });
