@@ -23,7 +23,15 @@ export async function fetchOfficialDraw(lottery, issue) {
   const draw = payload.draws.find((item) =>
     item && item.lottery === lottery && String(item.issue) === targetIssue
   );
-  if (!draw) return null;
+  if (!draw) {
+    const status = payload.meta && payload.meta.sourceStatus && payload.meta.sourceStatus[lottery];
+    if (status && status !== "ok") {
+      throw new Error(lottery === "dlt"
+        ? "大乐透官方数据源暂不可用，数据尚未同步；请稍后重试。"
+        : "双色球数据源暂不可用，数据尚未同步；请稍后重试。");
+    }
+    return null;
+  }
   if (!Array.isArray(draw.front) || !Array.isArray(draw.back)) {
     throw new Error("官方开奖数据记录格式异常");
   }
