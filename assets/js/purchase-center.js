@@ -379,6 +379,15 @@ function setupPurchaseCenter(lottery) {
       const foot = element("div", "purchase-record-foot");
       foot.append(element("span", "", "购买日期：" + (record.date || "未填写")));
       foot.append(element("span", "", "来源：" + (record.source || "手动录入")));
+      if (record.sourceHistory) {
+        foot.append(element("span", "", "关联选号批次：" + String(record.sourceHistory.batchId || "—")));
+        if (record.sourceHistory.savedAt) {
+          foot.append(element("span", "", "选号保存时间：" + new Date(record.sourceHistory.savedAt).toLocaleString()));
+        }
+        if (record.sourceHistory.method) {
+          foot.append(element("span", "", "选号方式：" + String(record.sourceHistory.method)));
+        }
+      }
       if (record.drawSource) foot.append(element("span", "", "核奖数据：" + record.drawSource));
       if (record.checkedAt) foot.append(element("span", "", "核奖时间：" + new Date(record.checkedAt).toLocaleString()));
       foot.append(element("strong", "", money(lines.reduce((sum, line) => sum + (Number(line.amount) || 0), 0))));
