@@ -16,7 +16,6 @@ import {
   expectedReturn, additionalBetEdge, withPrizeProbabilities,
   ticketsExpectedReturn, breakevenJackpot,
 } from "./dlt-prize.js";
-import { classifyHit as classifyDltHit } from "./dlt-prize.js";
 import { simulateChase } from "./dlt-chase.js";
 import {
   frontBackSumCorrelation, oddCountIndependenceTest,
@@ -604,33 +603,6 @@ async function onCopyAll() {
   btn.textContent = "已复制";
   setTimeout(() => (btn.textContent = original), 1200);
   toast(`已复制 ${state.lastTickets.length} 注到剪贴板`);
-}
-function checkDltTicketAgainstIssue(ticket, issue) {
-  const target = state.draws.find(
-    draw => String(draw.issue) === String(issue).trim()
-  );
-
-  if (!issue || !target) {
-    return `没有找到大乐透第${issue || ""}期的开奖数据`;
-  }
-
-  const parts = ticket.split("+");
-  const front = (parts[0] || "").trim().split(/\s+/).map(Number);
-  const back = (parts[1] || "").trim().split(/\s+/).map(Number);
-
-  if (
-    front.length !== 5 ||
-    back.length !== 2 ||
-    [...front, ...back].some(n => !Number.isInteger(n))
-  ) {
-    return "号码格式无法识别";
-  }
-
-  const frontHit = front.filter(n => target.front.includes(n)).length;
-  const backHit = back.filter(n => target.back.includes(n)).length;
-  const level = classifyDltHit(frontHit, backHit);
-
-  return `对照第${target.issue}期：前区命中${frontHit}个，后区命中${backHit}个，${level ? `中${level}等奖` : "未中奖"}`;
 }
 function onSaveDltTickets() {
   if (!state.lastTickets.length) {
