@@ -1,6 +1,6 @@
 import { $, \u0024\u0024 as queryAll, clamp, pad2, parseNumList } from "./utils.js";
 const \u0024\u0024 = queryAll;
-import { setupPurchaseCenter } from "./purchase-center.js";
+import { setupPurchaseCenter, transferPurchasedHistoryTickets } from "./purchase-center.js";
 import { loadDraws } from "./data.js";
 import {
   freqFromDraws,
@@ -659,8 +659,9 @@ const wasOtherHistoryOpen = keepOtherHistoryOpen ?? (box.querySelector("details"
     }
 
     box.innerHTML = `
-      <div class="card-title">
-        选号历史 <span class="card-num">${history.length} 批记录</span>
+      <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <span>选号历史 <span class="card-num">${history.length} 批记录</span></span>
+        <button class="btn ghost" type="button" data-transfer-ssq-history>转入购买中心</button>
       </div>
             ${history.map(item => `
         <div class="ticket" style="display:block">
@@ -743,6 +744,13 @@ details.open = wasOtherHistoryOpen;
     otherCard.appendChild(details);
     box.appendChild(latestCard);
     box.appendChild(otherCard);
+    box.querySelector("[data-transfer-ssq-history]")?.addEventListener("click", () => {
+      const result = transferPurchasedHistoryTickets("ssq", ({ index }) =>
+        window.prompt(`请填写第 ${index + 1} 注的实际购买金额（元）`)
+      );
+      toast(result.message);
+      if (result.ok) onShowTicketHistory(wasOtherHistoryOpen);
+    });
     box.querySelectorAll("[data-ticket-issue]").forEach(input => {
       const fitIssueInput = () => {
         input.size = Math.min(12, Math.max(8, input.value.length + 2));
