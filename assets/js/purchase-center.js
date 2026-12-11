@@ -28,7 +28,7 @@ function money(value) {
 
 const HISTORY_STORAGE_KEY = "lottery-assistant-ticket-history-v1";
 
-export function transferPurchasedHistoryTickets(lottery, amountProvider) {
+export function transferPurchasedHistoryTickets(lottery, amountProvider, additionalProvider = () => false) {
   let history;
   let purchases;
   try {
@@ -67,6 +67,7 @@ export function transferPurchasedHistoryTickets(lottery, amountProvider) {
         if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
           return { ok: false, message: "每注实际金额必须大于 0，选号历史保持不变。" };
         }
+        const additional = lottery === "dlt" ? additionalProvider({ batch, ticket: batch.tickets[index], ticketId, index, issue }) === true : false;
         additions.push({
           id: "purchase-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8),
           lottery,
@@ -74,7 +75,7 @@ export function transferPurchasedHistoryTickets(lottery, amountProvider) {
           date: localDateValue(),
           source: "选号历史转入",
           status: "待开奖",
-          lines: [{ number: batch.tickets[index], multiplier: 1, amount: numericAmount }],
+          lines: [{ number: batch.tickets[index], multiplier: 1, amount: numericAmount, additional }],
           sourceHistory: {
             batchId: batch.id,
             ticketId,
