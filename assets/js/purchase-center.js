@@ -1,4 +1,4 @@
-import { parseTicketCandidates } from "./purchase-center-domain.js";
+import { evaluateTicketAgainstDraw } from "./purchase-center-domain.js";
 import { fetchOfficialDraw } from "./official-draws.js";
 import { classifyHit as classifySsqHit } from "./ssq-prize.js";
 import { classifyHit as classifyDltHit } from "./dlt-prize.js";
@@ -266,38 +266,23 @@ function setupPurchaseCenter(lottery) {
       });
     }
 
+    const classifyHit = lottery === "ssq" ? classifySsqHit : classifyDltHit;
     for (const line of record.lines || []) {
-      const parsed = parseTicketCandidates(lottery, line.number);
-      if (parsed.status !== "ok") {
-        line.checkResult = { status: "invalid", message: "号码格式异常，无法核奖", checkedAt };
+      const evaluation = evaluateTicketAgainstDraw(lottery, line.number, draw, classifyHit);
+      if (evaluation.status !== "checked") {
+        line.checkResult = { ...evaluation, checkedAt };
         continue;
       }
-      const ticket = parsed.candidates[0];
-      const frontHit = ticket.front.filter((number) => draw.front.includes(number)).length;
-      const backHit = ticket.back.filter((number) => draw.back.includes(number)).length;
-      const level = lottery === "ssq"
-        ? classifySsqHit(frontHit, backHit)
-        : classifyDltHit(frontHit, backHit);
-      const prizeLabel = level ? `${["", "一等奖", "二等奖", "三等奖", "四等奖", "五等奖", "六等奖", "七等奖", "八等奖", "九等奖"][level]}` : "未中奖";
-      const prize = level
-        ? (lottery === "ssq"
-          ? draw.prizes.find((item) => item.level === level)
-          : draw.prizes.find((item) => item.label === prizeLabel))
-        : null;
-      const unitPrizeAmount = level ? prize?.amount ?? null : 0;
       const multiplier = Math.max(1, Number(line.multiplier) || 1);
       line.checkResult = {
-        status: "checked",
+        ...evaluation,
         checkedAt,
         issue: draw.issue,
         source: draw.source,
         sourceUrl: draw.sourceUrl,
-        frontHit,
-        backHit,
-        level,
-        prizeLabel,
-        unitPrizeAmount,
-        prizeAmount: unitPrizeAmount === null ? null : unitPrizeAmount * multiplier,
+        prizeAmount: evaluation.unitPrizeAmount === null
+          ? null
+          : evaluation.unitPrizeAmount * multiplier,
         drawSnapshot: snapshot,
       };
     }
