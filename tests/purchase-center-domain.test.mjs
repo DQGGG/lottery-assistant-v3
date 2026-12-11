@@ -143,3 +143,23 @@ test("大乐透选号历史转入时保留追加投注标记", () => {
   const purchases = JSON.parse(values.get(purchaseKey));
   assert.equal(purchases[0].lines[0].additional, true);
 });
+
+
+test("purchase-center uses issue-specific seven-tier DLT rules from issue 26014", async () => {
+  const { evaluateTicketAgainstDraw } = await import("../assets/js/purchase-center-domain.js");
+  const { classifyHit } = await import("../assets/js/dlt-prize.js");
+  const draw = { issue: "26141", front: [1, 2, 6, 18, 34], back: [8, 11], prizes: [
+    { label: "一等奖", amount: 10000000 }, { label: "二等奖", amount: 143437 },
+    { label: "三等奖", amount: 5000 }, { label: "四等奖", amount: 300 },
+    { label: "五等奖", amount: 150 }, { label: "六等奖", amount: 15 },
+    { label: "七等奖", amount: 5 },
+  ]};
+  const result = evaluateTicketAgainstDraw("dlt", "01 02 06 18 34 + 08 11", draw, classifyHit);
+  assert.equal(result.level, 1);
+  assert.equal(result.unitPrizeAmount, 10000000);
+  assert.equal(classifyHit(5, 0, "26141"), 3);
+  assert.equal(classifyHit(4, 2, "26141"), 3);
+  assert.equal(classifyHit(3, 1, "26141"), 6);
+  assert.equal(classifyHit(3, 0, "26141"), 7);
+  assert.equal(classifyHit(5, 0, "26013"), 3);
+});
