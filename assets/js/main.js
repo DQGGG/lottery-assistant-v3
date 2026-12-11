@@ -35,7 +35,6 @@ import {
 import { redChi, blueChi, chiSquaredPValue } from "./chi-square.js";
 import { danTuoTickets, complexTickets, combinations, priceOf } from "./combinatorics.js";
 import { analyzeDantuo, analyzeComplex, singleTicketAnalysis } from "./dantuo-prize.js";
-import { classifyHit as classifySsqHit } from "./ssq-prize.js";
 import { buildTrendMatrix } from "./trend.js";
 import { missStats, missStatsWithSignificance } from "./miss-stats.js";
 import {
@@ -587,29 +586,6 @@ async function onCopyAll() {
   btn.textContent = "已复制";
   setTimeout(() => (btn.textContent = original), 1200);
   toast(`已复制 ${state.lastTickets.length} 注到剪贴板`);
-}
-function checkSsqTicketAgainstIssue(ticket, issue) {
-  const target = state.draws.find(
-    draw => String(draw.issue) === String(issue).trim()
-  );
-
-  if (!issue || !target) {
-    return `没有找到双色球第${issue || ""}期的开奖数据`;
-  }
-
-  const parts = ticket.split("+");
-  const reds = (parts[0] || "").trim().split(/\s+/).map(Number);
-  const blue = Number((parts[1] || "").trim());
-
-  if (reds.length !== 6 || !Number.isInteger(blue)) {
-    return "号码格式无法识别";
-  }
-
-  const redHit = reds.filter(n => target.reds.includes(n)).length;
-  const blueHit = blue === target.blue ? 1 : 0;
-  const level = classifySsqHit(redHit, blueHit);
-
-  return `对照第${target.issue}期：红球命中${redHit}个，蓝球命中${blueHit}个，${level ? `中${level}等奖` : "未中奖"}`;
 }
 function ensureTicketIds(item) {
   if (!Array.isArray(item.ticketIds)) {
