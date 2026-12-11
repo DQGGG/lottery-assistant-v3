@@ -1,6 +1,6 @@
 import unittest
 
-from tools.update_official_draws import parse_dlt_item, parse_money, parse_ssq_item
+from tools.update_official_draws import parse_dlt_item, parse_money, parse_ssq_item, parse_ssq_text_line
 
 
 class OfficialDrawParsingTests(unittest.TestCase):
@@ -49,6 +49,23 @@ class OfficialDrawParsingTests(unittest.TestCase):
                 "code": "2026123", "red": "01,01,03,04,05,06", "blue": "07",
                 "prizegrades": [],
             })
+
+
+    def test_parse_17500_ssq_text_with_prize_tiers_and_attribution(self):
+        line = (
+            "2026142 2026-12-10 01 03 05 15 21 22 08 "
+            "03 21 15 22 01 05 400318746 1236129561 "
+            "4 9162729 85 244866 1726 3000 79372 200 "
+            "1448175 10 15473491 5 0 5"
+        )
+        draw = parse_ssq_text_line(line)
+        self.assertEqual(draw["issue"], "2026142")
+        self.assertEqual(draw["front"], [1, 3, 5, 15, 21, 22])
+        self.assertEqual(draw["back"], [8])
+        self.assertEqual(draw["prizes"][0], {"level": 1, "amount": 9162729, "winners": 4})
+        self.assertEqual(draw["prizes"][1], {"level": 2, "amount": 244866, "winners": 85})
+        self.assertEqual(draw["source"], "乐彩网第三方数据")
+        self.assertIn("17500.cn", draw["sourceUrl"])
 
 
 if __name__ == "__main__":
