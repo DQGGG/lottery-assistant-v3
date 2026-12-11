@@ -1560,6 +1560,11 @@ a {
   height: 28px;
   font-size: 11px;
 }
+/* 最近一次选号内层卡片框保持完整宽度 */
+#ticketHistory > .ticket > .ticket {
+  width: 100%;
+  box-sizing: border-box;
+}
 .ticket .nums .ball {
   flex-shrink: 0;
   width: 28px;
