@@ -48,4 +48,5 @@ jobs:
           git config user.email "lottery-data-bot@users.noreply.github.com"
           git add data/official-draws.json
           git commit -m "chore(data): update official draw and prize data"
+          git pull --rebase origin "$GITHUB_REF_NAME"
           git push origin "$GITHUB_REF_NAME"
