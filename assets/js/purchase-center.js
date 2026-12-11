@@ -1,3 +1,5 @@
+import { parseTicketCandidates } from "./purchase-center-domain.js";
+
 const STORAGE_KEY = "lottery-assistant-v3-purchase-center-v1";
 
 function localDateValue() {
@@ -48,13 +50,37 @@ function setupPurchaseCenter(lottery) {
 
   function addEntryLine() {
     const row = element("div", "purchase-entry-line");
-    const numberField = element("label", "purchase-line-field");
-    numberField.append(element("span", "", "购买号码"));
+    const numberField = element("div", "purchase-line-field");
+    const numberLabel = element("label", "", "购买号码");
     const numberInput = element("input");
     numberInput.type = "text";
     numberInput.dataset.number = "true";
+    numberInput.setAttribute("aria-label", "购买号码");
     numberInput.placeholder = lottery === "ssq" ? "例如：03 08 12 19 25 31 + 09" : "例如：03 08 12 19 25 + 04 09";
-    numberField.append(numberInput);
+    numberLabel.append(numberInput);
+    numberField.append(numberLabel);
+
+    const recognitionBox = element("div", "purchase-recognition");
+    const recognizeButton = element("button", "btn ghost", "智能识别");
+    recognizeButton.type = "button";
+    recognizeButton.addEventListener("click", () => {
+      recognitionBox.replaceChildren();
+      const result = parseTicketCandidates(lottery, numberInput.value);
+      recognitionBox.append(element("span", "meta", result.message));
+      result.candidates.forEach((candidate, index) => {
+        const choose = element("button", "btn ghost", result.candidates.length > 1
+          ? `候选 ${index + 1}：${candidate.value}`
+          : `确认号码：${candidate.value}`);
+        choose.type = "button";
+        choose.addEventListener("click", () => {
+          numberInput.value = candidate.value;
+          recognitionBox.replaceChildren(element("span", "meta", "号码已确认，可以继续填写倍数和实际金额。"));
+        });
+        recognitionBox.append(choose);
+      });
+    });
+    recognitionBox.append(recognizeButton);
+    numberField.append(recognitionBox);
 
     const multiplierField = element("label", "purchase-line-field purchase-line-small");
     multiplierField.append(element("span", "", "倍数"));
