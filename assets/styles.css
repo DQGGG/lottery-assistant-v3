@@ -3150,6 +3150,15 @@ a {
   border-radius: 10px;
   background: color-mix(in oklab, var(--surface-2) 70%, transparent);
 }
+.purchase-entry-line-dlt {
+  grid-template-columns: minmax(0, 1fr) 76px 112px 76px auto;
+}
+.purchase-line-field input[type="checkbox"] {
+  width: 18px;
+  min-height: 18px;
+  padding: 0;
+  accent-color: var(--acid);
+}
 .purchase-remove-line { padding: 8px 10px; font-size: 11px; }
 .purchase-form-notice { min-height: 18px; margin: 8px 0; color: var(--ember); font-size: 12px; }
 .purchase-form-actions { justify-content: flex-start; margin-top: 4px; }
@@ -3238,6 +3247,7 @@ a {
   .purchase-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .purchase-form-grid { grid-template-columns: 1fr 1fr; }
   .purchase-entry-line { grid-template-columns: minmax(0, 1fr) 76px; }
+  .purchase-entry-line-dlt { grid-template-columns: minmax(0, 1fr) 76px; }
   .purchase-entry-line .purchase-line-field:first-child { grid-column: 1 / -1; }
   .purchase-remove-line { justify-self: start; }
 }
