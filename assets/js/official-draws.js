@@ -8,7 +8,7 @@ export async function fetchOfficialDraw(lottery, issue) {
   // 只读取同源静态 JSON。官方站点请求由 GitHub Actions 完成，避免手机浏览器跨域失败。
   const response = await fetch(OFFICIAL_DATA_URL, { cache: "no-store" });
   if (!response.ok) {
-    throw new Error("官方开奖数据文件读取失败（HTTP " + response.status + "）");
+    throw new Error("开奖数据文件读取失败（HTTP " + response.status + "）");
   }
   let payload;
   try {
@@ -25,7 +25,7 @@ export async function fetchOfficialDraw(lottery, issue) {
   );
   if (!draw) {
     const status = payload.meta && payload.meta.sourceStatus && payload.meta.sourceStatus[lottery];
-    if (status && status !== "ok") {
+    if (status && status !== "ok" && status !== "ok-third-party") {
       throw new Error(lottery === "dlt"
         ? "大乐透官方数据源暂不可用，数据尚未同步；请稍后重试。"
         : "双色球数据源暂不可用，数据尚未同步；请稍后重试。");
