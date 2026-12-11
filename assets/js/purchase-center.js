@@ -23,6 +23,106 @@ function money(value) {
   return "¥" + (Number(value) || 0).toFixed(2);
 }
 
+const HISTORY_STORAGE_KEY = "lottery-assistant-ticket-history-v1";
+
+export function transferPurchasedHistoryTickets(lottery, amountProvider) {
+  let history;
+  let purchases;
+  try {
+    history = JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY) || "[]");
+    purchases = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  } catch (_) {
+    return { ok: false, message: "历史记录或购买记录读取失败，未进行转入。" };
+  }
+  if (!Array.isArray(history) || !Array.isArray(purchases)) {
+    return { ok: false, message: "本机记录格式异常，已停止转入以保护原数据。" };
+  }
+
+  const existingSources = new Set(purchases
+    .map((record) => record.sourceHistory?.ticketId)
+    .filter(Boolean));
+  const additions = [];
+  const removals = new Map();
+
+  for (const batch of history.filter((item) => item.lottery === lottery)) {
+    const ids = Array.isArray(batch.ticketIds) ? batch.ticketIds : [];
+    const purchased = new Set(Array.isArray(batch.purchasedTicketIds) ? batch.purchasedTicketIds : []);
+    const issues = batch.ticketIssues && typeof batch.ticketIssues === "object" ? batch.ticketIssues : {};
+    for (let index = 0; index < (batch.tickets || []).length; index += 1) {
+      const ticketId = ids[index];
+      if (!ticketId || !purchased.has(ticketId)) continue;
+      const issue = String(issues[ticketId] || "").trim();
+      if (!issue) {
+        return { ok: false, message: "有已购买号码尚未填写购买期号，请补齐后再转入。" };
+      }
+      if (!existingSources.has(ticketId)) {
+        const amount = amountProvider({ lottery, batch, ticket: batch.tickets[index], ticketId, index, issue });
+        if (amount === null || amount === undefined || amount === "") {
+          return { ok: false, cancelled: true, message: "已取消转入，选号历史保持不变。" };
+        }
+        const numericAmount = Number(amount);
+        if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+          return { ok: false, message: "每注实际金额必须大于 0，选号历史保持不变。" };
+        }
+        additions.push({
+          id: "purchase-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8),
+          lottery,
+          issue,
+          date: localDateValue(),
+          source: "选号历史转入",
+          status: "待开奖",
+          lines: [{ number: batch.tickets[index], multiplier: 1, amount: numericAmount }],
+          sourceHistory: {
+            batchId: batch.id,
+            ticketId,
+            savedAt: batch.savedAt || null,
+            method: batch.method || batch.source || "选号历史",
+          },
+          createdAt: new Date().toISOString(),
+        });
+      }
+      if (!removals.has(batch.id)) removals.set(batch.id, new Set());
+      removals.get(batch.id).add(ticketId);
+    }
+  }
+
+  const transferredCount = [...removals.values()].reduce((sum, ids) => sum + ids.size, 0);
+  if (!transferredCount) {
+    return { ok: false, message: "没有找到已勾选且填写期号的号码，请先标记已购买。" };
+  }
+
+  const nextHistory = [];
+  for (const batch of history) {
+    const removeIds = removals.get(batch.id);
+    if (!removeIds) {
+      nextHistory.push(batch);
+      continue;
+    }
+    const oldIds = Array.isArray(batch.ticketIds) ? batch.ticketIds : [];
+    const keepIndexes = oldIds.map((id, index) => ({ id, index })).filter(({ id }) => !removeIds.has(id));
+    if (!keepIndexes.length) continue;
+    const nextBatch = {
+      ...batch,
+      tickets: keepIndexes.map(({ index }) => batch.tickets[index]),
+      ticketIds: keepIndexes.map(({ id }) => id),
+      purchasedTicketIds: (batch.purchasedTicketIds || []).filter((id) => !removeIds.has(id)),
+      ticketIssues: Object.fromEntries(Object.entries(batch.ticketIssues || {}).filter(([id]) => !removeIds.has(id))),
+    };
+    nextHistory.push(nextBatch);
+  }
+
+  const nextPurchases = [...purchases, ...additions];
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextPurchases));
+    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(nextHistory));
+  } catch (_) {
+    // If history removal failed after purchase save, restore the purchase snapshot.
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(purchases)); } catch (_) {}
+    return { ok: false, message: "保存失败，未完成转入；请检查本机存储空间。" };
+  }
+  return { ok: true, count: transferredCount, message: `已转入 ${transferredCount} 注购买记录，选号历史中的对应号码已移除。` };
+}
+
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
