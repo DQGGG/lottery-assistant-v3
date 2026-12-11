@@ -377,16 +377,42 @@ function setupPurchaseCenter(lottery) {
         const lineNode = element("div", "purchase-record-line");
         lineNode.append(element("span", "purchase-record-index", String(index + 1).padStart(2, "0")));
         lineNode.append(element("span", "purchase-record-number", line.number || "号码未填写"));
-        const meta = element("span", "purchase-record-meta", (Number(line.multiplier) || 1) + "倍 · " + money(line.amount) + (line.additional ? " · 追加投注" : ""));
-        lineNode.append(meta);
+        const lineTools = element("div", "purchase-record-line-tools");
+        lineTools.append(element("span", "purchase-record-meta", (Number(line.multiplier) || 1) + "倍 · " + money(line.amount) + (line.additional ? " · 追加投注" : "")));
         if (line.checkResult) {
           const resultText = line.checkResult.status !== "checked"
             ? line.checkResult.message || "待核对"
             : line.checkResult.level
               ? `${line.checkResult.prizeLabel} · ${line.checkResult.prizeAmount === null ? "奖金金额待官方数据" : money(line.checkResult.prizeAmount)}`
               : "未中奖";
-          lineNode.append(element("span", "purchase-record-meta", resultText));
+          lineTools.append(element("span", "purchase-record-meta purchase-record-result", resultText));
         }
+        const deleteButton = element("button", "btn ghost purchase-delete-ticket", "删除此注");
+        deleteButton.type = "button";
+        deleteButton.setAttribute("aria-label", `删除第 ${index + 1} 注`);
+        deleteButton.addEventListener("click", () => {
+          if (!window.confirm("确定删除这一注吗？删除后将不再显示，且无法自动恢复。")) return;
+          const stored = readRecords();
+          if (!Array.isArray(stored)) {
+            checkNotice.textContent = "购买记录读取失败，未能删除。";
+            return;
+          }
+          const target = stored.find((item) => item.id === record.id && item.lottery === lottery);
+          if (!target || !Array.isArray(target.lines) || !target.lines[index]) return;
+          target.lines.splice(index, 1);
+          const nextRecords = target.lines.length
+            ? stored
+            : stored.filter((item) => item.id !== record.id);
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(nextRecords));
+            checkNotice.textContent = target.lines.length ? "已删除这一注。" : "该记录最后一注已删除，整条空记录已移除。";
+            render();
+          } catch (_) {
+            checkNotice.textContent = "删除保存失败，原购买记录已保留。";
+          }
+        });
+        lineTools.append(deleteButton);
+        lineNode.append(lineTools);
         card.append(lineNode);
       });
 
