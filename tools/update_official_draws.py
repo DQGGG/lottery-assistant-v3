@@ -219,9 +219,13 @@ def parse_dlt_text_line(line: str) -> dict:
         raise ValueError("乐彩网大乐透前区号码无效：" + issue)
     if len(set(back)) != 2 or any(n < 1 or n > 12 for n in back):
         raise ValueError("乐彩网大乐透后区号码无效：" + issue)
-    labels = ["一等奖", "二等奖", "三等奖", "四等奖", "五等奖", "六等奖", "七等奖"]
+    # 26014 期起执行七奖级新规则；此前历史记录按九奖级旧规则解析。
+    tier_count = 7 if int(issue) >= 26014 else 9
+    labels = ["一等奖", "二等奖", "三等奖", "四等奖", "五等奖", "六等奖", "七等奖", "八等奖", "九等奖"]
+    if len(fields) < 18 + tier_count * 2:
+        raise ValueError("乐彩网大乐透奖级字段不足：" + issue)
     prizes = []
-    for index, label in enumerate(labels):
+    for index, label in enumerate(labels[:tier_count]):
         winners = parse_money(fields[18 + index * 2])
         amount = parse_money(fields[19 + index * 2])
         prizes.append({"label": label, "amount": amount, "winners": winners})
