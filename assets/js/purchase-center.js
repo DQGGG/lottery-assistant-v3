@@ -1,4 +1,4 @@
-import { evaluateTicketAgainstDraw } from "./purchase-center-domain.js";
+import { evaluateTicketAgainstDraw, parseTicketCandidates } from "./purchase-center-domain.js";
 import { fetchOfficialDraw } from "./official-draws.js";
 import { classifyHit as classifySsqHit } from "./ssq-prize.js";
 import { classifyHit as classifyDltHit } from "./dlt-prize.js";
@@ -462,8 +462,15 @@ function setupPurchaseCenter(lottery) {
         notice.textContent = "每注都需要填写号码、正整数倍数和大于 0 的实际金额。";
         return;
       }
+      const parsed = parseTicketCandidates(lottery, number);
+      if (parsed.status !== "ok") {
+        notice.textContent = parsed.status === "ambiguous"
+          ? "这注号码存在多种有效拆分，请先点击“智能识别”并确认正确候选。"
+          : "号码数量、范围或重复号码不符合规则，请先使用“智能识别”检查。";
+        return;
+      }
       lines.push({
-        number,
+        number: parsed.candidates[0].value,
         multiplier,
         amount,
         additional: row.querySelector("[data-additional]")?.checked === true,
