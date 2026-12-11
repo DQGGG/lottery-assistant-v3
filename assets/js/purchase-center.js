@@ -8,10 +8,12 @@ function localDateValue() {
 
 function readRecords() {
   try {
-    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    return Array.isArray(value) ? value : [];
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === null) return [];
+    const value = JSON.parse(raw);
+    return Array.isArray(value) ? value : null;
   } catch (_) {
-    return [];
+    return null;
   }
 }
 
@@ -38,7 +40,8 @@ function setupPurchaseCenter(lottery) {
   let activeFilter = "全部记录";
 
   function currentRecords() {
-    return readRecords()
+    const stored = readRecords();
+    return (Array.isArray(stored) ? stored : [])
       .filter((record) => record.lottery === lottery)
       .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   }
@@ -107,6 +110,9 @@ function setupPurchaseCenter(lottery) {
     root.querySelector("#purchaseStatCheck").textContent = String(waitingPrize);
 
     recordList.replaceChildren();
+    if (readRecords() === null) {
+      notice.textContent = "本机购买记录读取失败或数据格式异常。为防止覆盖旧数据，暂时禁止保存；请先备份并恢复记录。";
+    }
     const visible = records.filter((record) => activeFilter === "全部记录" || record.status === activeFilter);
     root.querySelector("#purchaseRecordCount").textContent = "当前 " + visible.length + " 条";
 
@@ -195,6 +201,10 @@ function setupPurchaseCenter(lottery) {
     }
 
     const records = readRecords();
+    if (!Array.isArray(records)) {
+      notice.textContent = "本机购买记录读取失败或数据格式异常，已停止保存以防止覆盖旧数据。请先备份并恢复记录。";
+      return;
+    }
     records.push({
       id: "purchase-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8),
       lottery,
