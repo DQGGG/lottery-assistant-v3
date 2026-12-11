@@ -26,6 +26,32 @@ try {
   await page.setRequestInterception(true);
   page.on("request", (request) => {
     const url = request.url();
+    if (url.includes("/data/official-draws.json")) {
+      request.respond({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          meta: { sourceStatus: { ssq: "ok", dlt: "ok" } },
+          draws: [
+            {
+              lottery: "ssq", issue: "2026123", date: "2026-12-10",
+              front: [1, 2, 3, 4, 5, 6], back: [7],
+              prizes: [{ level: 1, amount: ssqDrawRevision ? 6000000 : 5000000, winners: 1 }],
+              source: "E2E 模拟数据", sourceUrl: "https://data.17500.cn/ssq_asc.txt",
+              officialUrl: "https://www.cwl.gov.cn/",
+            },
+            {
+              lottery: "dlt", issue: "26123", date: "2026-12-10",
+              front: [1, 2, 3, 4, 5], back: [6, 7],
+              prizes: [{ label: "一等奖", amount: 12000000, winners: 1 }],
+              source: "E2E 模拟数据", sourceUrl: "https://data.17500.cn/dlt_asc.txt",
+              officialUrl: "https://www.lottery.gov.cn/",
+            },
+          ],
+        }),
+      }).catch(() => {});
+      return;
+    }
     if (url.includes("cwl.gov.cn")) {
       request.respond({
         status: 200,
@@ -157,7 +183,7 @@ try {
   // ===== 大乐透智能号码识别 + 保存为实体彩票 =====
   console.log("[6] open DLT and verify smart input");
   await page.goto(`http://127.0.0.1:${PORT}/dlt.html`, { waitUntil: "networkidle2", timeout: 20000 });
-  await sleep(1000);
+  await page.waitForFunction(() => document.documentElement.dataset.appReady === "true", { timeout: 15000 });
   await page.evaluate(() => document.querySelector('[data-tab="tools"]')?.click());
   await page.evaluate(() => {
     document.querySelector("#manualTicketInput").value = "03 11 18 22 31 + 04 09";
