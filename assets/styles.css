@@ -2959,3 +2959,51 @@ a {
   }
   .rb-controls .field { min-width: 0; }
 }
+
+/* 历史记录：其他批次内层卡片固定占满宽度，避免购买状态变化触发收缩 */
+#ticketHistory > .ticket.ticket-history-other {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+#ticketHistory > .ticket.ticket-history-other > details {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+#ticketHistory > .ticket.ticket-history-other > details > .ticket {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* 购买状态与期号输入框保持同一排，输入框按期号长度自适应 */
+.ticket-purchase-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  margin: 2px 0 4px 28px;
+}
+.ticket-purchase-label {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+.ticket-purchase-label span {
+  white-space: nowrap;
+}
+.ticket-issue-input {
+  width: auto;
+  min-width: 76px;
+  max-width: 108px;
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  border-radius: 12px;
+  margin: 0;
+}
