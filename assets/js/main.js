@@ -995,51 +995,6 @@ async function onRefresh() {
     setRefreshLoading(false);
   }
 }
-let autoRefreshTimer = null;
-let autoRefreshBusy = false;
-
-async function runAutoRefresh() {
-  if (autoRefreshBusy || document.visibilityState !== "visible") return;
-
-  autoRefreshBusy = true;
-  try {
-    const { meta, draws } = await loadDraws({ noCache: true });
-
-    const oldLatest = state.draws[state.draws.length - 1];
-    const newLatest = draws[draws.length - 1];
-
-    const changed =
-      meta.generatedAt !== state.meta?.generatedAt ||
-      draws.length !== state.draws.length ||
-      JSON.stringify(oldLatest) !== JSON.stringify(newLatest);
-
-    if (!changed) return;
-
-    state.meta = meta;
-    state.draws = draws;
-    state.winSize = readWinSize();
-    state.coMatrix = null;
-    computeStats();
-    renderAll();
-    updateLstmDraws(draws);
-  } catch (err) {
-    console.warn("双色球自动刷新失败：", err);
-  } finally {
-    autoRefreshBusy = false;
-  }
-}
-
-function startAutoRefresh() {
-  if (autoRefreshTimer) clearInterval(autoRefreshTimer);
-
-  autoRefreshTimer = setInterval(runAutoRefresh, 5 * 60 * 1000);
-
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") {
-      runAutoRefresh();
-    }
-  });
-}
 function renderAll() {
   renderOverviewAndInsight();
   renderTrendPanel();
