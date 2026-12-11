@@ -2,27 +2,34 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fetchOfficialDraw } from "../assets/js/official-draws.js";
 
-test("双色球：按期号读取福彩官网号码和奖级金额", async () => {
+test("双色球：从同源官方数据文件读取号码和奖级金额", async () => {
   const originalFetch = globalThis.fetch;
   let requestedUrl = "";
-  globalThis.fetch = async (url) => {
+  let requestedOptions;
+  globalThis.fetch = async (url, options) => {
     requestedUrl = String(url);
+    requestedOptions = options;
     return {
       ok: true,
       json: async () => ({
-        result: [{
-          code: "2026123",
+        meta: { fullHistory: true },
+        draws: [{
+          lottery: "ssq",
+          issue: "2026123",
           date: "2026-12-10",
-          red: "01,02,03,04,05,06",
-          blue: "07",
-          prizegrades: [{ type: "1", typenum: "1", typemoney: "5,000,000" }],
+          front: [1, 2, 3, 4, 5, 6],
+          back: [7],
+          prizes: [{ level: 1, amount: 5000000, winners: 1 }],
+          source: "中国福利彩票官网",
+          sourceUrl: "https://www.cwl.gov.cn/",
         }],
       }),
     };
   };
   try {
     const draw = await fetchOfficialDraw("ssq", "2026123");
-    assert.equal(new URL(requestedUrl).searchParams.get("issueStart"), "2026123");
+    assert.equal(requestedUrl, "./data/official-draws.json");
+    assert.equal(requestedOptions.cache, "no-store");
     assert.deepEqual(draw.front, [1, 2, 3, 4, 5, 6]);
     assert.deepEqual(draw.back, [7]);
     assert.equal(draw.prizes[0].level, 1);
@@ -32,24 +39,18 @@ test("双色球：按期号读取福彩官网号码和奖级金额", async () =>
   }
 });
 
-test("大乐透：按期号读取体彩官网号码和奖级金额", async () => {
+test("大乐透：从同源官方数据文件读取奖级数据", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => ({
     ok: true,
     json: async () => ({
-      value: {
-        list: [{
-          lotteryDrawNum: "26123",
-          lotteryDrawTime: "2026-12-10",
-          lotteryUnsortDrawresult: "01 02 03 04 05 06 07",
-          prizeLevelList: [{
-            prizeLevel: "一等奖",
-            stakeCount: "1",
-            stakeAmount: "5,000,000",
-            stakeAmountFormat: "5000000",
-          }],
-        }],
-      },
+      draws: [{
+        lottery: "dlt",
+        issue: "26123",
+        front: [1, 2, 3, 4, 5],
+        back: [6, 7],
+        prizes: [{ label: "一等奖", amount: 5000000, winners: 1 }],
+      }],
     }),
   });
   try {
@@ -57,20 +58,27 @@ test("大乐透：按期号读取体彩官网号码和奖级金额", async () =>
     assert.deepEqual(draw.front, [1, 2, 3, 4, 5]);
     assert.deepEqual(draw.back, [6, 7]);
     assert.equal(draw.prizes[0].label, "一等奖");
-    assert.equal(draw.prizes[0].amount, 5000000);
+    assert.equal(draw.source, "中国体育彩票官方接口");
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test("未找到尚未开奖或无匹配期号时返回 null", async () => {
+test("未找到尚未同步或无匹配期号时返回 null", async () => {
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => ({
-    ok: true,
-    json: async () => ({ result: [] }),
-  });
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ draws: [] }) });
   try {
     assert.equal(await fetchOfficialDraw("ssq", "2099999"), null);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("官方数据文件异常时给出明确错误", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: false, status: 503 });
+  try {
+    await assert.rejects(fetchOfficialDraw("ssq", "2026123"), /HTTP 503/);
   } finally {
     globalThis.fetch = originalFetch;
   }
