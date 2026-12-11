@@ -378,15 +378,16 @@ function setupPurchaseCenter(lottery) {
         lineNode.append(element("span", "purchase-record-index", String(index + 1).padStart(2, "0")));
         lineNode.append(element("span", "purchase-record-number", line.number || "号码未填写"));
         const lineTools = element("div", "purchase-record-line-tools");
-        lineTools.append(element("span", "purchase-record-meta", (Number(line.multiplier) || 1) + "倍 · " + money(line.amount) + (line.additional ? " · 追加投注" : "")));
+        let lineInfo = (Number(line.multiplier) || 1) + "倍 · " + money(line.amount) + (line.additional ? " · 追加投注" : "");
         if (line.checkResult) {
           const resultText = line.checkResult.status !== "checked"
             ? line.checkResult.message || "待核对"
             : line.checkResult.level
               ? `${line.checkResult.prizeLabel} · ${line.checkResult.prizeAmount === null ? "奖金金额待官方数据" : money(line.checkResult.prizeAmount)}`
               : "未中奖";
-          lineTools.append(element("span", "purchase-record-meta purchase-record-result", resultText));
+          lineInfo += " · " + resultText;
         }
+        lineTools.append(element("span", "purchase-record-meta purchase-record-result", lineInfo));
         const deleteButton = element("button", "btn ghost purchase-delete-ticket", "删除此注");
         deleteButton.type = "button";
         deleteButton.setAttribute("aria-label", `删除第 ${index + 1} 注`);
