@@ -72,11 +72,11 @@ export async function fetchOfficialDraw(lottery, issue) {
   }
 
   if (lottery === "dlt") {
-    for (let pageNo = 1; pageNo <= 40; pageNo += 1) {
+    for (let pageNo = 1; pageNo <= 100; pageNo += 1) {
       const params = new URLSearchParams({
         gameNo: "85",
         provinceId: "0",
-        pageSize: "100",
+        pageSize: "30",
         isVerify: "1",
         pageNo: String(pageNo),
       });
@@ -95,7 +95,7 @@ export async function fetchOfficialDraw(lottery, issue) {
         return draw;
       }
       const lastIssue = String(list[list.length - 1]?.lotteryDrawNum || "");
-      if (!list.length || list.length < 100 || (lastIssue && lastIssue.localeCompare(targetIssue) < 0)) {
+      if (!list.length || list.length < 30 || (lastIssue && lastIssue.localeCompare(targetIssue) < 0)) {
         return null;
       }
     }
