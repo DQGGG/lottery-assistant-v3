@@ -11,7 +11,7 @@ on:
       - "**/*.md"
   workflow_dispatch: {}
   workflow_run:
-    workflows: ["Update Lottery Data"]
+    workflows: ["Update Lottery Data", "Update Official Draw Data"]
     types: [completed]
     branches: ["main"]
 
