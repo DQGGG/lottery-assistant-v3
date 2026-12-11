@@ -10,6 +10,10 @@ on:
       - "tools/fixtures/**"
       - "**/*.md"
   workflow_dispatch: {}
+  workflow_run:
+    workflows: ["Update Lottery Data"]
+    types: [completed]
+    branches: ["main"]
 
 permissions:
   contents: read
@@ -22,12 +26,15 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && 'refs/heads/main' || github.ref }}
       - uses: actions/configure-pages@v5
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
