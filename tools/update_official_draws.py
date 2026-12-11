@@ -349,9 +349,9 @@ def run(path: Path = OUTPUT) -> int:
         by_key.values(),
         key=lambda draw: (str(draw["lottery"]), str(draw["issue"])),
     )
-    completed_full_history = bool(
-        old_meta_full_history := bool(existing.get("meta", {}).get("fullHistory"))
-    ) or bool(full_history and len(ssq) >= 1000 and len(dlt) >= 1000 and dlt_error is None)
+    completed_full_history = bool(existing.get("meta", {}).get("fullHistory")) or bool(
+        full_history and len(ssq) >= 1000 and len(dlt) >= 1000 and dlt_error is None
+    )
     coverage = {}
     for lottery in ("ssq", "dlt"):
         issues = [str(item["issue"]) for item in merged if item.get("lottery") == lottery]
