@@ -373,10 +373,26 @@ function setupPurchaseCenter(lottery) {
       card.append(head);
 
       const lines = Array.isArray(record.lines) ? record.lines : [];
+      const deleteButtons = [];
       lines.forEach((line, index) => {
         const lineNode = element("div", "purchase-record-line");
         lineNode.append(element("span", "purchase-record-index", String(index + 1).padStart(2, "0")));
-        lineNode.append(element("span", "purchase-record-number", line.number || "号码未填写"));
+        const numberDisplay = element("span", "purchase-record-number");
+        const parsedTicket = parseTicketCandidates(lottery, line.number || "");
+        if (parsedTicket.status === "ok") {
+          const ticket = parsedTicket.candidates[0];
+          ticket.front.forEach((number) => {
+            numberDisplay.append(element("span", "purchase-ball purchase-ball-red", String(number).padStart(2, "0")));
+          });
+          numberDisplay.append(element("span", "purchase-ball-separator", "+"));
+          ticket.back.forEach((number) => {
+            numberDisplay.append(element("span", "purchase-ball purchase-ball-blue", String(number).padStart(2, "0")));
+          });
+          numberDisplay.setAttribute("aria-label", line.number);
+        } else {
+          numberDisplay.textContent = line.number || "号码未填写";
+        }
+        lineNode.append(numberDisplay);
         const lineTools = element("div", "purchase-record-line-tools");
         let lineInfo = (Number(line.multiplier) || 1) + "倍 · " + money(line.amount) + (line.additional ? " · 追加投注" : "");
         if (line.checkResult) {
@@ -412,7 +428,7 @@ function setupPurchaseCenter(lottery) {
             checkNotice.textContent = "删除保存失败，原购买记录已保留。";
           }
         });
-        lineTools.append(deleteButton);
+        deleteButtons.push(deleteButton);
         lineNode.append(lineTools);
         card.append(lineNode);
       });
@@ -450,7 +466,7 @@ function setupPurchaseCenter(lottery) {
         await checkRecord(record.id);
         render();
       });
-      actions.append(checkButton);
+      actions.append(checkButton, ...deleteButtons);
       if (Array.isArray(record.revisions) && record.revisions.length) {
         const revisionDetails = element("details", "purchase-revisions");
         const summary = element("summary", "", `核奖修订记录（${record.revisions.length}）`);

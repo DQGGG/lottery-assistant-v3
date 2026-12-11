@@ -3194,27 +3194,76 @@ a {
 .purchase-status.is-checked { border-color: color-mix(in oklab, #65c995 45%, var(--stroke)); color: #65c995; }
 .purchase-record-line {
   display: grid;
-  grid-template-columns: 26px minmax(0, 1fr) auto;
+  grid-template-columns: 26px minmax(0, 1fr);
+  grid-template-rows: auto auto;
   align-items: center;
-  gap: 8px;
+  column-gap: 8px;
+  row-gap: 5px;
   padding: 10px 0;
   border-bottom: 1px solid var(--stroke);
 }
-.purchase-record-number { color: var(--text); font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+.purchase-record-line > .purchase-record-index { grid-column: 1; grid-row: 1; }
+.purchase-record-line > .purchase-record-number { grid-column: 2; grid-row: 1; }
+.purchase-record-line > .purchase-record-line-tools {
+  grid-column: 2;
+  grid-row: 2;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+}
+.purchase-record-number {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 3px;
+  min-width: 0;
+  white-space: nowrap;
+  font-family: var(--mono);
+}
+.purchase-ball {
+  display: inline-flex;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 50%;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: inset 0 1px 2px rgba(255,255,255,.28), 0 1px 2px rgba(0,0,0,.18);
+}
+.purchase-ball-red { background: radial-gradient(circle at 32% 25%, #ff8585, #d92f3d 68%, #a91f30); }
+.purchase-ball-blue { background: radial-gradient(circle at 32% 25%, #82c6ff, #2878d0 68%, #15539b); }
+.purchase-ball-separator {
+  flex: 0 0 auto;
+  margin: 0 1px;
+  color: var(--muted-2);
+  font-size: 10px;
+  font-weight: 700;
+}
 .purchase-record-line-tools {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
   gap: 6px 8px;
   min-width: 0;
 }
-.purchase-record-result { white-space: normal; }
+.purchase-record-result {
+  display: block;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
 .purchase-delete-ticket {
-  padding: 3px 7px;
-  min-height: 26px;
-  font-size: 10px;
+  padding: 6px 10px;
+  min-height: 32px;
+  font-size: 11px;
   line-height: 1.2;
+  white-space: nowrap;
 }
 .purchase-record-foot {
   flex-wrap: wrap;
@@ -3272,6 +3321,21 @@ a {
   .purchase-entry-line-dlt { grid-template-columns: minmax(0, 1fr) 76px; }
   .purchase-entry-line .purchase-line-field:first-child { grid-column: 1 / -1; }
   .purchase-remove-line { justify-self: start; }
+}
+@media (max-width: 360px) {
+  .purchase-ball {
+    flex-basis: 18px;
+    width: 18px;
+    height: 18px;
+    font-size: 8px;
+  }
+  .purchase-record-number { gap: 2px; }
+  .purchase-record-line { gap: 5px; }
+  .purchase-record-index { font-size: 10px; }
+  .purchase-record-line-tools { gap: 3px; }
+  .purchase-record-result { font-size: 10px; }
+  .purchase-record-actions { gap: 7px; }
+  .purchase-delete-ticket { padding: 5px 8px; }
 }
 @media (max-width: 460px) {
   .purchase-toolbar { align-items: flex-start; }
