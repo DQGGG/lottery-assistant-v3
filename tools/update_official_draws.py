@@ -157,48 +157,50 @@ def request_json(session: requests.Session, url: str, *, params=None, referer=No
     return payload
 
 
+def parse_ssq_text_line(line: str) -> dict:
+    fields = line.strip().split()
+    if not fields:
+        return None
+    if len(fields) < 29:
+        raise ValueError("乐彩网双色球记录字段不足：" + line[:100])
+    issue, draw_date = fields[0], fields[1]
+    if not re.fullmatch(r"\d{7}", issue):
+        raise ValueError("乐彩网双色球期号无效：" + issue)
+    reds = sorted(int(value) for value in fields[2:8])
+    blue = int(fields[8])
+    if len(set(reds)) != 6 or any(n < 1 or n > 33 for n in reds) or not 1 <= blue <= 16:
+        raise ValueError("乐彩网双色球号码无效：" + issue)
+    prizes = []
+    # 数据行的第 18-29 列为六个奖级的“中奖注数、单注奖金”配对。
+    for level in range(1, 7):
+        winners = parse_money(fields[15 + level * 2])
+        amount = parse_money(fields[16 + level * 2])
+        prizes.append({"level": level, "amount": amount, "winners": winners})
+    return {
+        "lottery": "ssq", "issue": issue, "date": draw_date,
+        "front": reds, "back": [blue], "prizes": prizes,
+        "source": "乐彩网第三方数据",
+        "sourceUrl": "https://data.17500.cn/ssq_asc.txt",
+    }
+
+
 def fetch_ssq(session: requests.Session, full_history: bool) -> list[dict]:
-    # 直接请求福彩官网公开 JSON 接口，不先访问开奖 HTML 页面；
-    # 有些云端运行环境访问页面会被拒绝，但 API 本身可能允许公开查询。
-    batch_size = 100 if full_history else 30
-    max_pages = 100 if full_history else 1
-    output = []
-    seen_pages = set()
-    issue_start = ""
-    for _page_no in range(1, max_pages + 1):
-        params = {
-            "name": "ssq",
-            "issueCount": str(batch_size),
-        }
-        if issue_start:
-            params["issueStart"] = issue_start
-        payload = request_json(
-            session,
-            SSQ_API,
-            params=params,
-            referer="https://www.cwl.gov.cn/",
-        )
-        rows = payload.get("result")
-        if not isinstance(rows, list):
-            raise RuntimeError("福彩官网接口未返回 result 列表：" + str(payload.get("message")))
-        if not rows:
-            break
-        signature = tuple(str(row.get("code") or "") for row in rows)
-        if signature in seen_pages:
-            raise RuntimeError("福彩官网分页重复，停止写入以避免误判为完整历史")
-        seen_pages.add(signature)
-        output.extend(parse_ssq_item(row) for row in rows)
-        if len(rows) < batch_size:
-            break
-        next_start = str(rows[-1].get("code") or "")
-        if not next_start or next_start == issue_start:
-            raise RuntimeError("福彩官网分页游标无效，停止写入以避免遗漏")
-        issue_start = next_start
-        time.sleep(0.3)
-    else:
-        raise RuntimeError("福彩官网分页超过安全上限，未确认完整历史")
+    # 双色球使用乐彩网公开历史文本；数据在界面和记录中明确标注为第三方来源。
+    response = session.get(
+        "https://data.17500.cn/ssq_asc.txt",
+        headers={"Referer": "https://ssq.17500.cn/"}, timeout=45
+    )
+    response.raise_for_status()
+    response.encoding = "utf-8"
+    output = [parse_ssq_text_line(line) for line in response.text.splitlines() if line.strip()]
+    output = [item for item in output if item is not None]
     if not output:
-        raise RuntimeError("福彩官网未返回任何双色球开奖记录")
+        raise RuntimeError("乐彩网双色球历史文件为空")
+    issues = [item["issue"] for item in output]
+    if len(issues) != len(set(issues)):
+        raise RuntimeError("乐彩网双色球历史文件存在重复期号，停止写入")
+    if len(output) < 1000:
+        raise RuntimeError("乐彩网双色球历史记录数量异常，拒绝覆盖现有数据")
     return output
 
 def fetch_dlt(session: requests.Session, full_history: bool) -> list[dict]:
@@ -297,9 +299,9 @@ def run(path: Path = OUTPUT) -> int:
 
     document = {
         "meta": {
-            "source": "中国福利彩票官网 + 中国体育彩票官方接口",
+            "source": "双色球：乐彩网第三方数据；大乐透：中国体育彩票官方接口",
             "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "fullHistory": True,
+            "fullHistory": True,\n            "sourceNotice": "双色球为第三方数据，仅供参考；请以福彩官方公告为准。大乐透数据来自中国体育彩票官方接口。",
             "coverage": coverage,
         },
         "draws": merged,
