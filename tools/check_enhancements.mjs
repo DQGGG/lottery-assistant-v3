@@ -107,10 +107,17 @@ try {
 
   // ===== 智能号码识别 + 保存为实体彩票（SSQ） =====
   console.log("[3.5] SSQ 智能识别与保存实体票");
-  await page.evaluate(() => {
-    document.querySelector("#manualTicketInput").value = "03 11 18 22 27 31 + 08";
-    document.querySelector("#btnRecognizeManualTicket").click();
+  const recognizeDebug = await page.evaluate(() => {
+    const input = document.querySelector("#manualTicketInput");
+    const button = document.querySelector("#btnRecognizeManualTicket");
+    const candidates = document.querySelector("#manualTicketCandidates");
+    input.value = "03 11 18 22 27 31 + 08";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    button.click();
+    return { input: input.value, buttonFound: !!button, disabled: button?.disabled,
+      containerFound: !!candidates, text: candidates?.textContent, children: candidates?.children.length };
   });
+  console.log("  recognize debug:", JSON.stringify(recognizeDebug));
   await page.waitForFunction(() => !!document.querySelector("#manualTicketCandidates button"), { timeout: 10000 });
   await page.evaluate(() => document.querySelector("#manualTicketCandidates button")?.click());
   await page.waitForFunction(() => !document.querySelector("#btnSaveManualTicket")?.hidden, { timeout: 10000 });
