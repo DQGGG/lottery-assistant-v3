@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { parseTicketCandidates } from "../assets/js/purchase-center-domain.js";
 import { transferPurchasedHistoryTickets } from "../assets/js/purchase-center.js";
+import { evaluateTicketAgainstDraw } from "../assets/js/purchase-center-domain.js";
+import { classifyHit as classifySsqHit } from "../assets/js/ssq-prize.js";
+import { classifyHit as classifyDltHit } from "../assets/js/dlt-prize.js";
 
 test("双色球：识别带分区符的号码并补齐前导零", () => {
   const result = parseTicketCandidates("ssq", "1 2 8 12 18 31 + 8");
@@ -80,4 +83,40 @@ test("转入取消时购买记录和选号历史均保持不变", () => {
   assert.equal(result.cancelled, true);
   assert.equal(values.get(historyKey), originalHistory);
   assert.equal(values.get(purchaseKey), "[]");
+});
+
+test("双色球：按命中规则计算奖级和官方单注奖金", () => {
+  const result = evaluateTicketAgainstDraw("ssq", "01 02 03 04 05 06 + 07", {
+    front: [1, 2, 3, 4, 5, 6],
+    back: [7],
+    prizes: [{ level: 1, amount: 5000000 }],
+  }, classifySsqHit);
+  assert.equal(result.status, "checked");
+  assert.equal(result.level, 1);
+  assert.equal(result.prizeLabel, "一等奖");
+  assert.equal(result.unitPrizeAmount, 5000000);
+});
+
+test("大乐透：按命中规则计算奖级和官方单注奖金", () => {
+  const result = evaluateTicketAgainstDraw("dlt", "01 02 03 04 05 + 06 07", {
+    front: [1, 2, 3, 4, 5],
+    back: [6, 7],
+    prizes: [{ label: "一等奖", amount: 12000000 }],
+  }, classifyDltHit);
+  assert.equal(result.status, "checked");
+  assert.equal(result.level, 1);
+  assert.equal(result.prizeLabel, "一等奖");
+  assert.equal(result.unitPrizeAmount, 12000000);
+});
+
+test("未中奖号码返回零奖金", () => {
+  const result = evaluateTicketAgainstDraw("ssq", "01 02 03 04 05 06 + 07", {
+    front: [8, 9, 10, 11, 12, 13],
+    back: [8],
+    prizes: [],
+  }, classifySsqHit);
+  assert.equal(result.status, "checked");
+  assert.equal(result.level, 0);
+  assert.equal(result.prizeLabel, "未中奖");
+  assert.equal(result.unitPrizeAmount, 0);
 });
