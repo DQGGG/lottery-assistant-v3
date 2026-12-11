@@ -1,6 +1,7 @@
 import { $, \u0024\u0024 as queryAll, clamp, pad2, parseNumList } from "./utils.js";
 const \u0024\u0024 = queryAll;
 import { setupPurchaseCenter, transferPurchasedHistoryTickets } from "./purchase-center.js";
+import { parseTicketCandidates } from "./purchase-center-domain.js";
 import { loadDraws } from "./data.js";
 import {
   freqFromDraws,
@@ -343,7 +344,46 @@ function exportCurrentCsv() {
   URL.revokeObjectURL(url);
 }
 
-function analyseManualTicket() {
+function recognizeManualTicket() {
+  const result = parseTicketCandidates("ssq", $("#manualTicketInput")?.value || "");
+  const container = $("#manualTicketCandidates");
+  if (!container) return;
+  container.replaceChildren();
+  const message = document.createElement("span");
+  message.className = "meta";
+  message.textContent = result.message;
+  container.append(message);
+  result.candidates.forEach((candidate, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn ghost";
+    button.textContent = result.candidates.length > 1
+      ? `候选 ${index + 1}：${candidate.value}`
+      : `确认号码：${candidate.value}`;
+    button.addEventListener("click", () => {
+      $("#manualReds").value = candidate.front.join(" ");
+      $("#manualBlue").value = candidate.back.join(" ");
+      container.replaceChildren();
+      analyseManualTicket();
+    });
+    container.append(button);
+  });
+}
+
+function saveManualTicketAsEntity() {
+  const first = $("#manualReds")?.value?.trim();
+  const second = $("#manualBlue")?.value?.trim();
+  if (!first || !second) return;
+  const number = first + " + " + second;
+  $("#tab-purchase-center")?.click();
+  window.dispatchEvent(new CustomEvent("lottery-assistant:open-purchase-entry", {
+    detail: { lottery: "ssq", number },
+  }));
+}
+
+function analyseManualTicket() {  const saveButton = $("#btnSaveManualTicket");
+  if (saveButton) saveButton.hidden = true;
+
   const reds = parseNumList($("#manualReds")?.value, 1, 33).sort((a, b) => a - b);
   const blueList = parseNumList($("#manualBlue")?.value, 1, 16);
   if (reds.length !== 6) {
@@ -378,6 +418,7 @@ function analyseManualTicket() {
     historyHits,
     prizeAnalysis,
   });
+  if (saveButton) saveButton.hidden = false;
 }
 
 function renderTools() {
@@ -406,6 +447,8 @@ function renderTools() {
     }
   });
   $("#btnAnalyseTicket").addEventListener("click", analyseManualTicket);
+  $("#btnRecognizeManualTicket")?.addEventListener("click", recognizeManualTicket);
+  $("#btnSaveManualTicket")?.addEventListener("click", saveManualTicketAsEntity);
   $("#manualReds").addEventListener("keydown", (e) => {
     if (e.key === "Enter") analyseManualTicket();
   });
