@@ -3201,6 +3201,21 @@ a {
   border-bottom: 1px solid var(--stroke);
 }
 .purchase-record-number { color: var(--text); font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+.purchase-record-line-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-width: 0;
+}
+.purchase-record-result { white-space: normal; }
+.purchase-delete-ticket {
+  padding: 3px 7px;
+  min-height: 26px;
+  font-size: 10px;
+  line-height: 1.2;
+}
 .purchase-record-foot {
   flex-wrap: wrap;
   margin-top: 10px;
