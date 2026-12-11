@@ -744,17 +744,11 @@ const isPurchased = Array.isArray(item.purchasedTicketIds)
     <input type="text" inputmode="numeric"
       placeholder="购买期号"
       value="${safe(ticketIssue)}"
-      data-check-dlt-issue="${item.id}-${index}"
+      data-ticket-issue="${item.id}-${index}"
       ${isPurchased && ticketIssue ? "disabled" : ""}
       class="ticket-issue-input" size="${Math.min(12, Math.max(8, String(ticketIssue).length + 2))}">
   </div>
   <div style="display:flex;gap:8px;margin:2px 0 8px 28px">
-    <button class="btn ghost" type="button"
-      data-check-dlt-batch="${item.id}"
-      data-check-dlt-index="${index}"
-      style="flex:1;min-width:0">
-      核对开奖
-    </button>
     <button class="btn ghost" type="button"
       data-delete-dlt-ticket-batch="${item.id}"
       data-delete-dlt-ticket-index="${index}"
@@ -762,8 +756,6 @@ const isPurchased = Array.isArray(item.purchasedTicketIds)
       删除本注
     </button>
   </div>
-  <div class="meta" data-check-dlt-result="${item.id}-${index}"
-    style="margin:0 0 8px 28px"></div>
 </div>
             `;
           }).join("")}
@@ -799,7 +791,7 @@ details.open = wasOtherHistoryOpen;
     otherCard.appendChild(details);
     box.appendChild(latestCard);
     box.appendChild(otherCard);
-    box.querySelectorAll("[data-check-dlt-issue]").forEach(input => {
+    box.querySelectorAll("[data-ticket-issue]").forEach(input => {
       const fitIssueInput = () => {
         input.size = Math.min(12, Math.max(8, input.value.length + 2));
       };
@@ -829,10 +821,10 @@ const updated = allHistory.filter(item => item.id !== id);
         onShowDltTicketHistory();
       });
     });
-    box.querySelectorAll("[data-check-dlt-issue]").forEach(input => {
+    box.querySelectorAll("[data-ticket-issue]").forEach(input => {
   input.addEventListener("change", () => {
     
-    const parts = input.dataset.checkDltIssue.split("-");
+    const parts = input.dataset.ticketIssue.split("-");
     const batchId = Number(parts[0]);
     const ticketIndex = Number(parts[1]);
 
@@ -892,7 +884,7 @@ if (purchaseInput?.checked) {
     }
 
     const controls = input.closest("[data-ticket-controls]");
-const issueInput = controls?.querySelector("[data-check-dlt-issue]");
+const issueInput = controls?.querySelector("[data-ticket-issue]");
 const issue = issueInput?.value.trim() || "";
 
 if (input.checked) {
@@ -920,33 +912,7 @@ if (input.checked) {
     onShowDltTicketHistory(keepOpen);
   });
 });
-        box.querySelectorAll("[data-check-dlt-batch]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const batchId = Number(btn.dataset.checkDltBatch);
-        const ticketIndex = Number(btn.dataset.checkDltIndex);
-
-        const history = JSON.parse(localStorage.getItem(key) || "[]");
-        const batch = history.find(item =>
-          item.id === batchId && item.lottery === "dlt"
-        );
-
-                const wrap = btn.closest("[data-ticket-controls]");
-        const issueInput = wrap?.querySelector("[data-check-dlt-issue]");
-const result = wrap?.querySelector("[data-check-dlt-result]");
-const issue = issueInput?.value.trim() || "";
-        if (!batch || !batch.tickets[ticketIndex]) {
-          result.textContent = "找不到这注历史号码";
-          return;
-        }
-if (!issue) {
-  result.textContent = "请先填写购买期号，再核对开奖";
-  return;
-}
-                result.textContent =
-          checkDltTicketAgainstIssue(batch.tickets[ticketIndex], issue);
-      });
-    });
-        box.querySelectorAll("[data-delete-dlt-ticket-batch]").forEach(btn => {
+            box.querySelectorAll("[data-delete-dlt-ticket-batch]").forEach(btn => {
       btn.addEventListener("click", () => {
         const keepOpen = btn.closest("details")?.open ?? false;
         const batchId = Number(btn.dataset.deleteDltTicketBatch);
