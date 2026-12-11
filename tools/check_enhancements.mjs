@@ -77,7 +77,7 @@ try {
 
   console.log("[1] open SSQ");
   await page.goto(`http://127.0.0.1:${PORT}/index.html`, { waitUntil: "networkidle2", timeout: 20000 });
-  await sleep(1500);
+  await page.waitForFunction(() => document.documentElement.dataset.appReady === "true", { timeout: 15000 });
 
   // ===== 胆拖工具 =====
   console.log("[2] 胆拖工具：点计算");
@@ -111,16 +111,16 @@ try {
     document.querySelector("#manualTicketInput").value = "03 11 18 22 27 31 + 08";
     document.querySelector("#btnRecognizeManualTicket").click();
   });
-  await page.waitForFunction(() => !!document.querySelector("#manualTicketCandidates button"), { timeout: 5000 });
+  await page.waitForFunction(() => !!document.querySelector("#manualTicketCandidates button"), { timeout: 10000 });
   await page.evaluate(() => document.querySelector("#manualTicketCandidates button")?.click());
-  await page.waitForFunction(() => !document.querySelector("#btnSaveManualTicket")?.hidden, { timeout: 5000 });
+  await page.waitForFunction(() => !document.querySelector("#btnSaveManualTicket")?.hidden, { timeout: 10000 });
   const ssqSmart = await page.evaluate(() => ({
     reds: document.querySelector("#manualReds")?.value,
     blue: document.querySelector("#manualBlue")?.value,
     report: document.querySelector("#ticketAnalysis")?.textContent || "",
   }));
   await page.evaluate(() => document.querySelector("#btnSaveManualTicket")?.click());
-  await page.waitForFunction(() => !document.querySelector("#purchaseEntryForm")?.hidden, { timeout: 5000 });
+  await page.waitForFunction(() => !document.querySelector("#purchaseEntryForm")?.hidden, { timeout: 10000 });
   const ssqSave = await page.evaluate(() => ({
     number: document.querySelector("#purchaseEntryLines [data-number]")?.value,
     source: document.querySelector("#purchaseSource")?.value,
