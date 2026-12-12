@@ -696,9 +696,8 @@ const wasOtherHistoryOpen = keepOtherHistoryOpen ?? (box.querySelector("details"
             双色球
           </div>
           <div class="meta" style="margin-bottom:12px">
-            保存时间：${escape(new Date(item.savedAt).toLocaleString())}
+            保存时间：${escape(new Date(item.savedAt).toLocaleString())}${item.source ? ` · 来源：${escape(item.source)}` : ""}${item.targetIssue ? ` · 目标期号：${escape(item.targetIssue)}` : ""}
           </div>
-          ${item.source ? `<div class="meta" style="margin-bottom:8px">来源：<strong>${escape(item.source)}</strong>${item.targetIssue ? ` · 目标期号：${escape(item.targetIssue)}` : ""}</div>` : ""}
           ${item.tickets.map((ticket, index) => {
             const parts = ticket.split("+");
             const reds = (parts[0] || "").trim().split(/\s+/);
@@ -1000,6 +999,7 @@ function onSaveTickets() {
       id: Date.now(),
       lottery: "ssq",
       savedAt: new Date().toISOString(),
+      source: "生成器推荐",
       tickets: state.lastTickets.map(formatTicketLine),
     });
 
