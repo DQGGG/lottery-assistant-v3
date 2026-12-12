@@ -3214,22 +3214,27 @@ a {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
   white-space: nowrap;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
   font-family: var(--mono);
 }
+.purchase-record-number::-webkit-scrollbar { display: none; }
 .purchase-ball {
   display: inline-flex;
-  flex: 0 0 20px;
-  width: 20px;
-  height: 20px;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
   align-items: center;
   justify-content: center;
   border: 1px solid rgba(255,255,255,.28);
   border-radius: 50%;
   color: #fff;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 1;
   box-shadow: inset 0 1px 2px rgba(255,255,255,.28), 0 1px 2px rgba(0,0,0,.18);
@@ -3323,13 +3328,7 @@ a {
   .purchase-remove-line { justify-self: start; }
 }
 @media (max-width: 360px) {
-  .purchase-ball {
-    flex-basis: 18px;
-    width: 18px;
-    height: 18px;
-    font-size: 8px;
-  }
-  .purchase-record-number { gap: 2px; }
+  .purchase-record-number { gap: 4px; }
   .purchase-record-line { gap: 5px; }
   .purchase-record-index { font-size: 10px; }
   .purchase-record-line-tools { gap: 3px; }
