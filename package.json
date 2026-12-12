@@ -10,11 +10,19 @@
     "test:py": "node tools/run_python_tests.mjs",
     "build:sw": "node tools/build_app_shell.mjs",
     "check:e2e": "node tools/check_compare.mjs && node tools/check_compare_dlt.mjs",
+    "prepare:capacitor": "node tools/prepare_capacitor.mjs",
     "update-data": "python tools/update_ssq.py --count 30 && python tools/update_dlt.py --count 30",
     "update:ssq": "python tools/update_ssq.py --count 30",
     "update:dlt": "python tools/update_dlt.py --count 30"
   },
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0"
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/android": "^8.0.0"
   }
 }
