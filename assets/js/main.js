@@ -695,9 +695,10 @@ const wasOtherHistoryOpen = keepOtherHistoryOpen ?? (box.querySelector("details"
           <div class="meta" style="margin-bottom:8px;font-weight:700">
             双色球
           </div>
-          <div class="meta" style="margin-bottom:12px">
+          <div class="meta" style="margin-bottom:4px">
             保存时间：${escape(new Date(item.savedAt).toLocaleString())}
           </div>
+          ${item.source ? `<div class="meta" style="margin-bottom:12px">来源：${escape(item.source)}</div>` : `<div style="margin-bottom:12px"></div>`}
           ${item.tickets.map((ticket, index) => {
             const parts = ticket.split("+");
             const reds = (parts[0] || "").trim().split(/\s+/);
@@ -705,7 +706,7 @@ const wasOtherHistoryOpen = keepOtherHistoryOpen ?? (box.querySelector("details"
             const ticketId = item.ticketIds[index];
 const isPurchased = Array.isArray(item.purchasedTicketIds)
   && item.purchasedTicketIds.includes(ticketId);
-const ticketIssue = item.ticketIssues?.[ticketId] || "";
+const ticketIssue = item.ticketIssues?.[ticketId] || (item.source === "LSTM预测" ? item.targetIssue || "" : "");
             return `
               <div class="nums" style="margin:8px 0;align-items:center">
                 <span class="meta">#${index + 1}</span>
@@ -962,6 +963,28 @@ if (batch.ticketIssues) delete batch.ticketIssues[ticketId];
     `;
   }
 }
+function saveLstmPredictionToHistory({ tickets, targetIssue }) {
+  if (!Array.isArray(tickets) || !tickets.length) return false;
+  const key = "lottery-assistant-ticket-history-v1";
+  try {
+    const history = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!Array.isArray(history)) return false;
+    history.unshift({
+      id: Date.now(),
+      lottery: "ssq",
+      savedAt: new Date().toISOString(),
+      source: "LSTM预测",
+      targetIssue: String(targetIssue || ""),
+      tickets: tickets.map(String),
+    });
+    localStorage.setItem(key, JSON.stringify(history));
+    return true;
+  } catch (error) {
+    toast("保存失败，请检查手机存储空间");
+    return false;
+  }
+}
+
 function onSaveTickets() {
   if (!state.lastTickets.length) {
     toast("请先生成号码");
@@ -977,6 +1000,7 @@ function onSaveTickets() {
       id: Date.now(),
       lottery: "ssq",
       savedAt: new Date().toISOString(),
+      source: "生成器推荐",
       tickets: state.lastTickets.map(formatTicketLine),
     });
 
@@ -1105,7 +1129,7 @@ async function main() {
     document.documentElement.dataset.appReady = "true";
     showDataSourceBanner(source, fetchError);
     startCountdown();
-    setupLstmController(draws);
+    setupLstmController(draws, saveLstmPredictionToHistory);
     renderBettingPanel({ container: document.querySelector("#rationalBettingBody"), lottery: "ssq" });
 
     // 投注侧三大面板（与大乐透对等）

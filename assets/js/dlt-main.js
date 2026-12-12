@@ -655,6 +655,28 @@ async function onCopyAll() {
   setTimeout(() => (btn.textContent = original), 1200);
   toast(`已复制 ${state.lastTickets.length} 注到剪贴板`);
 }
+function saveDltLstmPredictionToHistory({ tickets, targetIssue }) {
+  if (!Array.isArray(tickets) || !tickets.length) return false;
+  const key = "lottery-assistant-ticket-history-v1";
+  try {
+    const history = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!Array.isArray(history)) return false;
+    history.unshift({
+      id: Date.now(),
+      lottery: "dlt",
+      savedAt: new Date().toISOString(),
+      source: "LSTM预测",
+      targetIssue: String(targetIssue || ""),
+      tickets: tickets.map(String),
+    });
+    localStorage.setItem(key, JSON.stringify(history));
+    return true;
+  } catch (error) {
+    toast("保存失败，请检查手机存储空间");
+    return false;
+  }
+}
+
 function onSaveDltTickets() {
   if (!state.lastTickets.length) {
     toast("请先生成号码");
@@ -670,6 +692,7 @@ function onSaveDltTickets() {
       id: Date.now(),
       lottery: "dlt",
       savedAt: new Date().toISOString(),
+      source: "生成器推荐",
       tickets: state.lastTickets.map(formatDltTicketLine),
     });
 
@@ -739,9 +762,10 @@ localStorage.setItem(key, JSON.stringify(allHistory));
           <div class="meta" style="margin-bottom:8px;font-weight:700">
             ${item.lottery === "dlt" ? "大乐透" : "双色球"}
           </div>
-          <div class="meta" style="margin-bottom:12px">
+          <div class="meta" style="margin-bottom:4px">
             保存时间：${safe(new Date(item.savedAt).toLocaleString())}
           </div>
+          ${item.source ? `<div class="meta" style="margin-bottom:12px">来源：${safe(item.source)}</div>` : `<div style="margin-bottom:12px"></div>`}
           ${item.tickets.map((ticket, index) => {
             const parts = ticket.split("+");
             const front = (parts[0] || "").trim().split(/\s+/);
@@ -749,7 +773,7 @@ localStorage.setItem(key, JSON.stringify(allHistory));
 const ticketId = item.ticketIds[index];
 const isPurchased = Array.isArray(item.purchasedTicketIds)
   && item.purchasedTicketIds.includes(ticketId);
-            const ticketIssue = item.ticketIssues?.[ticketId] || "";
+            const ticketIssue = item.ticketIssues?.[ticketId] || (item.source === "LSTM预测" ? item.targetIssue || "" : "");
                         return `
               <div class="nums" style="margin:8px 0;align-items:center">
                 <span class="meta">#${index + 1}</span>
@@ -1154,7 +1178,7 @@ async function main() {
     renderAll();
     bindInteractions();
     document.documentElement.dataset.appReady = "true";
-    setupDltLstmController(state.draws);
+    setupDltLstmController(state.draws, saveDltLstmPredictionToHistory);
     renderBettingPanel({ container: document.querySelector("#rationalBettingBody"), lottery: "dlt" });
     renderPrizePanel();
     showDltDataSourceBanner(source, fetchError);

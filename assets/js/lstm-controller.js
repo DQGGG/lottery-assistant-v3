@@ -41,10 +41,12 @@ const state = {
   seqLen: 15,
   shouldStop: false,
   isTraining: false,
+  savePredictionToHistory: null,
 };
 
-export function setupLstmController(allDraws) {
+export function setupLstmController(allDraws, savePredictionToHistory = null) {
   state.draws = allDraws;
+  state.savePredictionToHistory = savePredictionToHistory;
 
   $("#btnLstmTrain")?.addEventListener("click", onTrain);
   $("#btnLstmStop")?.addEventListener("click", () => {
@@ -292,6 +294,8 @@ function onPredict() {
   for (let i = 0; i < BLUE_DIM; i++) blueRanked.push([i + 1, blueProbs.data[i]]);
   blueRanked.sort((a, b) => b[1] - a[1]);
 
+  const lastDraw = state.draws[state.draws.length - 1];
+  const predictionTargetIssue = lastDraw ? nextIssue(lastDraw.issue) : "next";
   const card = $("#lstmPredictionCard");
   const body = $("#lstmPredictionBody");
   card.style.display = "";
@@ -340,6 +344,9 @@ function onPredict() {
         ${top6.map(([n]) => `<span class="ball red">${pad2(n)}</span>`).join("")}
         <span class="ball blue plus">${pad2(blueArg.num)}</span>
       </div>
+      <div style="margin-top:12px">
+        <button class="btn primary" type="button" data-save-lstm-history>＋ 加入选号历史</button>
+      </div>
     </div>
     <div class="prediction-cols">
       <div>
@@ -361,6 +368,22 @@ function onPredict() {
       </div>
     </div>
   `;
+  body.querySelector("[data-save-lstm-history]")?.addEventListener("click", (event) => {
+    const button = event.currentTarget;
+    if (!state.savePredictionToHistory) {
+      toast("当前无法保存到选号历史");
+      return;
+    }
+    const saved = state.savePredictionToHistory({
+      tickets: [`${top6.map(([n]) => pad2(n)).join(" ")} + ${pad2(blueArg.num)}`],
+      targetIssue: predictionTargetIssue,
+    });
+    if (saved) {
+      button.disabled = true;
+      button.textContent = "已加入选号历史";
+      toast("LSTM预测号码已加入选号历史");
+    }
+  });
   toast("已生成预测");
 
   // 号码体检（六维度评分 + 健康灯）
@@ -378,11 +401,9 @@ function onPredict() {
 
   // 记录预测追踪（用于"我做的预测命中分布"长期统计）
   try {
-    const lastDraw = state.draws[state.draws.length - 1];
-    const targetIssue = lastDraw ? nextIssue(lastDraw.issue) : "next";
     predictionHistory.record({
       lottery: "ssq",
-      targetIssue,
+      targetIssue: predictionTargetIssue,
       modelType: state.ensemble ? "lstm-ensemble" : "lstm-single",
       topReds: top6.map(([n]) => n),
       topBlue: [blueArg.num],
