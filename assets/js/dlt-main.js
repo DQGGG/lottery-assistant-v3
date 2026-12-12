@@ -1074,11 +1074,11 @@ async function onRefresh({ automatic = false } = {}) {
       const { meta, draws } = await loadDltDraws({ noCache: true });
       state.meta = meta;
       state.draws = draws;
-      state.winSize = readWinSize();
+      state.winSize = readDltWinSize();
       
       computeStats();
       renderAll();
-      updateLstmDraws(draws);
+      updateDltLstmDraws(draws);
       const labels = [
         result.ssq.ok ? `双色球成功（新增 ${result.ssq.added} 期）` : `双色球失败：${result.ssq.error}`,
         result.dlt.ok ? `大乐透成功（新增 ${result.dlt.added} 期）` : `大乐透失败：${result.dlt.error}`,
@@ -1091,11 +1091,11 @@ async function onRefresh({ automatic = false } = {}) {
     const { meta, draws } = await loadDltDraws({ noCache: true });
     state.meta = meta;
     state.draws = draws;
-    state.winSize = readWinSize();
+    state.winSize = readDltWinSize();
     
     computeStats();
     renderAll();
-    updateLstmDraws(draws);
+    updateDltLstmDraws(draws);
     if (status) status.textContent = `已重新读取当前数据：${draws.length} 期`;
     if (!automatic) toast(`已刷新：${draws.length} 期`);
   } catch (err) {
