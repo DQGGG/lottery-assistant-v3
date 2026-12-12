@@ -762,9 +762,10 @@ localStorage.setItem(key, JSON.stringify(allHistory));
           <div class="meta" style="margin-bottom:8px;font-weight:700">
             ${item.lottery === "dlt" ? "大乐透" : "双色球"}
           </div>
-          <div class="meta" style="margin-bottom:12px">
-            保存时间：${safe(new Date(item.savedAt).toLocaleString())}${item.source ? ` · 来源：${safe(item.source)}` : ""}${item.targetIssue ? ` · 目标期号：${safe(item.targetIssue)}` : ""}
+          <div class="meta" style="margin-bottom:4px">
+            保存时间：${safe(new Date(item.savedAt).toLocaleString())}
           </div>
+          ${item.source ? `<div class="meta" style="margin-bottom:12px">来源：${safe(item.source)}</div>` : `<div style="margin-bottom:12px"></div>`}
           ${item.tickets.map((ticket, index) => {
             const parts = ticket.split("+");
             const front = (parts[0] || "").trim().split(/\s+/);
@@ -772,7 +773,7 @@ localStorage.setItem(key, JSON.stringify(allHistory));
 const ticketId = item.ticketIds[index];
 const isPurchased = Array.isArray(item.purchasedTicketIds)
   && item.purchasedTicketIds.includes(ticketId);
-            const ticketIssue = item.ticketIssues?.[ticketId] || "";
+            const ticketIssue = item.ticketIssues?.[ticketId] || (item.source === "LSTM预测" ? item.targetIssue || "" : "");
                         return `
               <div class="nums" style="margin:8px 0;align-items:center">
                 <span class="meta">#${index + 1}</span>
