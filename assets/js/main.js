@@ -695,9 +695,10 @@ const wasOtherHistoryOpen = keepOtherHistoryOpen ?? (box.querySelector("details"
           <div class="meta" style="margin-bottom:8px;font-weight:700">
             双色球
           </div>
-          <div class="meta" style="margin-bottom:12px">
-            保存时间：${escape(new Date(item.savedAt).toLocaleString())}${item.source ? ` · 来源：${escape(item.source)}` : ""}${item.targetIssue ? ` · 目标期号：${escape(item.targetIssue)}` : ""}
+          <div class="meta" style="margin-bottom:4px">
+            保存时间：${escape(new Date(item.savedAt).toLocaleString())}
           </div>
+          ${item.source ? `<div class="meta" style="margin-bottom:12px">来源：${escape(item.source)}</div>` : `<div style="margin-bottom:12px"></div>`}
           ${item.tickets.map((ticket, index) => {
             const parts = ticket.split("+");
             const reds = (parts[0] || "").trim().split(/\s+/);
@@ -705,7 +706,7 @@ const wasOtherHistoryOpen = keepOtherHistoryOpen ?? (box.querySelector("details"
             const ticketId = item.ticketIds[index];
 const isPurchased = Array.isArray(item.purchasedTicketIds)
   && item.purchasedTicketIds.includes(ticketId);
-const ticketIssue = item.ticketIssues?.[ticketId] || "";
+const ticketIssue = item.ticketIssues?.[ticketId] || (item.source === "LSTM预测" ? item.targetIssue || "" : "");
             return `
               <div class="nums" style="margin:8px 0;align-items:center">
                 <span class="meta">#${index + 1}</span>
