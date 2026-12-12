@@ -44,10 +44,12 @@ const state = {
   seqLen: 15,
   shouldStop: false,
   isTraining: false,
+  savePredictionToHistory: null,
 };
 
-export function setupDltLstmController(allDraws) {
+export function setupDltLstmController(allDraws, savePredictionToHistory = null) {
   state.draws = allDraws;
+  state.savePredictionToHistory = savePredictionToHistory;
   $("#btnDltLstmTrain")?.addEventListener("click", onTrain);
   $("#btnDltLstmStop")?.addEventListener("click", () => {
     state.shouldStop = true;
@@ -281,6 +283,8 @@ function onPredict() {
     top2 = topKBack(bProbs, BACK_PICK);
   }
 
+  const lastDraw = state.draws[state.draws.length - 1];
+  const predictionTargetIssue = lastDraw ? nextDltIssue(lastDraw.issue) : "next";
   const card = $("#dltLstmPredictionCard");
   const body = $("#dltLstmPredictionBody");
   card.style.display = "";
@@ -331,6 +335,9 @@ function onPredict() {
         ${top5.map(([n]) => `<span class="ball front">${pad2(n)}</span>`).join("")}
         ${top2.map(([n], idx) => `<span class="ball back${idx === 0 ? " plus" : ""}">${pad2(n)}</span>`).join("")}
       </div>
+      <div style="margin-top:12px">
+        <button class="btn primary" type="button" data-save-lstm-history>＋ 加入选号历史</button>
+      </div>
     </div>
     <div class="prediction-cols">
       <div>
@@ -352,6 +359,22 @@ function onPredict() {
       </div>
     </div>
   `;
+  body.querySelector("[data-save-lstm-history]")?.addEventListener("click", (event) => {
+    const button = event.currentTarget;
+    if (!state.savePredictionToHistory) {
+      toast("当前无法保存到选号历史");
+      return;
+    }
+    const saved = state.savePredictionToHistory({
+      tickets: [`${top5.map(([n]) => pad2(n)).join(" ")} + ${top2.map(([n]) => pad2(n)).join(" ")}`],
+      targetIssue: predictionTargetIssue,
+    });
+    if (saved) {
+      button.disabled = true;
+      button.textContent = "已加入选号历史";
+      toast("LSTM预测号码已加入选号历史");
+    }
+  });
   toast("已生成预测");
 
   // 号码体检
@@ -370,11 +393,9 @@ function onPredict() {
 
   // 预测追踪
   try {
-    const lastDraw = state.draws[state.draws.length - 1];
-    const targetIssue = lastDraw ? nextDltIssue(lastDraw.issue) : "next";
     predictionHistory.record({
       lottery: "dlt",
-      targetIssue,
+      targetIssue: predictionTargetIssue,
       modelType: state.ensemble ? "lstm-ensemble" : "lstm-single",
       topReds: top5.map(([n]) => n),
       topBlue: top2.map(([n]) => n),
