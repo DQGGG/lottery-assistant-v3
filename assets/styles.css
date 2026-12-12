@@ -3374,3 +3374,9 @@ a {
   width: 100%;
 }
 
+
+
+/* Capacitor latest-draw refresh controls */
+.latest-refresh-btn { width: 100%; margin-top: 10px; }
+.latest-refresh-status { margin-top: 7px; line-height: 1.45; overflow-wrap: anywhere; }
+.latest-refresh-btn:disabled { opacity: .65; cursor: wait; }
