@@ -4,7 +4,7 @@ const \u0024\u0024 = queryAll;
 import { setupPurchaseCenter, transferPurchasedHistoryTickets } from "./purchase-center.js";
 import { parseTicketCandidates } from "./purchase-center-domain.js";
 import { loadDltDraws } from "./dlt-data.js";
-import { isNativeApp, refreshAllDraws } from "./mobile-data-sync.js";
+import { isNativeApp, refreshAllDraws, refreshDltDraws } from "./mobile-data-sync.js";
 import { DLT_CONFIG } from "./lottery-config.js";
 import {
   zoneFreq, zoneCurrentMiss, topNFromFreq, zoneMissStats, zoneMissStatsWithSignificance, buildZoneTrend,
@@ -1067,10 +1067,17 @@ async function onRefresh({ automatic = false } = {}) {
     button.disabled = true;
     button.textContent = "正在刷新…";
   }
-  if (status) status.textContent = "正在检查双色球和大乐透最新开奖数据…";
+  if (status) status.textContent = automatic
+    ? "正在检查双色球和大乐透最新开奖数据…"
+    : "正在刷新大乐透最新开奖数据…";
   try {
     if (isNativeApp()) {
-      const result = await refreshAllDraws();
+      let result;
+      if (automatic) {
+        result = await refreshAllDraws();
+      } else {
+        result = await refreshDltDraws();
+      }
       const { meta, draws } = await loadDltDraws({ noCache: true });
       state.meta = meta;
       state.draws = draws;
@@ -1079,13 +1086,21 @@ async function onRefresh({ automatic = false } = {}) {
       computeStats();
       renderAll();
       updateDltLstmDraws(draws);
-      const labels = [
-        result.ssq.ok ? `双色球成功（新增 ${result.ssq.added} 期）` : `双色球失败：${result.ssq.error}`,
-        result.dlt.ok ? `大乐透成功（新增 ${result.dlt.added} 期）` : `大乐透失败：${result.dlt.error}`,
-      ];
-      const allOk = result.ssq.ok && result.dlt.ok;
-      if (status) status.textContent = (allOk ? "刷新完成 · " : "部分刷新成功 · ") + labels.join("；");
-      if (!automatic) toast((allOk ? "刷新完成：" : "部分刷新完成：") + labels.join("；"));
+      if (automatic) {
+        const labels = [
+          result.ssq.ok ? `双色球成功（新增 ${result.ssq.added} 期）` : `双色球失败：${result.ssq.error}`,
+          result.dlt.ok ? `大乐透成功（新增 ${result.dlt.added} 期）` : `大乐透失败：${result.dlt.error}`,
+        ];
+        const allOk = result.ssq.ok && result.dlt.ok;
+        if (status) status.textContent = (allOk ? "刷新完成 · " : "部分刷新成功 · ") + labels.join("；");
+      } else {
+        const ok = result.ok;
+        const message = ok
+          ? `大乐透刷新成功（新增 ${result.added} 期）`
+          : `大乐透刷新失败：${result.error || "未知错误"}`;
+        if (status) status.textContent = message;
+        toast(message);
+      }
       return;
     }
     const { meta, draws } = await loadDltDraws({ noCache: true });

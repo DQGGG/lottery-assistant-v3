@@ -139,8 +139,18 @@ async function settleUpdate(update) {
   }
 }
 
+export async function refreshSsqDraws() {
+  if (!isNativeApp()) throw new Error("直接数据源刷新仅在 Capacitor App 中启用");
+  return settleUpdate(updateSsq);
+}
+
+export async function refreshDltDraws() {
+  if (!isNativeApp()) throw new Error("直接数据源刷新仅在 Capacitor App 中启用");
+  return settleUpdate(updateDlt);
+}
+
 export async function refreshAllDraws() {
   if (!isNativeApp()) throw new Error("直接数据源刷新仅在 Capacitor App 中启用");
-  const [ssq, dlt] = await Promise.all([settleUpdate(updateSsq), settleUpdate(updateDlt)]);
+  const [ssq, dlt] = await Promise.all([refreshSsqDraws(), refreshDltDraws()]);
   return { ssq, dlt, completedAt: new Date().toISOString() };
 }
