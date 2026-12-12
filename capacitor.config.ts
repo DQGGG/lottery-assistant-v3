@@ -5,6 +5,9 @@ const config: CapacitorConfig = {
   appName: '彩票助手 3.0 测试版',
   webDir: 'www',
   bundledWebRuntime: false,
+  plugins: {
+    CapacitorHttp: { enabled: true },
+  },
 };
 
 export default config;
