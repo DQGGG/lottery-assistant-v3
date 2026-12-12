@@ -692,6 +692,7 @@ function onSaveDltTickets() {
       id: Date.now(),
       lottery: "dlt",
       savedAt: new Date().toISOString(),
+      source: "生成器推荐",
       tickets: state.lastTickets.map(formatDltTicketLine),
     });
 
@@ -762,9 +763,8 @@ localStorage.setItem(key, JSON.stringify(allHistory));
             ${item.lottery === "dlt" ? "大乐透" : "双色球"}
           </div>
           <div class="meta" style="margin-bottom:12px">
-            保存时间：${safe(new Date(item.savedAt).toLocaleString())}
+            保存时间：${safe(new Date(item.savedAt).toLocaleString())}${item.source ? ` · 来源：${safe(item.source)}` : ""}${item.targetIssue ? ` · 目标期号：${safe(item.targetIssue)}` : ""}
           </div>
-          ${item.source ? `<div class="meta" style="margin-bottom:8px">来源：<strong>${safe(item.source)}</strong>${item.targetIssue ? ` · 目标期号：${safe(item.targetIssue)}` : ""}</div>` : ""}
           ${item.tickets.map((ticket, index) => {
             const parts = ticket.split("+");
             const front = (parts[0] || "").trim().split(/\s+/);
