@@ -3361,9 +3361,7 @@ a {
   width: 100%;
   max-width: 100%;
   padding-top: 0;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
+  overflow-x: hidden;
 }
 .prediction-pick .balls .ball {
   flex: 0 0 34px;
@@ -3375,8 +3373,4 @@ a {
   justify-content: center;
   width: 100%;
 }
-@media (max-width: 420px) {
-  .prediction-pick .balls {
-    justify-content: flex-start;
-  }
-}
+
