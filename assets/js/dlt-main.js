@@ -655,6 +655,28 @@ async function onCopyAll() {
   setTimeout(() => (btn.textContent = original), 1200);
   toast(`已复制 ${state.lastTickets.length} 注到剪贴板`);
 }
+function saveDltLstmPredictionToHistory({ tickets, targetIssue }) {
+  if (!Array.isArray(tickets) || !tickets.length) return false;
+  const key = "lottery-assistant-ticket-history-v1";
+  try {
+    const history = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!Array.isArray(history)) return false;
+    history.unshift({
+      id: Date.now(),
+      lottery: "dlt",
+      savedAt: new Date().toISOString(),
+      source: "LSTM预测",
+      targetIssue: String(targetIssue || ""),
+      tickets: tickets.map(String),
+    });
+    localStorage.setItem(key, JSON.stringify(history));
+    return true;
+  } catch (error) {
+    toast("保存失败，请检查手机存储空间");
+    return false;
+  }
+}
+
 function onSaveDltTickets() {
   if (!state.lastTickets.length) {
     toast("请先生成号码");
@@ -742,6 +764,7 @@ localStorage.setItem(key, JSON.stringify(allHistory));
           <div class="meta" style="margin-bottom:12px">
             保存时间：${safe(new Date(item.savedAt).toLocaleString())}
           </div>
+          ${item.source ? `<div class="meta" style="margin-bottom:8px">来源：<strong>${safe(item.source)}</strong>${item.targetIssue ? ` · 目标期号：${safe(item.targetIssue)}` : ""}</div>` : ""}
           ${item.tickets.map((ticket, index) => {
             const parts = ticket.split("+");
             const front = (parts[0] || "").trim().split(/\s+/);
@@ -1154,7 +1177,7 @@ async function main() {
     renderAll();
     bindInteractions();
     document.documentElement.dataset.appReady = "true";
-    setupDltLstmController(state.draws);
+    setupDltLstmController(state.draws, saveDltLstmPredictionToHistory);
     renderBettingPanel({ container: document.querySelector("#rationalBettingBody"), lottery: "dlt" });
     renderPrizePanel();
     showDltDataSourceBanner(source, fetchError);
