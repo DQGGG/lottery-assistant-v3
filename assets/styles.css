@@ -3343,3 +3343,38 @@ a {
   .purchase-record-foot strong { margin-left: 0; }
   .purchase-filters .fine { width: 100%; margin-left: 0; }
 }
+
+
+/* LSTM prediction card: label, one-line balls, then history action */
+.prediction-pick {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+.prediction-pick .prediction-label {
+  text-align: center;
+}
+.prediction-pick .balls {
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  padding-top: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.prediction-pick .balls .ball {
+  flex: 0 0 38px;
+}
+.prediction-pick > div:last-child {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+@media (max-width: 420px) {
+  .prediction-pick .balls {
+    justify-content: flex-start;
+  }
+}
