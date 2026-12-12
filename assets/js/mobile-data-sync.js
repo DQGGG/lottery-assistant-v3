@@ -116,9 +116,9 @@ function parseOfficialSsq(json) {
   if (!json || Number(json.state) !== 0 || !Array.isArray(json.result)) throw new Error(json?.message || "福彩官网返回状态异常");
   const draws = json.result.map(item => {
     const issue = String(item.code || "");
-    const reds = String(item.red || "").split(/[,，\\s]+/).filter(Boolean).map(Number).sort((a,b)=>a-b);
+    const reds = String(item.red || "").split(/[,，\s]+/).filter(Boolean).map(Number).sort((a,b)=>a-b);
     const blue = Number(item.blue);
-    const date = String(item.date || "").match(/\\d{4}-\\d{2}-\\d{2}/)?.[0] || null;
+    const date = String(item.date || "").match(/\d{4}-\d{2}-\d{2}/)?.[0] || null;
     return { issue, year:Number(issue.slice(0,4)), date, reds, blue };
   }).filter(validSsq);
   if (!draws.length || new Set(draws.map(d=>d.issue)).size !== draws.length) throw new Error("福彩官网记录为空或期号重复");
@@ -130,7 +130,7 @@ function parseOfficialDlt(json) {
   if (json?.success !== true || String(json?.errorCode ?? "") !== "0" || !Array.isArray(list)) throw new Error(json?.errorMessage || json?.message || "体彩官网返回状态异常");
   const draws = list.map(item => {
     const issue = String(item.lotteryDrawNum || "").trim();
-    const nums = String(item.lotteryDrawResult || "").trim().split(/[,+\\s]+/).filter(Boolean).map(Number);
+    const nums = String(item.lotteryDrawResult || "").trim().split(/[,+\s]+/).filter(Boolean).map(Number);
     return { issue, year:Number(issue.slice(0,2))+2000, date:String(item.lotteryDrawTime || "").slice(0,10), front:nums.slice(0,5).sort((a,b)=>a-b), back:nums.slice(5,7).sort((a,b)=>a-b), verify:item.verify };
   }).filter(d => validDlt(d) && (d.verify === undefined || Number(d.verify) === 1))
     .map(({verify,...d})=>d);
