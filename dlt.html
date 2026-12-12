@@ -203,7 +203,9 @@
           </div>
 
           <div class="card latest" id="latestCard" aria-live="polite">
-            <div class="card-title">最新开奖（数据内） <span class="card-num">02</span></div>
+            <div class="card-title latest-card-title"><span>最新开奖（数据内）</span><span class="card-num">02</span></div>
+            <button id="btnRefreshLatest" class="btn ghost btn-sm latest-refresh-btn" type="button">刷新最新开奖信息</button>
+            <div id="dataRefreshStatus" class="fine muted latest-refresh-status" aria-live="polite">启动后自动检查最新开奖数据</div>
             <div class="latest-row">
               <div>
                 <div class="fine muted">期号</div>
@@ -1160,7 +1162,7 @@
 
     <!-- 兼容 file:// 直接打开：提供内置数据 (window.__DLT_DATA__) -->
     <script src="./data/dlt-draws.js" defer></script>
-    <script type="module" src="./assets/js/dlt-main.js?v=43"></script>
+    <script type="module" src="./assets/js/dlt-main.js?v=45"></script>
     <script>
       // PWA: 仅在 https 或 localhost 注册（file:// 与受限源直接跳过）
       if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {

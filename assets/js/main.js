@@ -3,6 +3,7 @@ const \u0024\u0024 = queryAll;
 import { setupPurchaseCenter, transferPurchasedHistoryTickets } from "./purchase-center.js";
 import { parseTicketCandidates } from "./purchase-center-domain.js";
 import { loadDraws } from "./data.js";
+import { isNativeApp, refreshAllDraws, refreshSsqDraws } from "./mobile-data-sync.js";
 import {
   freqFromDraws,
   missCounts,
@@ -1015,22 +1016,70 @@ function onSearch() {
   renderDataTable();
 }
 
-async function onRefresh() {
+async function onRefresh({ automatic = false } = {}) {
+  const button = $("#btnRefreshLatest");
+  const status = $("#dataRefreshStatus");
+  if (button?.disabled) return;
   setRefreshLoading(true);
+  if (button) {
+    button.disabled = true;
+    button.textContent = "正在刷新…";
+  }
+  if (status) status.textContent = automatic
+    ? "正在检查双色球和大乐透最新开奖数据…"
+    : "正在刷新双色球最新开奖数据…";
   try {
+    if (isNativeApp()) {
+      let result;
+      if (automatic) {
+        result = await refreshAllDraws();
+      } else {
+        result = await refreshSsqDraws();
+      }
+      const { meta, draws } = await loadDraws({ noCache: true });
+      state.meta = meta;
+      state.draws = draws;
+      state.winSize = readWinSize();
+      state.coMatrix = null;
+      computeStats();
+      renderAll();
+      updateLstmDraws(draws);
+      if (automatic) {
+        const labels = [
+          result.ssq.ok ? `双色球成功｜来源：${result.ssq.source || "未知"}（新增 ${result.ssq.added} 期）` : `双色球失败：${result.ssq.error}`,
+          result.dlt.ok ? `大乐透成功｜来源：${result.dlt.source || "未知"}（新增 ${result.dlt.added} 期）` : `大乐透失败：${result.dlt.error}`,
+        ];
+        const allOk = result.ssq.ok && result.dlt.ok;
+        if (status) status.textContent = (allOk ? "刷新完成 · " : "部分刷新成功 · ") + labels.join("；");
+      } else {
+        const ok = result.ok;
+        const message = ok
+          ? `双色球刷新成功｜来源：${result.source || "未知"}（新增 ${result.added} 期）`
+          : `双色球刷新失败：${result.error || "未知错误"}`;
+        if (status) status.textContent = message;
+        toast(message);
+      }
+      return;
+    }
     const { meta, draws } = await loadDraws({ noCache: true });
     state.meta = meta;
     state.draws = draws;
     state.winSize = readWinSize();
-    state.coMatrix = null; // 重新构建
+    state.coMatrix = null;
     computeStats();
     renderAll();
     updateLstmDraws(draws);
-    toast(`已刷新：${draws.length} 期`);
+    if (status) status.textContent = `已重新读取当前数据：${draws.length} 期`;
+    if (!automatic) toast(`已刷新：${draws.length} 期`);
   } catch (err) {
-    toast(`刷新失败：${err.message || err}`);
+    if (status) status.textContent = `刷新未完成，已保留本地数据：${err.message || err}`;
+    if (!automatic) toast(`刷新失败：${err.message || err}`);
   } finally {
     setRefreshLoading(false);
+    if (button) {
+      button.disabled = false;
+      button.textContent = "刷新最新开奖信息";
+    }
   }
 }
 function renderAll() {
@@ -1072,7 +1121,8 @@ function bindInteractions() {
     exportCurrentCsv();
     toast("已导出 CSV");
   });
-  $("#btnRefresh").addEventListener("click", onRefresh);
+  $("#btnRefresh").addEventListener("click", () => onRefresh());
+  $("#btnRefreshLatest")?.addEventListener("click", () => onRefresh());
   document.addEventListener("ssq:theme", () => {
     // 主题切换时重绘所有 SVG（颜色取自 CSS 变量）
     renderAll();
@@ -1129,6 +1179,7 @@ async function main() {
     document.documentElement.dataset.appReady = "true";
     showDataSourceBanner(source, fetchError);
     startCountdown();
+    if (isNativeApp()) void onRefresh({ automatic: true });
     setupLstmController(draws, saveLstmPredictionToHistory);
     renderBettingPanel({ container: document.querySelector("#rationalBettingBody"), lottery: "ssq" });
 
