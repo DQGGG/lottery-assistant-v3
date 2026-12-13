@@ -3451,3 +3451,14 @@ a {
   .brand-update-btn { min-width:0; padding:0 9px; font-size:11px; }
   .app-update-panel { padding:16px; }
 }
+
+
+/* Persistent top-of-app purchase check result banner */
+#purchaseCheckBannerHost { width: min(100% - 32px, 1180px); margin: 12px auto 0; }
+.purchase-check-banner { padding: 14px 16px 12px; border: 1px solid var(--stroke-2); border-radius: var(--radius); background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.purchase-check-banner.is-winning { border-color: rgba(64, 190, 119, .55); background: color-mix(in srgb, #1b7545 16%, var(--surface)); }
+.purchase-check-banner.is-clear { border-color: rgba(58, 163, 255, .45); background: color-mix(in srgb, #2878b9 12%, var(--surface)); }
+.purchase-check-banner-title { display: block; font-size: 15px; font-weight: 750; }
+.purchase-check-banner-message { margin: 6px 0 0; font-size: 13px; line-height: 1.55; color: var(--text); }
+.purchase-check-banner-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+.purchase-check-banner-actions button { min-height: 34px; padding: 0 14px; }
