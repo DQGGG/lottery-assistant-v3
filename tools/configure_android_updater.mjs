@@ -18,7 +18,11 @@ fs.mkdirSync(xmlDir, { recursive: true });
 const pluginSource = `package com.dqggg.lotteryassistant.mobile;
 
 import android.app.DownloadManager;
+import android.content.ContentValues;
 import android.content.Context;
+import android.provider.MediaStore;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -47,6 +51,50 @@ public class AppUpdaterPlugin extends Plugin {
     private static final String KEY_DOWNLOAD_ID = "download_id";
     private static final String KEY_FILENAME = "filename";
     private static final String KEY_VERSION = "version";
+
+    @PluginMethod
+    public void saveBackup(PluginCall call) {
+        String filename = call.getString("filename");
+        String content = call.getString("content");
+        if (filename == null || !filename.matches("[A-Za-z0-9._-]+[.]json")) {
+            call.reject("备份文件名无效");
+            return;
+        }
+        if (content == null || content.isEmpty()) {
+            call.reject("备份内容为空");
+            return;
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            call.reject("当前 Android 版本不支持安全写入公共下载目录，请使用系统浏览器导出。");
+            return;
+        }
+        android.net.Uri uri = null;
+        try {
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Downloads.DISPLAY_NAME, filename);
+            values.put(MediaStore.Downloads.MIME_TYPE, "application/json");
+            values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/彩票助手");
+            values.put(MediaStore.Downloads.IS_PENDING, 1);
+            uri = getContext().getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+            if (uri == null) throw new IllegalStateException("Android 未能创建下载文件。");
+            try (OutputStream output = getContext().getContentResolver().openOutputStream(uri)) {
+                if (output == null) throw new IllegalStateException("无法打开备份文件。");
+                output.write(content.getBytes(StandardCharsets.UTF_8));
+                output.flush();
+            }
+            ContentValues ready = new ContentValues();
+            ready.put(MediaStore.Downloads.IS_PENDING, 0);
+            getContext().getContentResolver().update(uri, ready, null, null);
+            JSObject result = new JSObject();
+            result.put("saved", true);
+            result.put("filename", filename);
+            result.put("location", "Download/彩票助手/" + filename);
+            call.resolve(result);
+        } catch (Exception error) {
+            if (uri != null) getContext().getContentResolver().delete(uri, null, null);
+            call.reject("保存 JSON 文件到 Download/彩票助手 文件夹失败", error);
+        }
+    }
 
     @PluginMethod
     public void getAppInfo(PluginCall call) {

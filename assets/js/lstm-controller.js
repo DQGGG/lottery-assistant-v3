@@ -584,28 +584,36 @@ async function onLoad() {
 }
 
 /** 下载模型到本地 .json 文件（最稳的备份方式）。 */
-function onDownload() {
+async function onDownload() {
   if (!state.model && !state.ensemble) return;
   const payload = buildPayload();
   const filename = `ssq-lstm-${payload.type}-${new Date().toISOString().slice(0, 10)}.lottery.json`;
-  modelStorage.exportToFile(payload, filename);
-  toast(`已下载 ${filename}`);
+  try {
+    const saved = await modelStorage.exportToFile(payload, filename);
+    toast(`模型备份已保存：${saved.filename}（${saved.location}）`);
+  } catch (error) {
+    toast(`模型备份失败：${error.message}`);
+  }
 }
 
-/** 从本地 .json 文件导入（跨设备最稳的同步方式）。 */
-function onUploadFile(file) {
+/** 从手机本地文件夹导入模型，并保存到 IndexedDB。 */
+async function onUploadFile(file) {
   if (!file) return;
-  modelStorage.importFromFile(file)
-    .then((payload) => {
-      if (payload?.lottery && payload.lottery !== "ssq") {
-        toast(`这是 ${payload.lottery.toUpperCase()} 模型，不能导入到双色球`);
-        return;
-      }
-      applyLoadedPayload(payload, false);
-      // 自动保存一份到 IndexedDB
-      modelStorage.save(STORAGE_KEY, payload).catch(() => {});
-    })
-    .catch((e) => toast(`导入失败：${e.message}`));
+  try {
+    const payload = await modelStorage.importFromFile(file);
+    if (payload?.lottery && payload.lottery !== "ssq") {
+      toast(`这是 ${payload.lottery.toUpperCase()} 模型，不能导入到双色球`);
+      return;
+    }
+    if (!payload?.model && !Array.isArray(payload?.members)) {
+      throw new Error("模型文件结构无效");
+    }
+    await modelStorage.save(STORAGE_KEY, payload);
+    applyLoadedPayload(payload, false);
+    toast("模型已从本地文件加载，并保存到本机 IndexedDB");
+  } catch (error) {
+    toast(`导入失败：${error.message}`);
+  }
 }
 
 /** 一键加载预训练 demo 模型（不需要训练）。 */

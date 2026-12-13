@@ -465,11 +465,11 @@
               <button id="btnDltLstmStop" class="btn ghost" type="button" disabled>停止</button>
               <button id="btnDltLstmPredict" class="btn" type="button" disabled>预测下一期</button>
               <button id="btnDltLstmBacktest" class="btn ghost" type="button" disabled>Walk-forward 回测</button>
-              <button id="btnDltLstmSave" class="btn ghost" type="button" disabled>保存到本地（IndexedDB）</button>
-              <button id="btnDltLstmLoad" class="btn ghost" type="button">从本地加载</button>
-              <button id="btnDltLstmDownload" class="btn ghost" type="button" disabled>下载备份</button>
+              <button id="btnDltLstmSave" class="btn ghost" type="button" disabled>保存到应用模型库</button>
+              <button id="btnDltLstmLoad" class="btn ghost" type="button">从应用模型库加载</button>
+              <button id="btnDltLstmDownload" class="btn ghost" type="button" disabled>备份到手机文件夹</button>
               <label class="btn ghost" style="cursor:pointer">
-                上传备份
+                从手机文件夹导入
                 <input id="dltLstmUploadFile" type="file" accept=".json,.lottery.json" style="display:none" />
               </label>
               <button id="btnDltLstmLoadDemo" class="btn primary" type="button" style="margin-left:8px" title="无需训练，立即体验">⚡ 加载 Demo 模型</button>
@@ -1146,7 +1146,7 @@
 
     <!-- 兼容 file:// 直接打开：提供内置数据 (window.__DLT_DATA__) -->
     <script src="./data/dlt-draws.js" defer></script>
-    <script type="module" src="./assets/js/dlt-main.js?v=44"></script>
+    <script type="module" src="./assets/js/dlt-main.js?v=45"></script>
     <script>
       // PWA: 仅在 https 或 localhost 注册（file:// 与受限源直接跳过）
       if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {

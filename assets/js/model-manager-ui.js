@@ -61,7 +61,7 @@ function createDialog() {
       <button class="btn primary btn-sm" id="mmCompareGo" type="button" disabled>开始对比 (0/2)</button>
     </div>
     <div class="mm-foot fine muted">
-      存储在 IndexedDB（不会被清缓存抹掉）。删除前请先「下载备份」以防误删。
+      模型保存在 IndexedDB；「下载」会另存 JSON 文件到 Download/彩票助手。删除前请先下载备份。
     </div>
   `;
   // 点击 backdrop 关闭
@@ -140,8 +140,14 @@ async function refreshList(lottery, currentKey, onSwitch) {
           _dialogEl.close();
         });
         row.querySelector("[data-act='download']").addEventListener("click", async () => {
-          const payload = await modelStorage.load(key);
-          if (payload) modelStorage.exportToFile(payload, `${key}.lottery.json`);
+          try {
+            const payload = await modelStorage.load(key);
+            if (!payload) throw new Error("模型记录不存在");
+            const saved = await modelStorage.exportToFile(payload, `${key}.lottery.json`);
+            alert(`模型备份已保存：${saved.filename}\n位置：${saved.location}`);
+          } catch (error) {
+            alert(`模型备份失败：${error.message}`);
+          }
         });
         row.querySelector("[data-act='delete']").addEventListener("click", async () => {
           if (!confirm(`确定删除模型「${key}」？`)) return;
