@@ -35,9 +35,13 @@ jobs:
         run: python -m pip install requests==2.32.3
 
       - name: Fetch SSQ and DLT draw/prize data (official preferred, third-party fallback)
+        id: fetch_official
+        continue-on-error: true
         run: python tools/update_official_draws.py
 
+      # Commit valid partial updates even if the other lottery source failed.
       - name: Commit & push if changed
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           if [ -z "$(git status --porcelain -- data/official-draws.json)" ]; then
@@ -58,3 +62,15 @@ jobs:
           done
           echo "Unable to push data update after 3 attempts."
           exit 1
+
+      # Preserve a failing workflow status when either lottery source is unavailable.
+      - name: Report official/fallback source results
+        if: always()
+        env:
+          FETCH_OUTCOME: ${{ steps.fetch_official.outcome }}
+        run: |
+          echo "Official/fallback fetch: $FETCH_OUTCOME"
+          if [ "$FETCH_OUTCOME" != "success" ]; then
+            echo "One or more lottery sources failed; valid partial updates were committed when available."
+            exit 1
+          fi
