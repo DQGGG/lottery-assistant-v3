@@ -1061,11 +1061,14 @@ function markAutoRefreshSuccess(key) {
 }
 
 function refreshSuccessMessage(lottery, source, meta, draws) {
-  const sourceLabel = source === "embedded"
-    ? "备用源：内置数据"
-    : "主源：" + (meta?.source || "在线数据");
+  const sources = source === "embedded"
+    ? ["备用源：内置数据"]
+    : String(meta?.source || "在线数据").split(/\\s*\\+\\s*/).filter(Boolean);
   const latest = draws?.[draws.length - 1];
-  return `${lottery}刷新成功\n来自${sourceLabel}\n最新一期：${latest?.issue || "暂无"}`;
+  const sourceLines = sources.length > 1
+    ? `来自:${sources[0]}\\n        ${sources.slice(1).join("、")}`
+    : `来自:${sources[0] || "在线数据"}`;
+  return `${lottery}刷新成功\\n${sourceLines}\\n最新一期:${latest?.issue || "暂无"}`;
 }
 
 async function onRefresh() {
