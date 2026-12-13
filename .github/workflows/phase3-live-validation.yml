@@ -1,0 +1,87 @@
+name: Phase 3 Live Source Validation
+
+on:
+  push:
+    branches:
+      - feature/phase3-data-update-resilience
+    paths:
+      - ".github/workflows/phase3-live-validation.yml"
+      - "tools/update_official_draws.py"
+      - "tools/sync_official_draws.py"
+      - "data/official-draws.json"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-live-sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install HTTP client
+        run: python -m pip install requests==2.32.3
+
+      - name: Prepare isolated validation copies
+        shell: bash
+        run: |
+          mkdir -p /tmp/phase3-validation
+          cp data/official-draws.json /tmp/phase3-validation/official-draws.json
+          cp data/draws.json /tmp/phase3-validation/draws.json
+          cp data/dlt-draws.json /tmp/phase3-validation/dlt-draws.json
+
+      - name: Fetch live official/third-party draw sources
+        run: |
+          python -c "from pathlib import Path; from tools.update_official_draws import run; raise SystemExit(run(Path('/tmp/phase3-validation/official-draws.json')))"
+
+      - name: Verify live source status and synchronize in temporary files
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path('/tmp/phase3-validation')
+          payload = json.loads((root / 'official-draws.json').read_text(encoding='utf-8'))
+          status = payload.get('meta', {}).get('sourceStatus', {})
+          draws = payload.get('draws', [])
+          for lottery, label in (('ssq', '双色球'), ('dlt', '大乐透')):
+              value = status.get(lottery)
+              if value not in ('ok', 'ok-third-party'):
+                  raise SystemExit(f'{label}实时数据源不可用：{value!r}')
+              rows = [item for item in draws if item.get('lottery') == lottery]
+              if not rows:
+                  raise SystemExit(f'{label}没有可验证的开奖记录')
+              print(f'{label}: sourceStatus={value}, latest={max(str(x["issue"]) for x in rows)}')
+
+          PY
+          python tools/sync_official_draws.py \
+            --official /tmp/phase3-validation/official-draws.json \
+            --ssq /tmp/phase3-validation/draws.json \
+            --dlt /tmp/phase3-validation/dlt-draws.json \
+            --count 30
+
+      - name: Verify synchronized historical datasets
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path('/tmp/phase3-validation')
+          official = json.loads((root / 'official-draws.json').read_text(encoding='utf-8'))
+          checks = (('ssq', 'draws.json'), ('dlt', 'dlt-draws.json'))
+          for lottery, filename in checks:
+              source_rows = [x for x in official['draws'] if x.get('lottery') == lottery]
+              target = json.loads((root / filename).read_text(encoding='utf-8'))
+              source_latest = max(str(x['issue']) for x in source_rows)
+              target_latest = max(str(x['issue']) for x in target['draws'])
+              if target_latest < source_latest:
+                  raise SystemExit(f'{lottery}: 历史数据未追上汇总数据（{target_latest} < {source_latest}）')
+              print(f'{lottery}: synchronized latest={target_latest}')
+          PY
