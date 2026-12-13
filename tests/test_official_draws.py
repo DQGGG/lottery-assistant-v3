@@ -1,6 +1,18 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
-from tools.update_official_draws import parse_dlt_item, parse_dlt_text_line, parse_money, parse_ssq_item, parse_ssq_text_line
+from tools.update_official_draws import (
+    fetch_ssq,
+    parse_dlt_item,
+    parse_dlt_text_line,
+    parse_money,
+    parse_ssq_item,
+    parse_ssq_text_line,
+    run,
+)
 
 
 class OfficialDrawParsingTests(unittest.TestCase):
@@ -100,6 +112,67 @@ class OfficialDrawParsingTests(unittest.TestCase):
         self.assertEqual(len(draw["prizes"]), 9)
         self.assertEqual(draw["prizes"][2], {"label": "三等奖", "amount": 10000, "winners": 1185})
         self.assertEqual(draw["prizes"][8], {"label": "九等奖", "amount": 5, "winners": 10225722})
+
+
+class OfficialSourceFallbackTests(unittest.TestCase):
+    def test_fetch_ssq_prefers_official_api(self):
+        official_row = {
+            "code": "2026143",
+            "date": "2026-12-13",
+            "red": "07,15,17,21,27,30",
+            "blue": "14",
+            "prizegrades": [{"type": "1", "typenum": "7", "typemoney": "8,309,356"}],
+        }
+        with patch("tools.update_official_draws.request_json", return_value={"result": [official_row]}) as request_json, \
+             patch("tools.update_official_draws.fetch_ssq_third_party") as fallback:
+            draws = fetch_ssq(object(), full_history=False)
+        self.assertEqual(draws[0]["source"], "中国福利彩票官网")
+        self.assertEqual(draws[0]["issue"], "2026143")
+        request_json.assert_called_once()
+        fallback.assert_not_called()
+
+    def test_fetch_ssq_falls_back_to_public_mirror(self):
+        mirror_draw = {
+            "lottery": "ssq",
+            "issue": "2026143",
+            "date": "2026-12-13",
+            "front": [7, 15, 17, 21, 27, 30],
+            "back": [14],
+            "prizes": [],
+            "source": "乐彩网第三方数据",
+            "sourceUrl": "https://data.17500.cn/ssq_asc.txt",
+            "officialUrl": "https://www.cwl.gov.cn/",
+        }
+        with patch("tools.update_official_draws.request_json", side_effect=RuntimeError("HTTP 567")), \
+             patch("tools.update_official_draws.fetch_ssq_third_party", return_value=[mirror_draw]) as fallback:
+            draws = fetch_ssq(object(), full_history=False)
+        self.assertEqual(draws, [mirror_draw])
+        fallback.assert_called_once()
+
+    def test_ssq_source_failure_does_not_block_dlt_update(self):
+        dlt_draw = {
+            "lottery": "dlt",
+            "issue": "26142",
+            "date": "2026-12-12",
+            "front": [13, 23, 28, 31, 35],
+            "back": [3, 9],
+            "prizes": [],
+            "source": "中国体育彩票官方接口",
+            "sourceUrl": "https://www.lottery.gov.cn/",
+            "officialUrl": "https://www.lottery.gov.cn/",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "official-draws.json"
+            with patch("tools.update_official_draws.make_session", return_value=object()), \
+                 patch("tools.update_official_draws.fetch_ssq", side_effect=RuntimeError("SSQ sources unavailable")), \
+                 patch("tools.update_official_draws.fetch_dlt", return_value=[dlt_draw]):
+                # Partial valid data is written, but the run must retain a failure status.
+                self.assertEqual(run(output), 1)
+            payload = json.loads(output.read_text(encoding="utf-8"))
+        self.assertEqual(payload["meta"]["sourceStatus"]["ssq"], "暂不可用，保留已有记录并在下次调度重试")
+        self.assertEqual(payload["meta"]["sourceStatus"]["dlt"], "ok")
+        self.assertEqual([item["issue"] for item in payload["draws"]], ["26142"])
+        self.assertFalse(payload["meta"]["fullHistory"])
 
 if __name__ == "__main__":
     unittest.main()

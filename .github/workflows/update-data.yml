@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: lottery-history-refresh
+  cancel-in-progress: false
+
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -29,17 +33,33 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install HTTP client
+        run: python -m pip install requests==2.32.3
+
       - name: Fetch latest SSQ draws
+        id: fetch_ssq
+        continue-on-error: true
         run: python tools/update_ssq.py --count 30
 
       - name: Fetch latest DLT draws
+        id: fetch_dlt
+        continue-on-error: true
         run: python tools/update_dlt.py --count 30
 
+      # 无论旧抓取步骤成功与否，都执行官方/免费备用源同步。
+      - name: Sync latest official/fallback draw records
+        id: sync_official
+        if: ${{ !cancelled() }}
+        run: python tools/sync_official_draws.py --count 30
+
+      # 即使某个抓取步骤失败，也先提交其他成功来源产生的有效更新。
       - name: Commit & push if changed
+        id: commit_data
+        if: ${{ !cancelled() && steps.sync_official.outcome == 'success' }}
         shell: bash
         run: |
-          if [ -z "$(git status --porcelain)" ]; then
-            echo "no changes"
+          if [ -z "$(git status --porcelain -- data/draws.json data/draws.js data/dlt-draws.json data/dlt-draws.js)" ]; then
+            echo "no lottery history changes"
             exit 0
           fi
           ssq_issue="$(python -c "import json; d=json.load(open('data/draws.json','r',encoding='utf-8')); print(d['draws'][-1]['issue'])")"
@@ -48,4 +68,34 @@ jobs:
           git config user.email "ssq-data-bot@users.noreply.github.com"
           git add data/draws.json data/draws.js data/dlt-draws.json data/dlt-draws.js
           git commit -m "chore(data): update lottery data ssq ${ssq_issue} dlt ${dlt_issue}"
-          git push
+          for attempt in 1 2 3; do
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            if git push origin "$GITHUB_REF_NAME"; then
+              exit 0
+            fi
+            echo "Push attempt $attempt failed; retrying after rebase."
+            sleep 2
+          done
+          echo "Unable to push data update after 3 attempts."
+          exit 1
+
+      # 保留失败信号，避免工作流把部分源失败误报为完全成功。
+      - name: Report source fetch results
+        if: always()
+        shell: bash
+        env:
+          SSQ_OUTCOME: ${{ steps.fetch_ssq.outcome }}
+          DLT_OUTCOME: ${{ steps.fetch_dlt.outcome }}
+          SYNC_OUTCOME: ${{ steps.sync_official.outcome }}
+        run: |
+          echo "SSQ legacy fetch: $SSQ_OUTCOME"
+          echo "DLT legacy fetch: $DLT_OUTCOME"
+          echo "Official/fallback sync: $SYNC_OUTCOME"
+          if [ "$SYNC_OUTCOME" != "success" ]; then
+            echo "Official/fallback sync failed; inspect logs before trusting this run."
+            exit 1
+          fi
+          if [ "$SSQ_OUTCOME" != "success" ] || [ "$DLT_OUTCOME" != "success" ]; then
+            echo "One or more legacy sources failed; official/fallback sync was still executed."
+            exit 1
+          fi
