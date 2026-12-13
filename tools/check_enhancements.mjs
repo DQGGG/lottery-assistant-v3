@@ -54,19 +54,19 @@ try {
     }
     if (url.includes("ssq_asc.txt")) {
       const row = ["2026123", "2026-12-10", "01", "02", "03", "04", "05", "06", "07", ...Array(20).fill("0")].join(" ");
-      request.respond({ status: 200, contentType: "text/plain", headers: { "Access-Control-Allow-Origin": "*" }, body: row + "\n" }).catch(() => {});
+      request.respond({ status: 200, contentType: "text/plain", headers: { "Access-Control-Allow-Origin": `http://127.0.0.1:${PORT}`, "Access-Control-Allow-Credentials": "true" }, body: row + "\n" }).catch(() => {});
       return;
     }
     if (url.includes("dlt_asc.txt")) {
       const row = ["26123", "2026-12-10", "01", "02", "03", "04", "05", "06", "07", ...Array(23).fill("0")].join(" ");
-      request.respond({ status: 200, contentType: "text/plain", headers: { "Access-Control-Allow-Origin": "*" }, body: row + "\n" }).catch(() => {});
+      request.respond({ status: 200, contentType: "text/plain", headers: { "Access-Control-Allow-Origin": `http://127.0.0.1:${PORT}`, "Access-Control-Allow-Credentials": "true" }, body: row + "\n" }).catch(() => {});
       return;
     }
     if (url.includes("cwl.gov.cn")) {
       request.respond({
         status: 200,
         contentType: "application/json",
-        headers: { "Access-Control-Allow-Origin": "*" },
+        headers: { "Access-Control-Allow-Origin": `http://127.0.0.1:${PORT}`, "Access-Control-Allow-Credentials": "true" },
         body: JSON.stringify({ result: [{
           code: "2026123", date: "2026-12-10",
           red: "01,02,03,04,05,06", blue: "07",
@@ -79,7 +79,7 @@ try {
       request.respond({
         status: 200,
         contentType: "application/json",
-        headers: { "Access-Control-Allow-Origin": "*" },
+        headers: { "Access-Control-Allow-Origin": `http://127.0.0.1:${PORT}`, "Access-Control-Allow-Credentials": "true" },
         body: JSON.stringify({ value: { list: [{
           lotteryDrawNum: "26123", lotteryDrawTime: "2026-12-10",
           lotteryUnsortDrawresult: "01 02 03 04 05 06 07",
