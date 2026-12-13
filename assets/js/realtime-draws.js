@@ -11,26 +11,24 @@ const HEADERS = {
 };
 
 async function getText(url, headers = {}) {
-  // CapacitorHttp is exposed by the native bridge in the installed Android app.
-  // Browser/Puppeteer builds deliberately do not issue cross-origin requests:
-  // these providers do not grant browser CORS access.
-  const nativeHttp = globalThis.Capacitor?.Plugins?.CapacitorHttp || globalThis.CapacitorHttp;
-  if (!nativeHttp?.get) {
+  // CapacitorHttp is configured to patch fetch on native Android. Using the
+  // patched Fetch API avoids depending on undocumented global plugin exports.
+  // CapacitorCookies is enabled so the official SSQ session cookie is shared.
+  if (!globalThis.Capacitor?.isNativePlatform?.()) {
     throw new Error("实时开奖抓取需要安装原生 Android 版；网页环境受数据源跨域策略限制");
   }
-  const response = await nativeHttp.get({
-    url,
+  const response = await fetch(url, {
+    method: "GET",
     headers: { ...HEADERS, ...headers },
-    responseType: "text",
-    connectTimeout: 15000,
-    readTimeout: 25000,
+    credentials: "include",
+    cache: "no-store",
   });
-  if (!response || response.status < 200 || response.status >= 300) {
+  if (!response || !response.ok) {
     throw new Error(`HTTP ${response?.status || "无响应"} ${new URL(url).hostname}`);
   }
-  if (typeof response.data === "string") return response.data;
-  if (response.data == null) throw new Error("数据源返回空内容");
-  return JSON.stringify(response.data);
+  const raw = await response.text();
+  if (!raw) throw new Error("数据源返回空内容");
+  return raw;
 }
 async function getJson(url, headers = {}) {
   const raw = await getText(url, headers);
