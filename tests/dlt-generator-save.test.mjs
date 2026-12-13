@@ -10,9 +10,9 @@ test("DLT generator save uses DLT-specific UI cleanup helpers", async () => {
   assert.notEqual(end, -1, "DLT save handler boundary exists");
 
   const handler = source.slice(start, end);
-  assert.match(handler, /localStorage\\.setItem\\(key, JSON\\.stringify\\(history\\)\\)/);
-  assert.match(handler, /setDltGenDiagnostics\\("\\s*"\\)/);
-  assert.match(handler, /renderDltSamplerDiagnostics\\(null\\)/);
-  assert.doesNotMatch(handler, /\\bsetGenDiagnostics\\s*\\(/);
-  assert.doesNotMatch(handler, /\\brenderSamplerDiagnostics\\s*\\(/);
+  assert.match(handler, /localStorage\.setItem\(key, JSON\.stringify\(history\)\)/);
+  assert.match(handler, /setDltGenDiagnostics\("\s*"\)/);
+  assert.match(handler, /renderDltSamplerDiagnostics\(null\)/);
+  assert.doesNotMatch(handler, /\bsetGenDiagnostics\s*\(/);
+  assert.doesNotMatch(handler, /\brenderSamplerDiagnostics\s*\(/);
 });
