@@ -58,7 +58,7 @@ function parseOfficialMoney(value) {
   const amount = Number(raw);
   return Number.isFinite(amount) && amount >= 0 ? amount : null;
 }
-function parseSsqPrizes(item) {
+export function parseSsqPrizes(item) {
   if (!Array.isArray(item.prizegrades)) return [];
   return item.prizegrades.flatMap((p) => {
     const level = Number(p.type);
@@ -66,7 +66,7 @@ function parseSsqPrizes(item) {
     return [{ level, amount: parseOfficialMoney(p.typemoney), winners: parseOfficialMoney(p.typenum) }];
   });
 }
-function parseDltPrizes(item) {
+export function parseDltPrizes(item) {
   if (!Array.isArray(item.prizeLevelList)) return [];
   return item.prizeLevelList.flatMap((p) => {
     const label = String(p.prizeLevel || "").trim();
