@@ -21,7 +21,7 @@ for (let i = open; i < gradle.length; i += 1) {
 }
 if (close < 0) throw new Error('buildTypes 配置块不完整。');
 const body = gradle.slice(open + 1, close);
-if (/debug\s*\{[^}]*applicationIdSuffix\s+["']\.realtime-test["']/.test(body)) {
+if (/debug\s*\{[^}]*applicationIdSuffix\s+["']\.realtimetest["']/.test(body)) {
   console.log('Realtime test applicationIdSuffix already configured.');
 } else {
   const debugStart = body.search(/\bdebug\s*\{/);
@@ -42,15 +42,15 @@ if (/debug\s*\{[^}]*applicationIdSuffix\s+["']\.realtime-test["']/.test(body)) {
       .replace(/^\s*versionNameSuffix\b[^\r\n]*(?:\r?\n|$)/gm, '');
     const suffix = updated.endsWith('\n') ? '' : '\n';
     const nextDebugBody = updated + suffix +
-      '            applicationIdSuffix ".realtime-test"\n' +
-      '            versionNameSuffix "-realtime-test"\n';
+      '            applicationIdSuffix ".realtimetest"\n' +
+      '            versionNameSuffix "-realtimetest"\n';
     const nextBody = body.slice(0, brace + 1) + nextDebugBody + body.slice(end);
     gradle = gradle.slice(0, open + 1) + nextBody + gradle.slice(close);
   } else {
     gradle = gradle.slice(0, close) +
       '\n        debug {\n' +
-      '            applicationIdSuffix ".realtime-test"\n' +
-      '            versionNameSuffix "-realtime-test"\n' +
+      '            applicationIdSuffix ".realtimetest"\n' +
+      '            versionNameSuffix "-realtimetest"\n' +
       '        }\n' + gradle.slice(close);
   }
   fs.writeFileSync(gradlePath, gradle);
@@ -61,4 +61,4 @@ if (!/<string name="app_name">/.test(strings)) throw new Error('strings.xml 中�
 strings = strings.replace(/(<string name="app_name">)[\s\S]*?(<\/string>)/,
   '$1彩票助手 3.0 实时测试版$2');
 fs.writeFileSync(stringsPath, strings);
-console.log('Configured isolated test APK: applicationId suffix .realtime-test; visible app name marked as test.');
+console.log('Configured isolated test APK: applicationId suffix .realtimetest; visible app name marked as test.');
