@@ -52,6 +52,8 @@ jobs:
         run: npm run prepare:capacitor
       - name: Generate native Android project
         run: npx cap add android
+      - name: Set up Gradle dependency cache
+        uses: gradle/actions/setup-gradle@v4
       - name: Validate release inputs and signing secrets
         shell: bash
         run: |
