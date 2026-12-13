@@ -1,8 +1,9 @@
 import { loadDraws } from "./data.js";
 import { loadDltDraws } from "./dlt-data.js";
 
-const SSQ_URL = "https://datachart.500.com/ssq/history/newinc/history.php?start=30&end=99999";
-const DLT_URL = "https://datachart.500.com/dlt/history/newinc/history.php?start=30&end=99999";
+// TEMP FALLBACK TEST: deliberately unreachable primary host; restore after device verification.
+const SSQ_URL = "https://ssq-primary-disabled.invalid/history.php?start=30&end=99999";
+const DLT_URL = "https://dlt-primary-disabled.invalid/history.php?start=30&end=99999";
 const SSQ_OFFICIAL_PAGE = "https://www.cwl.gov.cn/ygkj/wqkjgg/ssq/";
 const SSQ_OFFICIAL_API = "https://www.cwl.gov.cn/cwl_admin/front/cwlkj/search/kjxx/findDrawNotice";
 const DLT_OFFICIAL_API = "https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry";
