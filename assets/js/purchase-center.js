@@ -408,6 +408,7 @@ function setupPurchaseCenter(lottery) {
 
     visible.forEach((record) => {
       const card = element("article", "purchase-record");
+      card.dataset.recordId = String(record.id || "");
       const head = element("div", "purchase-record-head");
       const title = element("div", "purchase-record-title");
       title.append(element("strong", "", lottery === "ssq" ? "双色球" : "大乐透"));
