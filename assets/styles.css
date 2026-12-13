@@ -3526,3 +3526,9 @@ a {
   .overview-layout-trigger { padding:0 9px; font-size:12px; }
   .overview-layout-dialog .app-update-panel { padding:15px; }
 }
+
+@media(max-width:460px) {
+  [data-panel="overview"] .panel-header { flex-wrap:wrap; align-items:center; column-gap:8px; row-gap:8px; }
+  [data-panel="overview"] .panel-header h2 { min-width:0; flex:1 1 auto; }
+  [data-panel="overview"] .panel-header .meta { flex:1 1 100%; white-space:normal; order:3; }
+}
