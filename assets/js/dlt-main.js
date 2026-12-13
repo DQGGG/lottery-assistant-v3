@@ -6,6 +6,8 @@ import { parseTicketCandidates } from "./purchase-center-domain.js";
 import { loadDltDraws, readDltEmbedded } from "./dlt-data.js";
 import { refreshLiveDraws } from "./realtime-draws.js";
 import { setupAppDataMigration } from "./app-data-migration.js";
+import { setupPersonalization } from "./personalization.js";
+setupPersonalization();
 import { DLT_CONFIG } from "./lottery-config.js";
 import {
   zoneFreq, zoneCurrentMiss, topNFromFreq, zoneMissStats, zoneMissStatsWithSignificance, buildZoneTrend,
