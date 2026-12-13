@@ -915,7 +915,7 @@ if (input.checked) {
       });
     });
                 box.querySelectorAll("[data-delete-ticket-batch]").forEach(btn => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         const keepOpen = btn.closest("details")?.open ?? false;
         const batchId = Number(btn.dataset.deleteTicketBatch);
         const ticketIndex = Number(btn.dataset.deleteTicketIndex);
