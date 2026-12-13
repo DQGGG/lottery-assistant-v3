@@ -169,6 +169,12 @@ export function transferPurchasedHistoryTickets(lottery, amountProvider, additio
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(purchases)); } catch (_) {}
     return { ok: false, message: "保存失败，未完成转入；请检查本机存储空间。" };
   }
+  // Notify the already-mounted purchase center so transferred tickets appear immediately.
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new window.CustomEvent("lottery-assistant:purchase-records-updated", {
+      detail: { lottery, source: "history-transfer" },
+    }));
+  }
   return { ok: true, count: transferredCount, message: `已转入 ${transferredCount} 注购买记录，选号历史中的对应号码已移除。` };
 }
 
@@ -552,6 +558,17 @@ function setupPurchaseCenter(lottery) {
       });
       render();
     });
+  });
+
+  window.addEventListener("lottery-assistant:purchase-records-updated", (event) => {
+    if (event.detail?.lottery !== lottery) return;
+    activeFilter = "全部记录";
+    root.querySelectorAll("[data-purchase-filter]").forEach((button) => {
+      const active = button.dataset.purchaseFilter === activeFilter;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+    render();
   });
 
   form.addEventListener("submit", (event) => {
