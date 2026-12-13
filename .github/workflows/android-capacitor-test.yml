@@ -1,9 +1,16 @@
-# Trigger a fresh build to validate repository signing secrets.
-name: Android Capacitor Build
+# Automated validation only: this workflow never reads signing secrets or creates release APKs.
+name: Android Capacitor Test
 
 on:
   push:
-    branches: ["test/capacitor-native-poc"]
+    branches: ["main", "native/production-mainline"]
+    paths:
+      - "capacitor.config.ts"
+      - "package.json"
+      - "tools/prepare_capacitor.mjs"
+      - "tools/configure_android_release.mjs"
+      - ".github/workflows/android-capacitor-test.yml"
+      - ".github/workflows/android-capacitor-release.yml"
   pull_request:
     branches: ["main"]
     paths:
@@ -12,21 +19,15 @@ on:
       - "tools/prepare_capacitor.mjs"
       - "tools/configure_android_release.mjs"
       - ".github/workflows/android-capacitor-test.yml"
+      - ".github/workflows/android-capacitor-release.yml"
   workflow_dispatch: {}
 
 permissions:
   contents: read
 
 jobs:
-  build-android:
+  build-debug:
     runs-on: ubuntu-latest
-    env:
-      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      APP_VERSION_CODE: "302"
-      APP_VERSION_NAME: "3.0.2"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -56,50 +57,3 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
-      - name: Prepare release signing
-        id: signing
-        shell: bash
-        run: |
-          if [[ -z "$ANDROID_KEYSTORE_BASE64" || -z "$ANDROID_KEYSTORE_PASSWORD" || -z "$ANDROID_KEY_ALIAS" || -z "$ANDROID_KEY_PASSWORD" ]]; then
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "Release signing secrets are not configured; signed release build skipped." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release.keystore
-          echo "Checking JKS store password, alias, and private-key password without printing secrets..."
-          cat > /tmp/VerifyKeystore.java <<'JAVA'
-          import java.io.FileInputStream;
-          import java.security.Key;
-          import java.security.KeyStore;
-          import java.security.PrivateKey;
-          public class VerifyKeystore {
-            public static void main(String[] args) throws Exception {
-              String path = args[0];
-              String alias = System.getenv("ANDROID_KEY_ALIAS");
-              char[] storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD").toCharArray();
-              char[] keyPassword = System.getenv("ANDROID_KEY_PASSWORD").toCharArray();
-              KeyStore ks = KeyStore.getInstance("JKS");
-              try (FileInputStream in = new FileInputStream(path)) { ks.load(in, storePassword); }
-              if (!ks.containsAlias(alias)) throw new IllegalStateException("KEY_ALIAS_NOT_FOUND");
-              if (!ks.isKeyEntry(alias)) throw new IllegalStateException("ALIAS_IS_NOT_PRIVATE_KEY_ENTRY");
-              Key key = ks.getKey(alias, keyPassword);
-              if (!(key instanceof PrivateKey)) throw new IllegalStateException("PRIVATE_KEY_NOT_READABLE");
-              System.out.println("KEYSTORE_VALID: JKS, alias exists, private key readable.");
-            }
-          }
-          JAVA
-          javac /tmp/VerifyKeystore.java
-          java -cp /tmp VerifyKeystore android/app/release.keystore
-          node tools/configure_android_release.mjs
-          echo "ready=true" >> "$GITHUB_OUTPUT"
-      - name: Build signed release APK
-        if: steps.signing.outputs.ready == 'true'
-        run: cd android && ./gradlew assembleRelease
-      - name: Upload signed release APK
-        if: steps.signing.outputs.ready == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: lottery-assistant-native-release
-          path: android/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
-          retention-days: 14
