@@ -433,7 +433,7 @@ def run(path: Path = OUTPUT) -> int:
         and old_meta.get("sourceStatus") == next_source_status
     ):
         print("no_update: source records unchanged (" + str(len(merged)) + " records)")
-        return 0
+        return 1 if ssq_error or dlt_error else 0
 
     document = {
         "meta": {
@@ -460,6 +460,7 @@ def run(path: Path = OUTPUT) -> int:
         if dlt_error:
             failed.append("大乐透")
         print("partial_success: " + "、".join(failed) + "数据源暂不可用；已保留已有记录并将在下次调度重试")
+        return 1
     return 0
 
 if __name__ == "__main__":
