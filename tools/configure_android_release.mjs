@@ -135,7 +135,7 @@ source = updateBlock(source, 'android', 'defaultConfig', body => {
     const buildTypesBlock = findBlock(source, 'buildTypes', androidBlock.open + 1, androidBlock.close);
     const insertionPoint = buildTypesBlock ? buildTypesBlock.start : androidBlock.close;
     source = source.slice(0, insertionPoint) +
-      '    signingConfigs {\\n    }\\n\\n' + source.slice(insertionPoint);
+      '    signingConfigs {\n    }\n\n' + source.slice(insertionPoint);
   }
 }
 
