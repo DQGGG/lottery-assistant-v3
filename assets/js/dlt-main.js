@@ -4,6 +4,7 @@ const \u0024\u0024 = queryAll;
 import { setupPurchaseCenter, transferPurchasedHistoryTickets } from "./purchase-center.js";
 import { parseTicketCandidates } from "./purchase-center-domain.js";
 import { loadDltDraws, readDltEmbedded } from "./dlt-data.js";
+import { refreshLiveDraws } from "./realtime-draws.js";
 import { setupAppDataMigration } from "./app-data-migration.js";
 import { DLT_CONFIG } from "./lottery-config.js";
 import {
@@ -1117,7 +1118,8 @@ function dltRefreshSuccessMessage(source, meta, draws) {
 async function onRefresh() {
   setRefreshLoading(true);
   try {
-    const { meta, draws, source } = await loadDltDraws({ noCache: true });
+    const cached = await loadDltDraws({ noCache: true });
+    const { meta, draws, source } = await refreshLiveDraws("dlt", cached.draws);
     state.meta = meta;
     state.draws = draws;
     state.winSize = readDltWinSize();
