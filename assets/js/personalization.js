@@ -81,7 +81,7 @@ export function setupPersonalization() {
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
   });
-  applyPreferences(readPreferences());
+  window.addEventListener("load", () => applyPreferences(readPreferences()), { once: true });
 }
 
 function renderDialog(dialog, initial) {
