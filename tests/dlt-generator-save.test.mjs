@@ -14,5 +14,20 @@ test("DLT generator save uses DLT-specific UI cleanup helpers", async () => {
   assert.match(handler, /setDltGenDiagnostics\("\s*"\)/);
   assert.match(handler, /renderDltSamplerDiagnostics\(null\)/);
   assert.doesNotMatch(handler, /\bsetGenDiagnostics\s*\(/);
-  assert.doesNotMatch(handler, /\brenderSamplerDiagnostics\s*\(/);
+  assert.doesNotMatch(handler, /\\brenderSamplerDiagnostics\\s*\\(/);
+});
+
+test("DLT save button follows the same generated-ticket lifecycle as SSQ", async () => {
+  const source = await readFile(new URL("../assets/js/dlt-main.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../dlt.html", import.meta.url), "utf8");
+  const legacyStart = source.indexOf("function runLegacyGenerator(");
+  const advancedStart = source.indexOf("function runAdvancedGenerator(");
+  const copyStart = source.indexOf("async function onCopyAll()");
+  const catchStart = source.indexOf("} catch (e) {", source.indexOf("function onGenerate()"));
+  const catchEnd = source.indexOf("\\n  }", catchStart);
+  assert.match(html, /id="btnSaveTickets"[^>]*disabled/);
+  assert.match(source.slice(legacyStart, advancedStart), /#btnSaveTickets"\\)\\.disabled = result\\.tickets\\.length === 0/);
+  assert.match(source.slice(advancedStart, copyStart), /#btnSaveTickets"\\)\\.disabled = result\\.tickets\\.length === 0/);
+  assert.match(source.slice(catchStart, catchEnd), /saveBtn\\.disabled = true/);
+  assert.match(source.slice(source.indexOf("function onSaveDltTickets()"), source.indexOf("function ensureDltTicketIds")), /#btnSaveTickets"\\)\\.disabled = true/);
 });
