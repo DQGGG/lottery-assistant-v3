@@ -13,6 +13,10 @@ const STORAGE_KEYS = [
   "dlt-lstm-default",
   "ssq-lstm-model-v2",
   "dlt-lstm-model-v1",
+  "lottery-assistant-v3-ssq-auto-refresh-at",
+  "lottery-assistant-v3-ssq-refresh-cache",
+  "lottery-assistant-v3-dlt-auto-refresh-at",
+  "lottery-assistant-v3-dlt-refresh-cache",
 ];
 
 function bytesToBase64(bytes) {
