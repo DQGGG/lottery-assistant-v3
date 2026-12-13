@@ -1,0 +1,18 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validateDraw, mergeConfirmedDraws } from "../assets/js/realtime-draws.js";
+
+test("validates SSQ/DLT ranges and counts", () => {
+  assert.equal(validateDraw({issue:"2026143",date:"2026-12-13",front:[7,15,17,21,27,30],back:[14]},"ssq").front.length,6);
+  assert.throws(()=>validateDraw({issue:"2026143",date:"2026-12-13",front:[7,15,17,21,27,34],back:[14]},"ssq"));
+  assert.equal(validateDraw({issue:"26143",date:"2026-12-13",front:[1,2,3,4,5],back:[6,7]},"dlt").back.length,2);
+});
+test("merges only two-source matching latest issue", () => {
+  const a={issue:"2026143",date:"2026-12-13",front:[7,15,17,21,27,30],back:[14]};
+  const b={...a,source:"official"};
+  const result=mergeConfirmedDraws([], [{name:"official",rows:[a]},{name:"mirror",rows:[b]}],"ssq");
+  assert.equal(result.draws.length,1);
+  assert.equal(result.latest.verified,true);
+  assert.throws(()=>mergeConfirmedDraws([], [{name:"official",rows:[a]}],"ssq"),/只有一个来源/);
+  assert.throws(()=>mergeConfirmedDraws([], [{name:"official",rows:[a]},{name:"mirror",rows:[{...b,back:[13]}]}],"ssq"),/号码不一致/);
+});
