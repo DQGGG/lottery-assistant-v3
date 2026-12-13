@@ -27,6 +27,8 @@ on:
       - "tools/prepare_capacitor.mjs"
       - "tools/configure_android_release.mjs"
       - "tools/configure_android_updater.mjs"
+      - "tools/configure_android_splash.mjs"
+      - "assets/native/splash.jpg"
       - "assets/js/app-updater.js"
       - "assets/styles.css"
       - "index.html"
