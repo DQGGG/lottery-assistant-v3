@@ -412,14 +412,32 @@ a {
   text-transform: uppercase;
 }
 .brand-text .name {
-  font-family: var(--serif);
-  font-style: italic;
-  font-weight: 500;
-  font-size: 18px;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  padding: 0 10px;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-family: inherit;
+  font-style: normal;
+  font-weight: 600;
+  font-size: 15px;
   letter-spacing: 0;
-  line-height: 1.1;
-  color: var(--text);
+  line-height: 1;
+  text-decoration: none;
+  transition: all var(--t-fast) var(--ease-out);
 }
+.brand:hover .brand-text .name {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--stroke-2);
+  transform: translateY(-1px);
+}
+.brand:active .brand-text .name { transform: scale(0.96); }
 
 /* —— Tabs —— 编号化 chapter 切换 —— */
 .tabs {
