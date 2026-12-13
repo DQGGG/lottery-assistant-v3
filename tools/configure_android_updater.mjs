@@ -21,12 +21,13 @@ import android.app.DownloadManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.Settings;
-import android.webkit.MimeTypeMap;
 
 import androidx.core.content.FileProvider;
 
@@ -37,6 +38,8 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.io.File;
+import java.security.MessageDigest;
+import java.util.Locale;
 
 @CapacitorPlugin(name = "AppUpdater")
 public class AppUpdaterPlugin extends Plugin {
@@ -157,7 +160,45 @@ public class AppUpdaterPlugin extends Plugin {
                 call.reject("更新包尚未下载完成");
                 return;
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getContext().getPackageManager().canRequestPackageInstalls()) {
+
+            // Verify package identity, monotonic versionCode, and the already-approved release signing certificate.
+            PackageManager packageManager = getContext().getPackageManager();
+            int archiveFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+            PackageInfo archiveInfo = packageManager.getPackageArchiveInfo(apk.getAbsolutePath(), archiveFlags);
+            if (archiveInfo == null || !"com.dqggg.lotteryassistant.mobile".equals(archiveInfo.packageName)) {
+                call.reject("更新包的应用身份不匹配，已阻止安装");
+                return;
+            }
+            PackageInfo installedInfo = packageManager.getPackageInfo(getContext().getPackageName(), 0);
+            long downloadedVersionCode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                ? archiveInfo.getLongVersionCode() : archiveInfo.versionCode;
+            long installedVersionCode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                ? installedInfo.getLongVersionCode() : installedInfo.versionCode;
+            if (downloadedVersionCode <= installedVersionCode) {
+                call.reject("更新包版本号没有高于当前安装版本，已阻止降级");
+                return;
+            }
+            Signature[] signatures = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                ? archiveInfo.signingInfo.getApkContentsSigners() : archiveInfo.signatures;
+            boolean approvedCertificate = false;
+            if (signatures != null) {
+                for (Signature signature : signatures) {
+                    byte[] digest = MessageDigest.getInstance("SHA-256").digest(signature.toByteArray());
+                    StringBuilder fingerprint = new StringBuilder();
+                    for (byte value : digest) fingerprint.append(String.format(Locale.US, "%02x", value & 0xff));
+                    if ("34565c3bc04c2367a62c8cbfedb85f1fe02f216b4d9a8aa430eeb24d8c1bcb72".equals(fingerprint.toString())) {
+                        approvedCertificate = true;
+                        break;
+                    }
+                }
+            }
+            if (!approvedCertificate) {
+                call.reject("APK 签名与彩票助手正式版签名不一致，已阻止安装");
+                return;
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
                 Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:" + getContext().getPackageName()));
                 settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
