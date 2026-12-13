@@ -45,17 +45,27 @@ try {
       const checkbox = row.querySelector('input[type="checkbox"]');
       checkbox.checked = false;
       checkbox.dispatchEvent(new Event("change", { bubbles: true }));
+      const trendRow = [...document.querySelectorAll("[data-list] .personalization-item")]
+        .find((item) => item.textContent.includes("走势图"));
+      trendRow?.querySelector('button[aria-label="下移走势图"]')?.click();
       document.querySelector("[data-save]").click();
       const tab = document.querySelector('.tabs [data-tab="distribution"]');
       const panel = document.querySelector('[data-panel="distribution"]');
-      return !!tab?.hidden && !!panel?.hidden &&
-        JSON.parse(localStorage.getItem("lottery-assistant-personalization-v1") || "{}").hiddenTabs.includes("distribution");
+      const navIds = [...document.querySelectorAll(".tabs [data-tab]")].map((item) => item.dataset.tab);
+      const saved = JSON.parse(localStorage.getItem("lottery-assistant-personalization-v1") || "{}");
+      return !!tab?.hidden && !!panel?.hidden && saved.hiddenTabs.includes("distribution") &&
+        navIds.indexOf("trend") > navIds.indexOf("insight");
     });
     assert(hideResult, path + " 隐藏模块并保存到本机");
 
     await page.reload({ waitUntil: "networkidle2" });
     await page.waitForFunction(() => document.querySelector('.tabs [data-tab="distribution"]')?.hidden === true);
-    assert(true, path + " 刷新后仍保留个性化布局");
+    const persistedOrder = await page.evaluate(() => {
+      const ids = [...document.querySelectorAll(".tabs [data-tab]")].map((item) => item.dataset.tab);
+      return ids.indexOf("trend") > ids.indexOf("insight");
+    });
+    assert(persistedOrder, path + " 刷新后仍保留模块顺序");
+    assert(true, path + " 刷新后仍保留隐藏设置");
 
     await page.click("#btnGithub");
     await page.waitForSelector("#personalizationDialog[open]");
