@@ -1058,6 +1058,48 @@ function onRunBacktest() {
 
 function onSearch() { renderDataTable(); }
 
+
+const DLT_AUTO_REFRESH_KEY = "lottery-assistant-v3-dlt-auto-refresh-at";
+const DLT_REFRESH_CACHE_KEY = "lottery-assistant-v3-dlt-refresh-cache";
+const DLT_AUTO_REFRESH_INTERVAL_MS = 3 * 60 * 60 * 1000;
+
+function readDltRefreshCache() {
+  try {
+    const value = JSON.parse(localStorage.getItem(DLT_REFRESH_CACHE_KEY) || "null");
+    return value && Array.isArray(value.draws) && value.draws.length ? value : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function writeDltRefreshCache(payload) {
+  try {
+    localStorage.setItem(DLT_REFRESH_CACHE_KEY, JSON.stringify({ ...payload, savedAt: Date.now() }));
+  } catch (_) {}
+}
+
+function dltAutoRefreshIsDue(cache) {
+  if (!cache) return true;
+  try {
+    const last = Number(localStorage.getItem(DLT_AUTO_REFRESH_KEY) || 0);
+    return !Number.isFinite(last) || last <= 0 || Date.now() - last >= DLT_AUTO_REFRESH_INTERVAL_MS;
+  } catch (_) {
+    return true;
+  }
+}
+
+function markDltAutoRefreshSuccess() {
+  try { localStorage.setItem(DLT_AUTO_REFRESH_KEY, String(Date.now())); } catch (_) {}
+}
+
+function dltRefreshSuccessMessage(source, meta, draws) {
+  const sourceLabel = source === "embedded"
+    ? "备用源：内置数据"
+    : "主源：" + (meta?.source || "在线数据");
+  const latest = draws?.[draws.length - 1];
+  return `大乐透刷新成功\\n来自${sourceLabel}\\n最新一期：${latest?.issue || "暂无"}`;
+}
+
 function countNewDltDraws(previousDraws, nextDraws) {
   const previousIssues = new Set((previousDraws || []).map((draw) => String(draw.issue)));
   return (nextDraws || []).filter((draw) => !previousIssues.has(String(draw.issue))).length;
@@ -1078,7 +1120,8 @@ async function onRefresh() {
     computeStats();
     renderAll();
     updateDltLstmDraws(draws);
-    toast("刷新完成 · 大乐透成功｜" + dltRefreshSourceLabel(source, meta) + "｜新增 " + countNewDltDraws(previousDraws, draws) + " 期");
+    writeDltRefreshCache({ meta, draws, source });
+    toast(dltRefreshSuccessMessage(source, meta, draws), 3000);
   } catch (err) {
     toast(`刷新失败：${err.message || err}`);
   } finally {
@@ -1181,8 +1224,30 @@ async function main() {
   setupPurchaseCenter("dlt");
   setupTheme();
   try {
-    const previousDraws = readDltEmbedded()?.draws || [];
-    const { meta, draws, source, fetchError } = await loadDltDraws({ noCache: true });
+    const cached = readDltRefreshCache();
+    const shouldRefresh = dltAutoRefreshIsDue(cached);
+    let loaded;
+    let autoRefreshError = null;
+    let didAutoRefresh = false;
+
+    if (shouldRefresh) {
+      try {
+        loaded = await loadDltDraws({ noCache: true });
+        writeDltRefreshCache(loaded);
+        markDltAutoRefreshSuccess();
+        didAutoRefresh = true;
+      } catch (error) {
+        autoRefreshError = error;
+        const embedded = readDltEmbedded();
+        loaded = cached || (embedded ? { ...embedded, source: "embedded" } : null);
+        if (!loaded) throw error;
+        loaded = { ...loaded, fetchError: error };
+      }
+    } else {
+      loaded = cached;
+    }
+
+    const { meta, draws, source, fetchError } = loaded;
     if (!draws.length) throw new Error("数据为空");
     state.meta = meta;
     state.draws = draws;
@@ -1195,7 +1260,11 @@ async function main() {
     renderBettingPanel({ container: document.querySelector("#rationalBettingBody"), lottery: "dlt" });
     renderPrizePanel();
     showDltDataSourceBanner(source, fetchError);
-    toast("自动刷新完成 · 大乐透成功｜" + dltRefreshSourceLabel(source, meta) + "｜新增 " + countNewDltDraws(previousDraws, draws) + " 期");
+    if (didAutoRefresh) {
+      toast(dltRefreshSuccessMessage(source, meta, draws), 3000);
+    } else if (autoRefreshError) {
+      toast(`大乐透自动刷新失败\\n当前显示缓存数据\\n${autoRefreshError.message || autoRefreshError}`, 3000);
+    }
     startCountdown();
   } catch (err) {
     toast("自动刷新失败 · 大乐透｜" + (err.message || err));
