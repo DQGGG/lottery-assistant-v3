@@ -184,6 +184,15 @@ try {
     report: document.querySelector("#ticketAnalysis")?.textContent || "",
   }));
   await page.evaluate(() => document.querySelector("#btnSaveManualTicket")?.click());
+  const ssqEntryDebug = await page.evaluate(() => ({
+    formExists: !!document.querySelector("#purchaseEntryForm"),
+    formHidden: document.querySelector("#purchaseEntryForm")?.hidden,
+    activeTab: document.querySelector("#tab-purchase-center")?.getAttribute("aria-selected"),
+    activePanel: document.querySelector("#panel-purchase-center")?.className,
+    number: document.querySelector("#purchaseEntryLines [data-number]")?.value,
+    source: document.querySelector("#purchaseSource")?.value,
+  }));
+  console.log("  purchase entry debug:", JSON.stringify(ssqEntryDebug));
   await page.waitForFunction(() => !document.querySelector("#purchaseEntryForm")?.hidden, { timeout: 10000 });
   const ssqSave = await page.evaluate(() => ({
     number: document.querySelector("#purchaseEntryLines [data-number]")?.value,
