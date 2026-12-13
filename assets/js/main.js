@@ -1063,7 +1063,7 @@ function markAutoRefreshSuccess(key) {
 function refreshSuccessMessage(lottery, source, meta, draws) {
   const sources = source === "embedded"
     ? ["备用源：内置数据"]
-    : String(meta?.source || "在线数据").split(/\\s*\\+\\s*/).filter(Boolean);
+    : String(meta?.source || "在线数据").split(/\s*\+\s*/).filter(Boolean);
   const latest = draws?.[draws.length - 1];
   const sourceLines = sources.length > 1
     ? `来自:${sources[0]}\n　　${sources.slice(1).join("、")}`
