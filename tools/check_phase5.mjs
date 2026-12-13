@@ -23,7 +23,7 @@ try {
     await page.click('[data-overview-list] [data-overview-id="recent-window"] button[aria-label^="上移"]');
     await page.click('[data-overview-list] [data-overview-id="recent-window"] button[aria-label^="上移"]');
     await page.click('[data-overview-list] [data-overview-id="all-primary"] input[type="checkbox"]');
-    await page.click('[data-home-list] [data-home-id="latest-draw"] button[aria-label^="上移"]');
+    for (let i = 0; i < 5; i++) await page.click('[data-home-list] [data-home-id="latest-draw"] button[aria-label^="上移"]');
     await page.click('[data-home-list] [data-home-id="count"] input[type="checkbox"]');
     await page.click("[data-save]");
     const saved = await page.evaluate(() => ({
