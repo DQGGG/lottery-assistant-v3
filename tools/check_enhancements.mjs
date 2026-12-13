@@ -52,6 +52,16 @@ try {
       }).catch(() => {});
       return;
     }
+    if (url.includes("ssq_asc.txt")) {
+      const row = ["2026123", "2026-12-10", "01", "02", "03", "04", "05", "06", "07", ...Array(20).fill("0")].join(" ");
+      request.respond({ status: 200, contentType: "text/plain", body: row + "\\n" }).catch(() => {});
+      return;
+    }
+    if (url.includes("dlt_asc.txt")) {
+      const row = ["26123", "2026-12-10", "01", "02", "03", "04", "05", "06", "07", ...Array(23).fill("0")].join(" ");
+      request.respond({ status: 200, contentType: "text/plain", body: row + "\\n" }).catch(() => {});
+      return;
+    }
     if (url.includes("cwl.gov.cn")) {
       request.respond({
         status: 200,
@@ -84,6 +94,12 @@ try {
     request.continue().catch(() => {});
   });
   await page.evaluateOnNewDocument(() => {
+    // The production fetcher intentionally requires Capacitor; emulate only its
+    // native-platform gate in this browser test while all data sources stay mocked.
+    Object.defineProperty(window, "Capacitor", {
+      configurable: true,
+      value: { isNativePlatform: () => true },
+    });
     localStorage.setItem("lottery-assistant-v3-purchase-center-v1", JSON.stringify([
       {
         id: "e2e-ssq-purchase", lottery: "ssq", issue: "2026123",
