@@ -1,3 +1,4 @@
+# Trigger a fresh build to validate repository signing secrets.
 name: Android Capacitor Build
 
 on:
