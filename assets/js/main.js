@@ -3,6 +3,7 @@ const \u0024\u0024 = queryAll;
 import { setupPurchaseCenter, transferPurchasedHistoryTickets } from "./purchase-center.js";
 import { parseTicketCandidates } from "./purchase-center-domain.js";
 import { loadDraws } from "./data.js";
+import { setupAppDataMigration } from "./app-data-migration.js";
 import {
   freqFromDraws,
   missCounts,
@@ -1114,6 +1115,7 @@ function debounceResize() {
 }
 
 async function main() {
+  setupAppDataMigration();
   setupTabs();
   setupPurchaseCenter("ssq");
   setupTheme();
