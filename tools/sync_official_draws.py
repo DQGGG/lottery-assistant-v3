@@ -14,9 +14,12 @@ import json
 import sys
 from pathlib import Path
 
-from tools import update_dlt, update_ssq
-
 ROOT = Path(__file__).resolve().parents[1]
+# Allow both `python -m tools.sync_official_draws` and direct script execution.
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from tools import update_dlt, update_ssq
 OFFICIAL = ROOT / "data" / "official-draws.json"
 
 
