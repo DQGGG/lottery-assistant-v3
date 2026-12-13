@@ -74,6 +74,31 @@ try {
     const reset = await page.$eval('.tabs [data-tab="distribution"]', (el) => !el.hidden);
     assert(reset, path + " 恢复默认布局成功");
 
+    await page.click('.tabs [data-tab="distribution"]');
+    await page.click("#btnGithub");
+    await page.waitForSelector("#personalizationDialog[open]");
+    const activeFallback = await page.evaluate(() => {
+      const overview = [...document.querySelectorAll("[data-list] .personalization-item")]
+        .find((item) => item.textContent.includes("概览"));
+      const distribution = [...document.querySelectorAll("[data-list] .personalization-item")]
+        .find((item) => item.textContent.includes("分布"));
+      const overviewLocked = overview?.querySelector('input[type="checkbox"]')?.disabled === true;
+      const checkbox = distribution?.querySelector('input[type="checkbox"]');
+      if (!checkbox) return false;
+      checkbox.checked = false;
+      checkbox.dispatchEvent(new Event("change", { bubbles: true }));
+      document.querySelector("[data-save]").click();
+      return overviewLocked &&
+        document.querySelector('.tabs [data-tab].is-active')?.dataset.tab === "overview" &&
+        document.querySelector('.tabs [data-tab="distribution"]')?.hidden === true;
+    });
+    assert(activeFallback, path + " 不允许隐藏概览，隐藏当前页面后自动返回概览");
+
+    await page.click("#btnGithub");
+    await page.waitForSelector("#personalizationDialog[open]");
+    await page.click("[data-reset]");
+    await page.click("[data-save]");
+
     await page.setViewport({ width: 320, height: 720 });
     await page.click("#btnGithub");
     await page.waitForSelector("#personalizationDialog[open]");
