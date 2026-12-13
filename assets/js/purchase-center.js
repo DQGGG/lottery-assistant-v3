@@ -1,5 +1,5 @@
 import { evaluateTicketAgainstDraw, parseTicketCandidates } from "./purchase-center-domain.js";
-import { fetchOfficialDraw } from "./official-draws.js";
+import { fetchVerifiedDraw } from "./realtime-draws.js";
 import { classifyHit as classifySsqHit } from "./ssq-prize.js";
 import { classifyHit as classifyDltHit } from "./dlt-prize.js";
 
@@ -263,7 +263,7 @@ function setupPurchaseCenter(lottery) {
     }
     let draw;
     try {
-      draw = await fetchOfficialDraw(lottery, record.issue);
+      draw = await fetchVerifiedDraw(lottery, record.issue);
     } catch (error) {
       checkNotice.textContent = `开奖数据源暂时无法获取：${error.message || "网络或接口异常"}。本次未修改核奖结果。`;
       return;
@@ -283,7 +283,7 @@ function setupPurchaseCenter(lottery) {
       record.revisions.push({
         checkedAt,
         issue: record.issue,
-        reason: "官方开奖数据发生变化，保留前次核奖结果",
+        reason: "实时双来源核验的开奖数据发生变化，保留前次核奖结果",
         previousDrawSnapshot: record.checkedDrawSnapshot,
         previousResults,
       });
@@ -322,8 +322,8 @@ function setupPurchaseCenter(lottery) {
       : "待核奖";
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-      const thirdPartyNotice = String(draw.source || "").includes("第三方")
-        ? "（第三方数据仅供参考，请以官方公告为准）"
+      const thirdPartyNotice = draw.verified
+        ? "（官方与第三方号码已交叉验证；奖金金额待官方奖级数据确认）"
         : "";
       checkNotice.textContent = `已使用${draw.source}核对第 ${draw.issue} 期${thirdPartyNotice}；${record.revisions?.length || 0} 条数据修订记录。`;
     } catch (_) {
