@@ -52,11 +52,21 @@ try {
       }).catch(() => {});
       return;
     }
+    if (url.includes("ssq_asc.txt")) {
+      const row = ["2026123", "2026-12-10", "01", "02", "03", "04", "05", "06", "07", ...Array(20).fill("0")].join(" ");
+      request.respond({ status: 200, contentType: "text/plain", headers: { "Access-Control-Allow-Origin": `http://127.0.0.1:${PORT}`, "Access-Control-Allow-Credentials": "true" }, body: row + "\n" }).catch(() => {});
+      return;
+    }
+    if (url.includes("dlt_asc.txt")) {
+      const row = ["26123", "2026-12-10", "01", "02", "03", "04", "05", "06", "07", ...Array(23).fill("0")].join(" ");
+      request.respond({ status: 200, contentType: "text/plain", headers: { "Access-Control-Allow-Origin": `http://127.0.0.1:${PORT}`, "Access-Control-Allow-Credentials": "true" }, body: row + "\n" }).catch(() => {});
+      return;
+    }
     if (url.includes("cwl.gov.cn")) {
       request.respond({
         status: 200,
         contentType: "application/json",
-        headers: { "Access-Control-Allow-Origin": "*" },
+        headers: { "Access-Control-Allow-Origin": `http://127.0.0.1:${PORT}`, "Access-Control-Allow-Credentials": "true" },
         body: JSON.stringify({ result: [{
           code: "2026123", date: "2026-12-10",
           red: "01,02,03,04,05,06", blue: "07",
@@ -69,7 +79,7 @@ try {
       request.respond({
         status: 200,
         contentType: "application/json",
-        headers: { "Access-Control-Allow-Origin": "*" },
+        headers: { "Access-Control-Allow-Origin": `http://127.0.0.1:${PORT}`, "Access-Control-Allow-Credentials": "true" },
         body: JSON.stringify({ value: { list: [{
           lotteryDrawNum: "26123", lotteryDrawTime: "2026-12-10",
           lotteryUnsortDrawresult: "01 02 03 04 05 06 07",
@@ -84,6 +94,12 @@ try {
     request.continue().catch(() => {});
   });
   await page.evaluateOnNewDocument(() => {
+    // The production fetcher intentionally requires Capacitor; emulate only its
+    // native-platform gate in this browser test while all data sources stay mocked.
+    Object.defineProperty(window, "Capacitor", {
+      configurable: true,
+      value: { isNativePlatform: () => true },
+    });
     localStorage.setItem("lottery-assistant-v3-purchase-center-v1", JSON.stringify([
       {
         id: "e2e-ssq-purchase", lottery: "ssq", issue: "2026123",
@@ -104,6 +120,22 @@ try {
   console.log("[1] open SSQ");
   await page.goto(`http://127.0.0.1:${PORT}/index.html`, { waitUntil: "networkidle2", timeout: 20000 });
   await page.waitForFunction(() => document.documentElement.dataset.appReady === "true", { timeout: 15000 });
+
+  // The app now automatically checks locally stored pending records on open.
+  // Wait for that first check to settle before the explicit re-check/revision assertions below.
+  try {
+    await page.waitForFunction(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent.includes("一等奖"), { timeout: 15000 });
+    console.log("[1.1] SSQ startup auto-check completed");
+  } catch (error) {
+    const startupCheckDebug = await page.evaluate(() => ({
+      recordText: document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent || "",
+      checkNotice: document.querySelector("#purchaseCheckNotice")?.textContent || "",
+      storedRecords: localStorage.getItem("lottery-assistant-v3-purchase-center-v1"),
+      nativePlatform: window.Capacitor?.isNativePlatform?.(),
+    }));
+    console.log("  startup auto-check debug:", JSON.stringify(startupCheckDebug));
+    throw error;
+  }
 
   // ===== 胆拖工具 =====
   console.log("[2] 胆拖工具：点计算");
@@ -144,8 +176,23 @@ try {
       containerFound: !!candidates, text: candidates?.textContent, children: candidates?.children.length };
   });
   console.log("  recognize debug:", JSON.stringify(recognizeDebug));
-  await page.waitForFunction(() => !!document.querySelector("#manualTicketCandidates button"), { timeout: 10000 });
-  await page.evaluate(() => document.querySelector("#manualTicketCandidates button")?.click());
+  const ssqCandidate = await page.evaluate(() => {
+    const container = document.querySelector("#manualTicketCandidates");
+    const button = container?.querySelector("button");
+    const result = { html: container?.innerHTML || "", buttonCount: container?.querySelectorAll("button").length || 0 };
+    if (button) button.click();
+    return result;
+  });
+  console.log("  candidate debug:", JSON.stringify(ssqCandidate));
+  if (!ssqCandidate.buttonCount) throw new Error("SSQ smart recognition produced no selectable candidate button");
+  const ssqCandidateState = await page.evaluate(() => ({
+    reds: document.querySelector("#manualReds")?.value,
+    blue: document.querySelector("#manualBlue")?.value,
+    saveHidden: document.querySelector("#btnSaveManualTicket")?.hidden,
+    analysis: document.querySelector("#ticketAnalysis")?.textContent || "",
+    candidates: document.querySelector("#manualTicketCandidates")?.textContent || "",
+  }));
+  console.log("  candidate selection state:", JSON.stringify(ssqCandidateState));
   await page.waitForFunction(() => !document.querySelector("#btnSaveManualTicket")?.hidden, { timeout: 10000 });
   const ssqSmart = await page.evaluate(() => ({
     reds: document.querySelector("#manualReds")?.value,
@@ -153,6 +200,15 @@ try {
     report: document.querySelector("#ticketAnalysis")?.textContent || "",
   }));
   await page.evaluate(() => document.querySelector("#btnSaveManualTicket")?.click());
+  const ssqEntryDebug = await page.evaluate(() => ({
+    formExists: !!document.querySelector("#purchaseEntryForm"),
+    formHidden: document.querySelector("#purchaseEntryForm")?.hidden,
+    activeTab: document.querySelector("#tab-purchase-center")?.getAttribute("aria-selected"),
+    activePanel: document.querySelector("#panel-purchase-center")?.className,
+    number: document.querySelector("#purchaseEntryLines [data-number]")?.value,
+    source: document.querySelector("#purchaseSource")?.value,
+  }));
+  console.log("  purchase entry debug:", JSON.stringify(ssqEntryDebug));
   await page.waitForFunction(() => !document.querySelector("#purchaseEntryForm")?.hidden, { timeout: 10000 });
   const ssqSave = await page.evaluate(() => ({
     number: document.querySelector("#purchaseEntryLines [data-number]")?.value,
@@ -160,13 +216,13 @@ try {
   }));
 
   // ===== 官方自动核奖 + 官方数据更正留痕（SSQ） =====
-  await page.evaluate(() => document.querySelector("#purchaseRecordList .purchase-record-actions button")?.click());
-  await page.waitForFunction(() => document.querySelector("#purchaseRecordList")?.textContent.includes("一等奖"), { timeout: 5000 });
-  const ssqPrizeCheck = await page.evaluate(() => document.querySelector("#purchaseRecordList")?.textContent || "");
+  await page.evaluate(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"] .purchase-record-actions button')?.click());
+  await page.waitForFunction(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent.includes("一等奖"), { timeout: 5000 });
+  const ssqPrizeCheck = await page.evaluate(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent || "");
   ssqDrawRevision = 1;
-  await page.evaluate(() => document.querySelector("#purchaseRecordList .purchase-record-actions button")?.click());
-  await page.waitForFunction(() => document.querySelector("#purchaseRecordList")?.textContent.includes("核奖修订记录（1）"), { timeout: 5000 });
-  const ssqRevision = await page.evaluate(() => document.querySelector("#purchaseRecordList")?.textContent || "");
+  await page.evaluate(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"] .purchase-record-actions button')?.click());
+  await page.waitForFunction(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent.includes("核奖修订记录（1）"), { timeout: 5000 });
+  const ssqRevision = await page.evaluate(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent || "");
 
   // ===== 奖级 EV 显示盈亏平衡奖池 =====
   console.log("[4] 奖级 EV：盈亏平衡奖池");
@@ -206,7 +262,7 @@ try {
 
   // ===== 官方自动核奖（DLT 追加投注奖金） =====
   await page.evaluate(() => document.querySelector("#purchaseRecordList .purchase-record-actions button")?.click());
-  await page.waitForFunction(() => document.querySelector("#purchaseRecordList")?.textContent.includes("一等奖"), { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-dlt-purchase"]')?.textContent.includes("一等奖"), { timeout: 5000 });
   const dltPrizeCheck = await page.evaluate(() => document.querySelector("#purchaseRecordList")?.textContent || "");
 
   console.log("  SSQ smart/save:", JSON.stringify({ ssqSmart, ssqSave }));

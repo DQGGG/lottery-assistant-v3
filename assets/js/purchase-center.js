@@ -2,8 +2,44 @@ import { evaluateTicketAgainstDraw, parseTicketCandidates } from "./purchase-cen
 import { fetchVerifiedDraw } from "./realtime-draws.js";
 import { classifyHit as classifySsqHit } from "./ssq-prize.js";
 import { classifyHit as classifyDltHit } from "./dlt-prize.js";
+import { CHECK_BANNER_KEY, readPurchaseCheckNotice, savePurchaseCheckNotice, acknowledgePurchaseCheckNotice } from "./purchase-check-banner.js";
 
 const STORAGE_KEY = "lottery-assistant-v3-purchase-center-v1";
+
+
+function renderTopCheckBanner() {
+  const host = document.querySelector("#purchaseCheckBannerHost");
+  if (!host) return;
+  const notice = readPurchaseCheckNotice(localStorage);
+  host.replaceChildren();
+  if (!notice || !notice.issue) return;
+  const isWinning = Number(notice.winningCount) > 0;
+  const banner = element("section", "purchase-check-banner " + (isWinning ? "is-winning" : "is-clear"));
+  banner.setAttribute("role", "status");
+  banner.setAttribute("aria-live", "polite");
+  const heading = element("strong", "purchase-check-banner-title", isWinning ? "发现中奖记录" : "核对完成");
+  const lotteryName = notice.lottery === "ssq" ? "双色球" : "大乐透";
+  const message = element("p", "purchase-check-banner-message",
+    lotteryName + "第 " + notice.issue + " 期核对完成，" +
+    (isWinning ? "发现 " + notice.winningCount + " 注中奖记录。" : "暂无中奖记录。"));
+  const actions = element("div", "purchase-check-banner-actions");
+  const acknowledge = element("button", "btn ghost", "我知道了");
+  acknowledge.type = "button";
+  acknowledge.addEventListener("click", () => {
+    acknowledgePurchaseCheckNotice(localStorage);
+    host.replaceChildren();
+  });
+  actions.append(acknowledge);
+  banner.append(heading, message, actions);
+  host.append(banner);
+}
+
+function saveTopCheckBanner(lottery, issue) {
+  const records = readRecords();
+  if (savePurchaseCheckNotice(localStorage, records, lottery, issue)) renderTopCheckBanner();
+}
+
+
 
 function localDateValue() {
   const now = new Date();
@@ -132,6 +168,12 @@ export function transferPurchasedHistoryTickets(lottery, amountProvider, additio
     // If history removal failed after purchase save, restore the purchase snapshot.
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(purchases)); } catch (_) {}
     return { ok: false, message: "保存失败，未完成转入；请检查本机存储空间。" };
+  }
+  // Notify the already-mounted purchase center so transferred tickets appear immediately.
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new window.CustomEvent("lottery-assistant:purchase-records-updated", {
+      detail: { lottery, source: "history-transfer" },
+    }));
   }
   return { ok: true, count: transferredCount, message: `已转入 ${transferredCount} 注购买记录，选号历史中的对应号码已移除。` };
 }
@@ -334,6 +376,9 @@ function setupPurchaseCenter(lottery) {
         : "";
       const prizePending = (record.lines || []).some((line) => Number(line.checkResult?.level) > 0 && line.checkResult?.prizeAmount === null);
       checkNotice.textContent = `已使用${draw.source}确认第 ${draw.issue} 期开奖号码并完成命中判断${prizePending ? "；命中注的奖金等待官方明细公布后再确认" : ""}${thirdPartyNotice}；${record.revisions?.length || 0} 条数据修订记录。`;
+      if (allDrawsChecked) {
+        saveTopCheckBanner(lottery, draw.issue);
+      }
     } catch (_) {
       checkNotice.textContent = "核奖结果保存失败，原购买记录未被覆盖。";
     }
@@ -369,6 +414,7 @@ function setupPurchaseCenter(lottery) {
 
     visible.forEach((record) => {
       const card = element("article", "purchase-record");
+      card.dataset.recordId = String(record.id || "");
       const head = element("div", "purchase-record-head");
       const title = element("div", "purchase-record-title");
       title.append(element("strong", "", lottery === "ssq" ? "双色球" : "大乐透"));
@@ -514,6 +560,17 @@ function setupPurchaseCenter(lottery) {
     });
   });
 
+  window.addEventListener("lottery-assistant:purchase-records-updated", (event) => {
+    if (event.detail?.lottery !== lottery) return;
+    activeFilter = "全部记录";
+    root.querySelectorAll("[data-purchase-filter]").forEach((button) => {
+      const active = button.dataset.purchaseFilter === activeFilter;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+    render();
+  });
+
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     notice.textContent = "";
@@ -597,8 +654,20 @@ function setupPurchaseCenter(lottery) {
     checkNotice.textContent = "";
   });
 
+  renderTopCheckBanner();
   addEntryLine();
   render();
+
+  // On app/page open, quietly re-check only local records awaiting a draw or official prize details.
+  void (async () => {
+    const pending = readRecords();
+    if (!Array.isArray(pending)) return;
+    const ids = pending
+      .filter((record) => record.lottery === lottery && ["待开奖", "待核奖"].includes(record.status))
+      .map((record) => record.id);
+    for (const id of ids) await checkRecord(id);
+    if (ids.length) render();
+  })();
 }
 
 export { setupPurchaseCenter };
