@@ -461,8 +461,9 @@ function setupPurchaseCenter(lottery) {
         const deleteButton = element("button", "btn ghost purchase-delete-ticket", "删除此注");
         deleteButton.type = "button";
         deleteButton.setAttribute("aria-label", `删除第 ${index + 1} 注`);
-        deleteButton.addEventListener("click", () => {
-          if (!window.confirm("确定删除这一注吗？删除后将不再显示，且无法自动恢复。")) return;
+        deleteButton.addEventListener("click", async () => {
+          const confirmed = await window.showAppConfirm({ title: "删除此注", message: `确定删除购买中心第 ${index + 1} 注吗？删除后将不再显示，且无法自动恢复。`, confirmText: "确认删除" });
+          if (!confirmed) return;
           const stored = readRecords();
           if (!Array.isArray(stored)) {
             checkNotice.textContent = "购买记录读取失败，未能删除。";
