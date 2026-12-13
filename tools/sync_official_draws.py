@@ -63,8 +63,10 @@ def map_draw(item: dict) -> dict:
 def sync_one(payload: dict, lottery: str, count: int, data_path: Path) -> dict:
     meta = payload.get("meta") or {}
     status = (meta.get("sourceStatus") or {}).get(lottery)
-    if isinstance(status, str) and "暂不可用" in status:
-        print(f"{lottery}: 当前开奖来源不可用，跳过同步")
+    # Fail closed: only explicitly verified source states may update history.
+    # Missing/unknown status must never let stale or unverified summary data overwrite records.
+    if status not in ("ok", "ok-third-party"):
+        print(f"{lottery}: 开奖来源状态未确认（{status!r}），跳过同步")
         return {"lottery": lottery, "status": "skipped-unavailable", "changed": False}
 
     rows = [x for x in payload.get("draws", []) if x.get("lottery") == lottery]
