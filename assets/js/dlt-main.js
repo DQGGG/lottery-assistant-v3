@@ -579,6 +579,8 @@ function onGenerate() {
     state.lastTickets = [];
     const btn = $("#btnCopyAll");
     if (btn) btn.disabled = true;
+    const saveBtn = $("#btnSaveTickets");
+    if (saveBtn) saveBtn.disabled = true;
     showDltGenError(e.message || String(e));
     setDltGenDiagnostics("");
     renderDltSamplerDiagnostics(null);
@@ -604,6 +606,7 @@ function runLegacyGenerator({ freqFront, freqBack, cfg, avoidLastFront, avoidLas
   state.lastTickets = result.tickets;
   renderDltTickets(result.tickets, { tries: result.tries, failureReasons: result.failureReasons });
   $("#btnCopyAll").disabled = result.tickets.length === 0;
+  $("#btnSaveTickets").disabled = result.tickets.length === 0;
   const parsed = [
     cfg.includeFront.length ? `前胆 ${cfg.includeFront.length}` : "",
     cfg.includeBack.length ? `后胆 ${cfg.includeBack.length}` : "",
@@ -641,6 +644,7 @@ function runAdvancedGenerator({
     failureReasons: result.diagnostics.failureReasons || {},
   });
   $("#btnCopyAll").disabled = result.tickets.length === 0;
+  $("#btnSaveTickets").disabled = result.tickets.length === 0;
   setDltGenDiagnostics(
     `${result.diagnostics.samplerLabel || engine} · 已生成 ${result.tickets.length}/${cfg.count} 注 · ${dltPriceOf(result.tickets.length)} 元`
   );
@@ -706,8 +710,8 @@ function onSaveDltTickets() {
     $("#results").innerHTML = '<div class="fine muted">本批号码已保存到选号历史。</div>';
     $("#btnCopyAll").disabled = true;
     $("#btnSaveTickets").disabled = true;
-    setGenDiagnostics("");
-    renderSamplerDiagnostics(null);
+    setDltGenDiagnostics("");
+    renderDltSamplerDiagnostics(null);
     toast(`已保存 ${savedCount} 注大乐透号码，请到选号历史查看`);
   } catch (error) {
     toast("保存失败，请检查手机存储空间");
