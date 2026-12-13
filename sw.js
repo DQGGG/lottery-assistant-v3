@@ -25,7 +25,7 @@
 //     c) 缓存命中前先校验 redirected==false，否则丢弃重新拉
 //     d) 静态资源（JS/CSS）走 cache-first，但同样校验 redirected
 
-const CACHE_VERSION = "lottery-assistant-v3-v43";
+const CACHE_VERSION = "lottery-assistant-v3-v44";
 const APP_SHELL = [
   "./assets/styles.css",
   "./assets/dlt-styles.css",
@@ -76,7 +76,7 @@ const APP_SHELL = [
   "./assets/js/lstm-backtest-renderer.js",
   "./assets/js/lstm-controller.js",
   "./assets/js/lstm-explainer-card.js",
-  "./assets/js/main.js",
+  "./assets/js/main.js",\n  "./assets/js/app-updater.js",
   "./assets/js/app-data-migration.js",
   "./assets/js/purchase-center.js",
   "./assets/js/purchase-center-domain.js",
