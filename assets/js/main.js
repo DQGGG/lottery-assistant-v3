@@ -4,6 +4,7 @@ import { setupPurchaseCenter, transferPurchasedHistoryTickets } from "./purchase
 import { parseTicketCandidates } from "./purchase-center-domain.js";
 import { loadDraws } from "./data.js";
 import { isNativeApp, refreshSsqDraws } from "./mobile-data-sync.js";
+import { setupAppDataMigration } from "./app-data-migration.js";
 import {
   freqFromDraws,
   missCounts,
@@ -1151,6 +1152,7 @@ function debounceResize() {
 }
 
 async function main() {
+  setupAppDataMigration();
   setupTabs();
   setupPurchaseCenter("ssq");
   setupTheme();
