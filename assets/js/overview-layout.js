@@ -8,6 +8,7 @@ function getCards() {
     const id = "card-" + label.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
     card.dataset.overviewCard = id;
     return { id, card, label };
+  });
 }
 
 function readLayout(key) {
