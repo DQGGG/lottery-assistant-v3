@@ -3,6 +3,7 @@ import { fetchVerifiedDraw } from "./realtime-draws.js";
 import { classifyHit as classifySsqHit } from "./ssq-prize.js";
 import { classifyHit as classifyDltHit } from "./dlt-prize.js";
 import { CHECK_BANNER_KEY, readPurchaseCheckNotice, savePurchaseCheckNotice, acknowledgePurchaseCheckNotice } from "./purchase-check-banner.js";
+import { showAppConfirm } from "./app-confirm-dialog.js";
 
 const STORAGE_KEY = "lottery-assistant-v3-purchase-center-v1";
 
@@ -461,8 +462,9 @@ function setupPurchaseCenter(lottery) {
         const deleteButton = element("button", "btn ghost purchase-delete-ticket", "删除此注");
         deleteButton.type = "button";
         deleteButton.setAttribute("aria-label", `删除第 ${index + 1} 注`);
-        deleteButton.addEventListener("click", () => {
-          if (!window.confirm("确定删除这一注吗？删除后将不再显示，且无法自动恢复。")) return;
+        deleteButton.addEventListener("click", async () => {
+          const confirmed = await showAppConfirm({ title: "删除此注", message: `确定删除第 ${index + 1} 注吗？删除后将不再显示，且无法自动恢复。`, confirmLabel: "确认删除" });
+          if (!confirmed) return;
           const stored = readRecords();
           if (!Array.isArray(stored)) {
             checkNotice.textContent = "购买记录读取失败，未能删除。";
