@@ -403,7 +403,7 @@ def run(path: Path = OUTPUT) -> int:
         key=lambda draw: (str(draw["lottery"]), str(draw["issue"])),
     )
     completed_full_history = bool(existing.get("meta", {}).get("fullHistory")) or bool(
-        full_history and len(ssq) >= 1000 and len(dlt) >= 1000 and dlt_error is None
+        full_history and len(ssq) >= 1000 and len(dlt) >= 1000 and ssq_error is None and dlt_error is None
     )
     coverage = {}
     for lottery in ("ssq", "dlt"):
