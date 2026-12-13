@@ -1,18 +1,23 @@
-# Manual signed release build. Only this workflow reads the Android signing secrets.
+# Automatically build a signed Android APK on every push to main.
+# Manual dispatch remains available for an explicitly selected version.
+# Only this workflow reads the Android signing secrets.
 name: Android Capacitor Release
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       version_code:
         description: "Android versionCode (must increase for every public release)"
         required: true
-        default: "305"
+        default: "306"
         type: string
       version_name:
         description: "Android versionName"
         required: true
-        default: "3.0.5"
+        default: "3.0.6"
         type: string
 
 permissions:
@@ -30,8 +35,10 @@ jobs:
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      APP_VERSION_CODE: ${{ inputs.version_code }}
-      APP_VERSION_NAME: ${{ inputs.version_name }}
+      # Push builds derive monotonically increasing versions from this workflow's run number.
+      # Run #6 follows the verified 3.0.5 (305) build, so it becomes 3.0.6 (306).
+      APP_VERSION_CODE: ${{ inputs.version_code || format('30{0}', github.run_number) }}
+      APP_VERSION_NAME: ${{ inputs.version_name || format('3.0.{0}', github.run_number) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
