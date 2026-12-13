@@ -32,7 +32,10 @@ function applyPreferences(preferences) {
     const hidden = id !== "overview" && preferences.hiddenTabs.includes(id);
     tab.hidden = hidden;
     const panel = document.querySelector(`[data-panel="${id}"]`);
-    if (panel) panel.hidden = hidden;
+    if (panel) {
+      panel.hidden = hidden;
+      panel.classList.toggle("is-personalization-hidden", hidden);
+    }
   }
 
   const active = document.querySelector(".tabs [data-tab].is-active");
