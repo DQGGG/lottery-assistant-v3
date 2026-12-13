@@ -103,10 +103,19 @@ export async function refreshLiveDraws(lottery, baseDraws) {
   const good = settled.flatMap((r,i)=>r.status==="fulfilled" ? [{name:jobs[i].name,rows:r.value}] : []);
   const errors = settled.flatMap((r,i)=>r.status==="rejected" ? [jobs[i].name+": "+(r.reason?.message || r.reason)] : []);
   if (good.length < 2) throw new Error("实时多源核验未完成；"+errors.join("；"));
-  const result = mergeConfirmedDraws(baseDraws, good, lottery);
+  const baseNormalized = lottery === "ssq"
+    ? baseDraws.map(d => ({ ...d, front: d.reds, back: [Number(d.blue)] }))
+    : baseDraws;
+  const result = mergeConfirmedDraws(baseNormalized, good, lottery);
+  const appDraws = lottery === "ssq"
+    ? result.draws.map(d => {
+        const { front, back, ...rest } = d;
+        return { ...rest, reds: front, blue: back?.[0] };
+      })
+    : result.draws;
   return {
     meta: { source: result.sources.join(" + "), verification: "two-source-consensus", verifiedAt: new Date().toISOString(), latestIssue: result.latest.issue },
-    draws: result.draws,
+    draws: appDraws,
     source: "live-verified",
   };
 }
