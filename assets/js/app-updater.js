@@ -51,7 +51,6 @@
           <button type="button" class="app-update-secondary">关闭</button>
           <button type="button" class="app-update-primary" hidden></button>
         </div>
-        <a class="app-update-release-link" href="${RELEASE_PAGE}" target="_blank" rel="noopener">查看正式版发布页</a>
       </div>`;
     document.body.appendChild(dialog);
     const close = () => dialog.close();
