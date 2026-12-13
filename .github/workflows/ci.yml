@@ -107,6 +107,12 @@ jobs:
         run: node tools/check_phase4.mjs
         timeout-minutes: 4
 
+      - name: Phase 5 · native dialogs + overview cards
+        env:
+          PUPPETEER_EXECUTABLE_PATH: ${{ env.PUPPETEER_EXECUTABLE_PATH }}
+        run: node tools/check_phase5.mjs
+        timeout-minutes: 3
+
       - name: 4 项功能增强（胆拖 / 体检 / 盈亏平衡 / χ²）
         env:
           PUPPETEER_EXECUTABLE_PATH: ${{ env.PUPPETEER_EXECUTABLE_PATH }}
