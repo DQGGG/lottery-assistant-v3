@@ -794,7 +794,7 @@ details.open = wasOtherHistoryOpen;
       fitIssueInput();
     });
     box.querySelectorAll("[data-delete-history]").forEach(btn => {
-      btn.addEventListener("click", async () => {
+      btn.addEventListener("click", () => {
         const keepOpen = btn.closest("details")?.open ?? false;
 const id = Number(btn.dataset.deleteHistory);
         const allHistory = JSON.parse(localStorage.getItem(key) || "[]");
