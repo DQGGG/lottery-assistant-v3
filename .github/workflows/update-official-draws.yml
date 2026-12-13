@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: official-draw-data-v2
+  group: lottery-data-refresh
   cancel-in-progress: false
 
 jobs:
