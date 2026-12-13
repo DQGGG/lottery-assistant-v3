@@ -60,7 +60,6 @@
     dialog.addEventListener("click", (event) => {
       if (event.target === dialog) close();
     });
-    dialog.querySelector(".app-update-primary").addEventListener("click", handlePrimaryAction);
     return dialog;
   }
 
@@ -207,11 +206,14 @@
 
   async function pollDownload(plugin, version) {
     if (pollTimer) clearInterval(pollTimer);
+    let finished = false;
     const poll = async () => {
       try {
         const state = await plugin.getDownloadStatus();
         if (state.version !== version) return;
+        if (state.status === "none") throw new Error("找不到更新下载任务，请重新下载");
         if (state.status === "successful") {
+          finished = true;
           clearInterval(pollTimer);
           pollTimer = null;
           await finishInstall(plugin);
@@ -232,7 +234,7 @@
       }
     };
     await poll();
-    if (pollTimer === null) pollTimer = setInterval(poll, 900);
+    if (!finished && pollTimer === null) pollTimer = setInterval(poll, 900);
   }
 
   async function finishInstall(plugin) {
