@@ -169,6 +169,14 @@ try {
   });
   console.log("  candidate debug:", JSON.stringify(ssqCandidate));
   if (!ssqCandidate.buttonCount) throw new Error("SSQ smart recognition produced no selectable candidate button");
+  const ssqCandidateState = await page.evaluate(() => ({
+    reds: document.querySelector("#manualReds")?.value,
+    blue: document.querySelector("#manualBlue")?.value,
+    saveHidden: document.querySelector("#btnSaveManualTicket")?.hidden,
+    analysis: document.querySelector("#ticketAnalysis")?.textContent || "",
+    candidates: document.querySelector("#manualTicketCandidates")?.textContent || "",
+  }));
+  console.log("  candidate selection state:", JSON.stringify(ssqCandidateState));
   await page.waitForFunction(() => !document.querySelector("#btnSaveManualTicket")?.hidden, { timeout: 10000 });
   const ssqSmart = await page.evaluate(() => ({
     reds: document.querySelector("#manualReds")?.value,
