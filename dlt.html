@@ -156,24 +156,27 @@
             本站展示前区/后区统计结果与可视化，并提供带种子、诊断和多样化约束的「高级随机」号码推荐。
             <strong>不构成任何中奖承诺</strong>，仅供学习与娱乐。
           </p>
+        </div>
+
+        <div class="hero-dashboard-cards" id="heroDashboardCards">
           <div class="hero-metrics" id="heroMetrics">
-            <div class="metric">
+            <div class="metric" data-home-card="count">
               <div class="label">期数</div>
               <div class="value" id="mCount">—</div>
             </div>
-            <div class="metric">
+            <div class="metric" data-home-card="range">
               <div class="label">数据范围</div>
               <div class="value" id="mRange">—</div>
             </div>
-            <div class="metric">
+            <div class="metric" data-home-card="recent-issue">
               <div class="label">最近一期</div>
               <div class="value" id="mLatest">—</div>
             </div>
           </div>
         </div>
 
-        <aside class="hero-right" aria-label="最新数据">
-          <div class="card countdown" id="countdownCard" aria-live="polite">
+          <div class="hero-right" aria-label="最新数据">
+          <div class="card countdown" data-home-card="countdown" id="countdownCard" aria-live="polite">
             <div class="card-title">
               下期开奖倒计时
               <span class="card-num" id="countdownLabel">—</span>
@@ -187,7 +190,7 @@
             <div class="cd-meta fine muted" id="countdownMeta">—</div>
           </div>
 
-          <div class="card disclaimer">
+          <div class="card disclaimer" data-home-card="disclaimer">
             <div class="card-title">免责声明 <span class="card-num">01</span></div>
             <ul class="fine">
               <li>彩票为随机事件，历史统计无法预测未来。</li>
@@ -196,7 +199,7 @@
             </ul>
           </div>
 
-          <div class="card latest" id="latestCard" aria-live="polite">
+          <div class="card latest" data-home-card="latest-draw" id="latestCard" aria-live="polite">
             <div class="card-title">最新开奖（数据内） <span class="card-num">02</span></div>
             <div class="latest-row">
               <div>
@@ -210,7 +213,8 @@
             </div>
             <div class="balls" id="latestBalls"></div>
           </div>
-        </aside>
+          </div>
+        </div>
       </section>
 
       <!-- ========== 概览 ========== -->
