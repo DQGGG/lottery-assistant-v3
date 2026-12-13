@@ -10,6 +10,8 @@ on:
       - "tools/prepare_capacitor.mjs"
       - "tools/configure_android_release.mjs"
       - "tools/configure_android_updater.mjs"
+      - "tools/configure_android_splash.mjs"
+      - "assets/native/splash.jpg"
       - "assets/js/app-updater.js"
       - "assets/styles.css"
       - "index.html"
@@ -68,6 +70,8 @@ jobs:
         run: npx cap add android
       - name: Configure native in-app updater
         run: node tools/configure_android_updater.mjs
+      - name: Configure native splash screen
+        run: node tools/configure_android_splash.mjs
       - name: Set up Gradle dependency cache
         uses: gradle/actions/setup-gradle@v4
       - name: Validate release Gradle configuration (without secrets)
