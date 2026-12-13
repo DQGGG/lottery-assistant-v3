@@ -20,7 +20,6 @@ const pluginSource = `package com.dqggg.lotteryassistant.mobile;
 import android.app.DownloadManager;
 import android.content.ContentValues;
 import android.content.Context;
-import android.os.Build;
 import android.provider.MediaStore;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -57,7 +56,7 @@ public class AppUpdaterPlugin extends Plugin {
     public void saveBackup(PluginCall call) {
         String filename = call.getString("filename");
         String content = call.getString("content");
-        if (filename == null || !filename.matches("lottery-assistant-backup-[0-9T-]+\\\\.json")) {
+        if (filename == null || !filename.matches("lottery-assistant-backup-[0-9TZ-]+\\\\.json")) {
             call.reject("备份文件名无效");
             return;
         }
