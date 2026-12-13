@@ -37,8 +37,8 @@ jobs:
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       # Push builds derive monotonically increasing versions from this workflow's run number.
       # Run #6 follows the verified 3.0.5 (305) build, so it becomes 3.0.6 (306).
-      APP_VERSION_CODE: ${{ inputs.version_code || format('30{0}', github.run_number) }}
-      APP_VERSION_NAME: ${{ inputs.version_name || format('3.0.{0}', github.run_number) }}
+      APP_VERSION_CODE: ${{ github.event.inputs.version_code || format('30{0}', github.run_number) }}
+      APP_VERSION_NAME: ${{ github.event.inputs.version_name || format('3.0.{0}', github.run_number) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
