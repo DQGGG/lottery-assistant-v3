@@ -179,7 +179,7 @@ function renderDialog(dialog, initial) {
 
   const overviewList = dialog.querySelector("[data-overview-list]");
   const overviewInitial = readOverviewPreferences();
-  const overviewIds = overviewCards.map(card => card.dataset.overviewCard);
+  const overviewIds = ["all-primary", "all-secondary", "recent-window"]\n    .filter(id => overviewCards.some(card => card.dataset.overviewCard === id));
   const overviewLabels = new Map(overviewCards.map(card => [card.dataset.overviewCard, card.querySelector(".card-title")?.textContent.replace(/\s+/g, " ").trim() || card.dataset.overviewCard]));
   const overviewOrder = [
     ...overviewInitial.order.filter(id => overviewIds.includes(id)),
