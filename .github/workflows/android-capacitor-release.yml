@@ -7,12 +7,12 @@ on:
       version_code:
         description: "Android versionCode (must increase for every public release)"
         required: true
-        default: "302"
+        default: "304"
         type: string
       version_name:
         description: "Android versionName"
         required: true
-        default: "3.0.2"
+        default: "3.0.4"
         type: string
 
 permissions:
@@ -34,9 +34,6 @@ jobs:
       APP_VERSION_NAME: ${{ inputs.version_name }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          # Build from the separately validated Capacitor implementation.
-          ref: test/capacitor-native-poc
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -59,7 +56,7 @@ jobs:
         shell: bash
         run: |
           [[ "$APP_VERSION_CODE" =~ ^[1-9][0-9]*$ ]] || { echo "version_code must be a positive integer"; exit 1; }
-          [[ -n "$APP_VERSION_NAME" ]] || { echo "version_name is required"; exit 1; }
+          [[ "$APP_VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]] || { echo "version_name must look like 3.0.4"; exit 1; }
           for key in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
             [[ -n "${!key}" ]] || { echo "Missing required signing secret: $key"; exit 1; }
           done
