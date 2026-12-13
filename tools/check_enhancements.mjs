@@ -144,8 +144,15 @@ try {
       containerFound: !!candidates, text: candidates?.textContent, children: candidates?.children.length };
   });
   console.log("  recognize debug:", JSON.stringify(recognizeDebug));
-  await page.waitForFunction(() => !!document.querySelector("#manualTicketCandidates button"), { timeout: 10000 });
-  await page.evaluate(() => document.querySelector("#manualTicketCandidates button")?.click());
+  const ssqCandidate = await page.evaluate(() => {
+    const container = document.querySelector("#manualTicketCandidates");
+    const button = container?.querySelector("button");
+    const result = { html: container?.innerHTML || "", buttonCount: container?.querySelectorAll("button").length || 0 };
+    if (button) button.click();
+    return result;
+  });
+  console.log("  candidate debug:", JSON.stringify(ssqCandidate));
+  if (!ssqCandidate.buttonCount) throw new Error("SSQ smart recognition produced no selectable candidate button");
   await page.waitForFunction(() => !document.querySelector("#btnSaveManualTicket")?.hidden, { timeout: 10000 });
   const ssqSmart = await page.evaluate(() => ({
     reds: document.querySelector("#manualReds")?.value,
