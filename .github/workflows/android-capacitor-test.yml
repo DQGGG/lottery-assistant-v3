@@ -65,7 +65,13 @@ jobs:
             echo "Release signing secrets are not configured; signed release build skipped." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release.keystore
+          echo "Checking encoded keystore length and decoded file fingerprint..."
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | wc -c
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release.keystore
+          wc -c android/app/release.keystore
+          sha256sum android/app/release.keystore
+          test "$(wc -c < android/app/release.keystore | tr -d ' ')" = "3975"
+          test "$(sha256sum android/app/release.keystore | cut -d ' ' -f 1)" = "9d0712be192bc9c169902bd8a8acfda7c0bf8ee1c7e554aeb6014545bfb0e2c4"
           echo "Checking JKS store password, alias, and private-key password without printing secrets..."
           cat > /tmp/VerifyKeystore.java <<'JAVA'
           import java.io.FileInputStream;
