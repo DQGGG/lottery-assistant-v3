@@ -48,6 +48,24 @@ jobs:
         run: npm run prepare:capacitor
       - name: Generate native Android project
         run: npx cap add android
+      - name: Validate release Gradle configuration (without secrets)
+        env:
+          ANDROID_KEYSTORE_PASSWORD: validation-only
+          ANDROID_KEY_ALIAS: validation-only
+          ANDROID_KEY_PASSWORD: validation-only
+          APP_VERSION_CODE: "304"
+          APP_VERSION_NAME: "3.0.4"
+        shell: bash
+        run: |
+          node tools/configure_android_release.mjs
+          node tools/configure_android_release.mjs
+          test "$(grep -cE '^[[:space:]]*defaultConfig[[:space:]]*\\{' android/app/build.gradle)" -eq 1
+          test "$(grep -cE '^[[:space:]]*signingConfigs[[:space:]]*\\{' android/app/build.gradle)" -eq 1
+          test "$(grep -cE '^[[:space:]]*buildTypes[[:space:]]*\\{' android/app/build.gradle)" -eq 1
+          grep -q 'signingConfig signingConfigs.release' android/app/build.gradle
+          grep -q 'versionCode 304' android/app/build.gradle
+          grep -q 'versionName "3.0.4"' android/app/build.gradle
+          echo "Gradle release configuration is present and idempotent."
       - name: Build debug APK
         run: cd android && ./gradlew assembleDebug
       - name: Upload debug APK
