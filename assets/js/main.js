@@ -3,7 +3,7 @@ const \u0024\u0024 = queryAll;
 import { setupPurchaseCenter, transferPurchasedHistoryTickets } from "./purchase-center.js";
 import { parseTicketCandidates } from "./purchase-center-domain.js";
 import { loadDraws } from "./data.js";
-import { isNativeApp, refreshAllDraws, refreshSsqDraws } from "./mobile-data-sync.js";
+import { isNativeApp, refreshSsqDraws } from "./mobile-data-sync.js";
 import {
   freqFromDraws,
   missCounts,
@@ -1026,16 +1026,12 @@ async function onRefresh({ automatic = false } = {}) {
     button.textContent = "正在刷新…";
   }
   if (status) status.textContent = automatic
-    ? "正在检查双色球和大乐透最新开奖数据…"
+    ? "正在检查双色球最新开奖数据…"
     : "正在刷新双色球最新开奖数据…";
   try {
     if (isNativeApp()) {
       let result;
-      if (automatic) {
-        result = await refreshAllDraws();
-      } else {
-        result = await refreshSsqDraws();
-      }
+      result = await refreshSsqDraws();
       const { meta, draws } = await loadDraws({ noCache: true });
       state.meta = meta;
       state.draws = draws;
@@ -1044,21 +1040,12 @@ async function onRefresh({ automatic = false } = {}) {
       computeStats();
       renderAll();
       updateLstmDraws(draws);
-      if (automatic) {
-        const labels = [
-          result.ssq.ok ? `双色球成功｜来源：${result.ssq.source || "未知"}（新增 ${result.ssq.added} 期）` : `双色球失败：${result.ssq.error}`,
-          result.dlt.ok ? `大乐透成功｜来源：${result.dlt.source || "未知"}（新增 ${result.dlt.added} 期）` : `大乐透失败：${result.dlt.error}`,
-        ];
-        const allOk = result.ssq.ok && result.dlt.ok;
-        if (status) status.textContent = (allOk ? "刷新完成 · " : "部分刷新成功 · ") + labels.join("；");
-      } else {
-        const ok = result.ok;
-        const message = ok
-          ? `双色球刷新成功｜来源：${result.source || "未知"}（新增 ${result.added} 期）`
-          : `双色球刷新失败：${result.error || "未知错误"}`;
-        if (status) status.textContent = message;
-        toast(message);
-      }
+      const ok = result.ok;
+      const message = ok
+        ? `刷新完成 · 双色球成功｜来源：${result.source || "未知"}（新增 ${result.added} 期）`
+        : `双色球刷新失败：${result.error || "未知错误"}`;
+      if (status) status.textContent = message;
+      if (!automatic) toast(message);
       return;
     }
     const { meta, draws } = await loadDraws({ noCache: true });
