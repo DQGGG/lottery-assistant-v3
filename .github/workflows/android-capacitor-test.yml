@@ -66,6 +66,30 @@ jobs:
             exit 0
           fi
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release.keystore
+          echo "Checking JKS store password, alias, and private-key password without printing secrets..."
+          cat > /tmp/VerifyKeystore.java <<'JAVA'
+          import java.io.FileInputStream;
+          import java.security.Key;
+          import java.security.KeyStore;
+          import java.security.PrivateKey;
+          public class VerifyKeystore {
+            public static void main(String[] args) throws Exception {
+              String path = args[0];
+              String alias = System.getenv("ANDROID_KEY_ALIAS");
+              char[] storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD").toCharArray();
+              char[] keyPassword = System.getenv("ANDROID_KEY_PASSWORD").toCharArray();
+              KeyStore ks = KeyStore.getInstance("JKS");
+              try (FileInputStream in = new FileInputStream(path)) { ks.load(in, storePassword); }
+              if (!ks.containsAlias(alias)) throw new IllegalStateException("KEY_ALIAS_NOT_FOUND");
+              if (!ks.isKeyEntry(alias)) throw new IllegalStateException("ALIAS_IS_NOT_PRIVATE_KEY_ENTRY");
+              Key key = ks.getKey(alias, keyPassword);
+              if (!(key instanceof PrivateKey)) throw new IllegalStateException("PRIVATE_KEY_NOT_READABLE");
+              System.out.println("KEYSTORE_VALID: JKS, alias exists, private key readable.");
+            }
+          }
+          JAVA
+          javac /tmp/VerifyKeystore.java
+          java -cp /tmp VerifyKeystore android/app/release.keystore
           node tools/configure_android_release.mjs
           echo "ready=true" >> "$GITHUB_OUTPUT"
       - name: Build signed release APK
