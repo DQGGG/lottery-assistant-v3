@@ -1238,7 +1238,8 @@ async function main() {
 
     if (shouldRefresh) {
       try {
-        loaded = await loadDltDraws({ noCache: true });
+        const cachedBase = await loadDltDraws({ noCache: true });
+        loaded = await refreshLiveDraws("dlt", cachedBase.draws);
         writeDltRefreshCache(loaded);
         markDltAutoRefreshSuccess();
         didAutoRefresh = true;
