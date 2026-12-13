@@ -63,6 +63,12 @@ try {
       request.respond({ status: 200, contentType: "text/plain", headers: { "Access-Control-Allow-Origin": `http://127.0.0.1:${PORT}`, "Access-Control-Allow-Credentials": "true" }, body: row + "\n" }).catch(() => {});
       return;
     }
+    if (url.includes("findDrawNotice")) {
+      console.log(`[E2E] SSQ official request; simulated revision=${ssqDrawRevision}`);
+    }
+    if (url.includes("ssq_asc.txt")) {
+      console.log(`[E2E] SSQ third-party request; simulated revision=${ssqDrawRevision}`);
+    }
     if (url.includes("cwl.gov.cn")) {
       request.respond({
         status: 200,
@@ -222,7 +228,23 @@ try {
   const ssqPrizeCheck = await page.evaluate(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent || "");
   ssqDrawRevision = 1;
   await page.evaluate(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"] .purchase-record-actions button')?.click());
-  await page.waitForFunction(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent.includes("核奖修订记录（1）"), { timeout: 5000 });
+  try {
+    await page.waitForFunction(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent.includes("核奖修订记录（1）"), { timeout: 5000 });
+  } catch (error) {
+    const revisionDebug = await page.evaluate(() => {
+      const records = JSON.parse(localStorage.getItem("lottery-assistant-v3-purchase-center-v1") || "[]");
+      const record = records.find((item) => item.id === "e2e-ssq-purchase");
+      return {
+        revisions: record?.revisions?.length || 0,
+        checkedDrawSnapshot: record?.checkedDrawSnapshot || null,
+        checkResult: record?.lines?.map((line) => line.checkResult || null) || [],
+        cardText: document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent || "",
+        buttonText: document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"] .purchase-record-actions button')?.textContent || "",
+      };
+    });
+    console.log("[E2E] revision failure diagnostics:", JSON.stringify(revisionDebug));
+    throw error;
+  }
   const ssqRevision = await page.evaluate(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent || "");
 
   // ===== 奖级 EV 显示盈亏平衡奖池 =====
