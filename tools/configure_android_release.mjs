@@ -127,6 +127,18 @@ source = updateBlock(source, 'android', 'defaultConfig', body => {
   return body;
 });
 
+// Gradle evaluates Android DSL blocks in file order. If signingConfigs is absent,
+// create it before buildTypes so signingConfigs.release exists when buildTypes is evaluated.
+{
+  const androidBlock = findBlock(source, 'android');
+  if (!findBlock(source, 'signingConfigs', androidBlock.open + 1, androidBlock.close)) {
+    const buildTypesBlock = findBlock(source, 'buildTypes', androidBlock.open + 1, androidBlock.close);
+    const insertionPoint = buildTypesBlock ? buildTypesBlock.start : androidBlock.close;
+    source = source.slice(0, insertionPoint) +
+      '    signingConfigs {\\n    }\\n\\n' + source.slice(insertionPoint);
+  }
+}
+
 source = updateBlock(source, 'android', 'signingConfigs', body => {
   let release = findBlock(body, 'release');
   if (!release) {
