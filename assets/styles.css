@@ -3484,3 +3484,19 @@ a {
 .personalization-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:16px; }
 .personalization-actions .btn { display:inline-flex; align-items:center; justify-content:center; min-height:36px; padding:0 12px; text-decoration:none; }
 @media (max-width:460px) { .personalization-panel { padding:15px; } .personalization-actions { gap:6px; } }
+
+
+/* Phase 4 · Per-ticket purchase transfer dialog */
+.purchase-transfer-dialog { max-height:min(86vh,760px); }
+.purchase-transfer-panel { padding:20px; }
+.purchase-transfer-list { display:grid; gap:10px; max-height:48vh; overflow:auto; margin:12px 0; }
+.purchase-transfer-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(120px,.7fr); gap:8px 12px; padding:12px; border:1px solid var(--stroke-2); border-radius:var(--radius); background:var(--surface); }
+.purchase-transfer-ticket { display:grid; gap:3px; min-width:0; align-content:center; }
+.purchase-transfer-ticket strong { font-size:13px; }
+.purchase-transfer-ticket span { overflow-wrap:anywhere; color:var(--text-2); font-size:12px; }
+.purchase-transfer-ticket small { color:var(--muted); font-size:11px; }
+.purchase-transfer-amount { margin:0; }
+.purchase-transfer-amount input { width:100%; min-width:0; }
+.purchase-transfer-additional { grid-column:1/-1; display:flex; align-items:center; gap:8px; color:var(--text-2); font-size:12px; }
+.purchase-transfer-additional input { width:18px; height:18px; accent-color:var(--blue); }
+@media(max-width:460px) { .purchase-transfer-panel { padding:15px; } .purchase-transfer-row { grid-template-columns:1fr; } .purchase-transfer-additional { grid-column:auto; } }
