@@ -1,19 +1,10 @@
 name: Deploy to GitHub Pages
 
+# Legacy website is frozen.
+# Keep manual dispatch available for an explicitly requested archival refresh.
+# Lottery data workflows and native Android APK workflows remain independent.
 on:
-  push:
-    branches: ["main"]
-    paths-ignore:
-      - "docs/**"
-      - ".uploads/**"
-      - "tests/**"
-      - "tools/fixtures/**"
-      - "**/*.md"
   workflow_dispatch: {}
-  workflow_run:
-    workflows: ["Update Lottery Data", "Update Official Draw Data", "Update Lottery Draw Data"]
-    types: [completed]
-    branches: ["main"]
 
 permissions:
   contents: read
@@ -26,7 +17,6 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -34,12 +24,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_run' && 'refs/heads/main' || github.ref }}
+          ref: main
       - uses: actions/configure-pages@v5
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          # 只上传运行时需要的文件
           path: .
       - id: deployment
         uses: actions/deploy-pages@v4
