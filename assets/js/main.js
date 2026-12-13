@@ -5,6 +5,7 @@ import { parseTicketCandidates } from "./purchase-center-domain.js";
 import { loadDraws, readEmbedded } from "./data.js";
 import { refreshLiveDraws } from "./realtime-draws.js";
 import { setupAppDataMigration } from "./app-data-migration.js";
+import { showPurchaseTransferDialog } from "./purchase-transfer-dialog.js";
 import { setupPersonalization } from "./personalization.js";
 setupPersonalization();
 import {
@@ -776,10 +777,9 @@ details.open = wasOtherHistoryOpen;
     otherCard.appendChild(details);
     box.appendChild(latestCard);
     box.appendChild(otherCard);
-    box.querySelector("[data-transfer-ssq-history]")?.addEventListener("click", () => {
-      const result = transferPurchasedHistoryTickets("ssq", ({ index }) =>
-        window.prompt(`请填写第 ${index + 1} 注的实际购买金额（元）`)
-      );
+    box.querySelector("[data-transfer-ssq-history]")?.addEventListener("click", async () => {
+      const result = await showPurchaseTransferDialog("ssq", transferPurchasedHistoryTickets);
+      if (!result) return;
       toast(result.message);
       if (result.ok) onShowTicketHistory(wasOtherHistoryOpen);
     });
