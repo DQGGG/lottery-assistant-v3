@@ -74,11 +74,11 @@ public class AppUpdaterPlugin extends Plugin {
             call.reject("只允许下载彩票助手正式版 Releases 中的 APK");
             return;
         }
-        if (filename == null || !filename.matches("lottery-assistant-[0-9]+\\.[0-9]+\\.[0-9]+\\.apk")) {
+        if (filename == null || !filename.matches("lottery-assistant-[0-9]+\\\\.[0-9]+\\\\.[0-9]+\\\\.apk")) {
             call.reject("APK 文件名无效");
             return;
         }
-        if (version == null || !version.matches("[0-9]+\\.[0-9]+\\.[0-9]+")) {
+        if (version == null || !version.matches("[0-9]+\\\\.[0-9]+\\\\.[0-9]+")) {
             call.reject("版本号无效");
             return;
         }
