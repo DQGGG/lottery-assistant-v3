@@ -175,7 +175,7 @@ async function getSsqFresh() {
   try {
     const draws = parseSsqHistory(await fetchHistory(SSQ_URL, "https://datachart.500.com/ssq/history/"));
     if (!draws.length) throw new Error("500.com 数据解析失败");
-    return {draws,source:"500.com（App直连）"};
+    return {draws,source:"500.com"};
   } catch (primary) {
     try { return {draws:await fetchOfficialSsq(),source:"中国福彩网备用源"}; }
     catch (fallback) { throw new Error(`500.com失败：${primary.message}；福彩官网备用源失败：${fallback.message}`); }
@@ -186,7 +186,7 @@ async function getDltFresh() {
   try {
     const draws = parseDltHistory(await fetchHistory(DLT_URL, "https://datachart.500.com/dlt/history/"));
     if (!draws.length) throw new Error("500.com 数据解析失败");
-    return {draws,source:"500.com（App直连）"};
+    return {draws,source:"500.com"};
   } catch (primary) {
     try { return {draws:await fetchOfficialDlt(),source:"中国体彩网备用源"}; }
     catch (fallback) { throw new Error(`500.com失败：${primary.message}；体彩官网备用源失败：${fallback.message}`); }
