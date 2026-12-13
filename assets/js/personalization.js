@@ -160,8 +160,11 @@ function renderDialog(dialog, initial) {
   const homeList = dialog.querySelector("[data-home-list]");
   const homeInitial = readHomeCardPreferences();
   const homeIds = ["count", "range", "recent-issue", "countdown", "disclaimer", "latest-draw"].filter(id => homeCards.some(card => card.dataset.homeCard === id));
-  const homeLabels = new Map(homeCards.map(card => [card.dataset.homeCard,
-    card.querySelector(".label, .card-title")?.textContent.replace(/\s+/g, " ").trim() || card.dataset.homeCard]));
+  const homeLabels = new Map(homeCards.map(card => {
+    const title = card.querySelector(".label, .card-title")?.cloneNode(true);
+    title?.querySelectorAll(".card-num").forEach(node => node.remove());
+    return [card.dataset.homeCard, title?.textContent.replace(/\s+/g, " ").trim() || card.dataset.homeCard];
+  }));
   const homeOrder = [...homeInitial.order.filter(id => homeIds.includes(id)), ...homeIds.filter(id => !homeInitial.order.includes(id))];
   let homeHidden = [...homeInitial.hidden];
   function drawHome() {
