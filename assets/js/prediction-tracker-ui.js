@@ -198,11 +198,11 @@ function renderActions(hasData) {
 
 function bind(container, lottery, draws, refresh) {
   container.querySelectorAll("[data-tracker-act]").forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
       const act = btn.dataset.trackerAct;
       if (act === "refresh") refresh();
       else if (act === "clear") {
-        if (confirm(`清空 ${lottery.toUpperCase()} 的所有预测记录？`)) {
+        if (await window.showAppConfirm({ title: "清空预测记录", message: `确定清空 ${lottery.toUpperCase()} 的所有预测记录？此操作无法撤销。`, confirmText: "清空" })) {
           predictionHistory.clear(lottery);
           refresh();
         }
