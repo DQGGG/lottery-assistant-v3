@@ -166,7 +166,8 @@ class OfficialSourceFallbackTests(unittest.TestCase):
             with patch("tools.update_official_draws.make_session", return_value=object()), \
                  patch("tools.update_official_draws.fetch_ssq", side_effect=RuntimeError("SSQ sources unavailable")), \
                  patch("tools.update_official_draws.fetch_dlt", return_value=[dlt_draw]):
-                self.assertEqual(run(output), 0)
+                # Partial valid data is written, but the run must retain a failure status.
+                self.assertEqual(run(output), 1)
             payload = json.loads(output.read_text(encoding="utf-8"))
         self.assertEqual(payload["meta"]["sourceStatus"]["ssq"], "暂不可用，保留已有记录并在下次调度重试")
         self.assertEqual(payload["meta"]["sourceStatus"]["dlt"], "ok")
