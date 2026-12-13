@@ -3,7 +3,7 @@ name: Phase 3 Live Source Validation
 on:
   push:
     branches:
-      - feature/phase3-data-update-resilience
+      - feature/phase3-data-update-resilience-mainline
     paths:
       - ".github/workflows/phase3-live-validation.yml"
       - "tools/update_official_draws.py"
