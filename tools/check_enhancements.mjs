@@ -21,6 +21,7 @@ try {
     args: ["--no-sandbox", "--disable-dev-shm-usage"],
   });
   const page = await browser.newPage();
+  await page.setCacheEnabled(false);
   let ssqDrawRevision = 0;
   await page.setBypassServiceWorker(true);
   await page.setRequestInterception(true);
