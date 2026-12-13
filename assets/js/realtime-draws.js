@@ -51,12 +51,35 @@ export function validateDraw(draw, lottery) {
   if (!draw.date || !Number.isFinite(Date.parse(String(draw.date).replace(/[（(].*$/, "").replaceAll(".", "-")))) throw new Error(`${lottery}开奖日期无效：${draw.issue}`);
   return { ...draw, front: [...front].sort((a,b)=>a-b), back: [...back].sort((a,b)=>a-b) };
 }
+function parseOfficialMoney(value) {
+  if (value === null || value === undefined) return null;
+  const raw = String(value).trim().replace(/[,￥¥元]/g, "");
+  if (!raw || ["_", "-", "*", "—"].includes(raw)) return null;
+  const amount = Number(raw);
+  return Number.isFinite(amount) && amount >= 0 ? amount : null;
+}
+function parseSsqPrizes(item) {
+  if (!Array.isArray(item.prizegrades)) return [];
+  return item.prizegrades.flatMap((p) => {
+    const level = Number(p.type);
+    if (!Number.isInteger(level) || level < 1 || level > 6) return [];
+    return [{ level, amount: parseOfficialMoney(p.typemoney), winners: parseOfficialMoney(p.typenum) }];
+  });
+}
+function parseDltPrizes(item) {
+  if (!Array.isArray(item.prizeLevelList)) return [];
+  return item.prizeLevelList.flatMap((p) => {
+    const label = String(p.prizeLevel || "").trim();
+    if (!label) return [];
+    return [{ label, amount: parseOfficialMoney(p.stakeAmountFormat ?? p.stakeAmount), winners: parseOfficialMoney(p.stakeCount) }];
+  });
+}
 function fromSsqOfficial(item) {
-  return validateDraw({ issue: String(item.code || ""), date: String(item.date || "").replace(/[（(].*$/, ""), front: ints(item.red), back: ints(item.blue), source: "中国福利彩票官网" }, "ssq");
+  return validateDraw({ issue: String(item.code || ""), date: String(item.date || "").replace(/[（(].*$/, ""), front: ints(item.red), back: ints(item.blue), prizes: parseSsqPrizes(item), source: "中国福利彩票官网" }, "ssq");
 }
 function fromDltOfficial(item) {
   const all = ints(item.lotteryUnsortDrawresult || item.lotteryDrawResult);
-  return validateDraw({ issue: String(item.lotteryDrawNum || ""), date: String(item.lotteryDrawTime || item.lotterySaleEndtime || "").slice(0,10), front: all.slice(0,5), back: all.slice(5), source: "中国体育彩票官方接口" }, "dlt");
+  return validateDraw({ issue: String(item.lotteryDrawNum || ""), date: String(item.lotteryDrawTime || item.lotterySaleEndtime || "").slice(0,10), front: all.slice(0,5), back: all.slice(5), prizes: parseDltPrizes(item), source: "中国体育彩票官方接口" }, "dlt");
 }
 export function fromTextLine(line, lottery) {
   const f = line.trim().split(/\s+/);
@@ -130,7 +153,8 @@ export function verifyDrawForIssue(sourceRows, lottery, issue) {
   if (!sameNumbers(matches[0].draw, matches[1].draw)) {
     throw new Error(`第${targetIssue}期两个实时来源开奖号码不一致，已停止核奖`);
   }
-  const confirmed = matches[0].draw;
+  const confirmed = matches.find((item) => item.name.includes("官方"))?.draw || matches[0].draw;
+  const officialPrizes = Array.isArray(confirmed.prizes) ? confirmed.prizes : [];
   return {
     ...confirmed,
     issue: targetIssue,
@@ -138,7 +162,9 @@ export function verifyDrawForIssue(sourceRows, lottery, issue) {
     sourceUrl: "https://www.17500.cn/",
     officialUrl: lottery === "ssq" ? "https://www.cwl.gov.cn/" : "https://www.lottery.gov.cn/",
     verified: true,
-    prizes: [],
+    prizes: officialPrizes,
+    prizeSource: officialPrizes.length ? confirmed.source : null,
+    prizeConfirmed: officialPrizes.length > 0 && officialPrizes.every((p) => p.amount !== null),
   };
 }
 
