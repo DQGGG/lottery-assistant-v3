@@ -123,8 +123,19 @@ try {
 
   // The app now automatically checks locally stored pending records on open.
   // Wait for that first check to settle before the explicit re-check/revision assertions below.
-  await page.waitForFunction(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent.includes("一等奖"), { timeout: 15000 });
-  console.log("[1.1] SSQ startup auto-check completed");
+  try {
+    await page.waitForFunction(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent.includes("一等奖"), { timeout: 15000 });
+    console.log("[1.1] SSQ startup auto-check completed");
+  } catch (error) {
+    const startupCheckDebug = await page.evaluate(() => ({
+      recordText: document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent || "",
+      checkNotice: document.querySelector("#purchaseCheckNotice")?.textContent || "",
+      storedRecords: localStorage.getItem("lottery-assistant-v3-purchase-center-v1"),
+      nativePlatform: window.Capacitor?.isNativePlatform?.(),
+    }));
+    console.log("  startup auto-check debug:", JSON.stringify(startupCheckDebug));
+    throw error;
+  }
 
   // ===== 胆拖工具 =====
   console.log("[2] 胆拖工具：点计算");
