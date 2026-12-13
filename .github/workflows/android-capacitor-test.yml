@@ -59,9 +59,9 @@ jobs:
         run: |
           node tools/configure_android_release.mjs
           node tools/configure_android_release.mjs
-          test "$(grep -cE '^[[:space:]]*defaultConfig[[:space:]]*\\{' android/app/build.gradle)" -eq 1
-          test "$(grep -cE '^[[:space:]]*signingConfigs[[:space:]]*\\{' android/app/build.gradle)" -eq 1
-          test "$(grep -cE '^[[:space:]]*buildTypes[[:space:]]*\\{' android/app/build.gradle)" -eq 1
+          test "$(grep -cE '^[[:space:]]*defaultConfig[[:space:]]*[{]' android/app/build.gradle)" -eq 1
+          test "$(grep -cE '^[[:space:]]*signingConfigs[[:space:]]*[{]' android/app/build.gradle)" -eq 1
+          test "$(grep -cE '^[[:space:]]*buildTypes[[:space:]]*[{]' android/app/build.gradle)" -eq 1
           grep -q 'signingConfig signingConfigs.release' android/app/build.gradle
           grep -q 'versionCode 304' android/app/build.gradle
           grep -q 'versionName "3.0.4"' android/app/build.gradle
