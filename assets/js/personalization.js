@@ -161,7 +161,7 @@ function renderDialog(dialog, initial) {
       intro.textContent = "保存失败：设备本地存储不可用。现有设置未更改。";
     }
   };
-  dialog.addEventListener("click", (event) => {
+  dialog.onclick = (event) => {
     if (event.target === dialog) dialog.close();
-  });
+  };
 }
