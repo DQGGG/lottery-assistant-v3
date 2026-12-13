@@ -60,6 +60,8 @@ jobs:
         run: npm run prepare:capacitor
       - name: Generate native Android project
         run: npx cap add android
+      - name: Configure native in-app updater
+        run: node tools/configure_android_updater.mjs
       - name: Set up Gradle dependency cache
         uses: gradle/actions/setup-gradle@v4
       - name: Validate release inputs and signing secrets
