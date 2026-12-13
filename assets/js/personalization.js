@@ -16,6 +16,30 @@ function getTabs() {
   return [...document.querySelectorAll(".tabs [data-tab]")];
 }
 
+function readHomeCardPreferences() {
+  const lottery = document.body.dataset.lottery || "ssq";
+  const key = `lottery-assistant-home-layout-v1-${lottery}`;
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "{}");
+    return { hidden: Array.isArray(value.hidden) ? value.hidden : [], order: Array.isArray(value.order) ? value.order : [] };
+  } catch (_) { return { hidden: [], order: [] }; }
+}
+
+function applyHomeCardPreferences(preferences) {
+  const container = document.querySelector("#heroDashboardCards");
+  if (!container) return;
+  const cards = [...document.querySelectorAll("[data-home-card]")];
+  const byId = new Map(cards.map(card => [card.dataset.homeCard, card]));
+  const ordered = [
+    ...preferences.order.map(id => byId.get(id)).filter(Boolean),
+    ...cards.filter(card => !preferences.order.includes(card.dataset.homeCard)),
+  ];
+  ordered.forEach(card => {
+    container.append(card);
+    card.hidden = preferences.hidden.includes(card.dataset.homeCard);
+  });
+}
+
 function readOverviewPreferences() {
   const lottery = document.body.dataset.lottery || "ssq";
   const key = `lottery-assistant-overview-layout-v1-${lottery}`;
@@ -62,6 +86,7 @@ function applyPreferences(preferences) {
     }
   }
 
+  applyHomeCardPreferences(readHomeCardPreferences());
   applyOverviewPreferences(readOverviewPreferences());
 
   const active = document.querySelector(".tabs [data-tab].is-active");
@@ -88,6 +113,11 @@ function buildDialog() {
       <div class="personalization-section">
         <div class="personalization-section-title">功能入口与排列</div>
         <div class="personalization-list" data-list></div>
+      </div>
+      <div class="personalization-section">
+        <div class="personalization-section-title">常驻画面卡片显示与排列</div>
+        <p class="personalization-intro">按卡片左上角标题识别，可隐藏、调整顺序；设置按双色球和大乐透分别保存。</p>
+        <div class="personalization-list" data-home-list></div>
       </div>
       <div class="personalization-section">
         <div class="personalization-section-title">概览卡片显示与排列</div>
@@ -125,6 +155,35 @@ function renderDialog(dialog, initial) {
     order: [...initial.order],
   };
   const tabs = getTabs();
+  const homeCards = [...document.querySelectorAll("[data-home-card]")];
+  const homeList = dialog.querySelector("[data-home-list]");
+  const homeInitial = readHomeCardPreferences();
+  const homeIds = homeCards.map(card => card.dataset.homeCard);
+  const homeLabels = new Map(homeCards.map(card => [card.dataset.homeCard,
+    card.querySelector(".label, .card-title")?.textContent.replace(/\\s+/g, " ").trim() || card.dataset.homeCard]));
+  const homeOrder = [...homeInitial.order.filter(id => homeIds.includes(id)), ...homeIds.filter(id => !homeInitial.order.includes(id))];
+  let homeHidden = [...homeInitial.hidden];
+  function drawHome() {
+    homeList.replaceChildren();
+    homeOrder.forEach((id, index) => {
+      const row = document.createElement("div"); row.className = "personalization-item"; row.dataset.homeId = id;
+      const label = document.createElement("label"); label.className = "personalization-toggle";
+      const checkbox = document.createElement("input"); checkbox.type = "checkbox"; checkbox.checked = !homeHidden.includes(id);
+      checkbox.addEventListener("change", () => { homeHidden = checkbox.checked ? homeHidden.filter(item => item !== id) : [...homeHidden, id]; });
+      const name = document.createElement("span"); name.textContent = homeLabels.get(id) || id; label.append(checkbox, name);
+      const controls = document.createElement("div"); controls.className = "personalization-move";
+      for (const [direction, symbol, title] of [[-1, "↑", "上移"], [1, "↓", "下移"]]) {
+        const button = document.createElement("button"); button.type = "button"; button.className = "btn ghost"; button.textContent = symbol; button.title = title;
+        button.setAttribute("aria-label", title + (homeLabels.get(id) || id));
+        button.disabled = (direction < 0 && index === 0) || (direction > 0 && index === homeOrder.length - 1);
+        button.addEventListener("click", () => { const target = index + direction; [homeOrder[index], homeOrder[target]] = [homeOrder[target], homeOrder[index]]; drawHome(); });
+        controls.append(button);
+      }
+      row.append(label, controls); homeList.append(row);
+    });
+  }
+  drawHome();
+
   const overviewCards = [...document.querySelectorAll("#panel-overview .panel-grid > [data-overview-card]")];
   const labels = new Map(tabs.map((tab) => [tab.dataset.tab,
     tab.textContent.trim().replace(/\s+/g, " ") || tab.dataset.tab]));
@@ -251,6 +310,9 @@ function renderDialog(dialog, initial) {
   dialog.querySelector("[data-reset]").onclick = () => {
     draft = { hiddenTabs: [], order: [] };
     orderedIds.splice(0, orderedIds.length, ...ids);
+    homeHidden = [];
+    homeOrder.splice(0, homeOrder.length, ...homeIds);
+    drawHome();
     overviewHidden = [];
     overviewOrder.splice(0, overviewOrder.length, ...overviewIds);
     draw();
@@ -260,10 +322,13 @@ function renderDialog(dialog, initial) {
     const value = { hiddenTabs: draft.hiddenTabs, order: orderedIds };
     try {
       const lottery = document.body.dataset.lottery || "ssq";
+      const homeKey = `lottery-assistant-home-layout-v1-${lottery}`;
       const overviewKey = `lottery-assistant-overview-layout-v1-${lottery}`;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+      localStorage.setItem(homeKey, JSON.stringify({ hidden: homeHidden, order: homeOrder }));
       localStorage.setItem(overviewKey, JSON.stringify({ hidden: overviewHidden, order: overviewOrder }));
       applyPreferences(value);
+      applyHomeCardPreferences({ hidden: homeHidden, order: homeOrder });
       dialog.close();
     } catch (_) {
       const intro = dialog.querySelector(".personalization-intro");
