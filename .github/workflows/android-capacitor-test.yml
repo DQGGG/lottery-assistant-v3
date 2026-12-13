@@ -59,7 +59,9 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Run JavaScript tests
-        run: npm test
+        run: |
+          npm test
+          node --check assets/js/app-updater.js
       - name: Prepare local web assets
         run: npm run prepare:capacitor
       - name: Generate native Android project
