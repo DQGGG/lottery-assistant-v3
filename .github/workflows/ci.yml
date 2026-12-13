@@ -21,6 +21,14 @@ jobs:
           node-version: "22"
       - name: Run unit tests
         run: node --test tests/*.test.mjs
+      - name: Check Phase 5 JavaScript syntax
+        run: |
+          node --check assets/js/confirm-dialog.js
+          node --check assets/js/main.js
+          node --check assets/js/dlt-main.js
+          node --check assets/js/purchase-center.js
+          node --check assets/js/personalization.js
+          node --check assets/js/app-updater.js
 
   python-tests:
     name: Python tests
@@ -106,6 +114,12 @@ jobs:
           PUPPETEER_EXECUTABLE_PATH: ${{ env.PUPPETEER_EXECUTABLE_PATH }}
         run: node tools/check_phase4.mjs
         timeout-minutes: 4
+
+      - name: Phase 5 · native dialogs + overview cards
+        env:
+          PUPPETEER_EXECUTABLE_PATH: ${{ env.PUPPETEER_EXECUTABLE_PATH }}
+        run: node tools/check_phase5.mjs
+        timeout-minutes: 3
 
       - name: 4 项功能增强（胆拖 / 体检 / 盈亏平衡 / χ²）
         env:

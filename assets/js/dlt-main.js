@@ -991,7 +991,7 @@ if (input.checked) {
   });
 });
             box.querySelectorAll("[data-delete-dlt-ticket-batch]").forEach(btn => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         const keepOpen = btn.closest("details")?.open ?? false;
         const batchId = Number(btn.dataset.deleteDltTicketBatch);
         const ticketIndex = Number(btn.dataset.deleteDltTicketIndex);
@@ -1012,7 +1012,7 @@ const isPurchased = Array.isArray(batch.purchasedTicketIds)
   && batch.purchasedTicketIds.includes(ticketId);
 
 if (isPurchased) {
-  const unlock = confirm("这注号码已经购买并锁定，是否解除锁定？");
+  const unlock = await window.showAppConfirm({ title: "解除购买锁定", message: "这注号码已经购买并锁定。解除锁定后，号码仍会保留在选号历史中。", confirmText: "解除锁定" });
   if (!unlock) return;
 
   batch.purchasedTicketIds =
@@ -1024,7 +1024,7 @@ if (isPurchased) {
   return;
 }
 
-const shouldDelete = confirm("确定删除这一注号码吗？");
+const shouldDelete = await window.showAppConfirm({ title: "删除本注", message: "确定删除这注选号历史吗？删除后无法自动恢复。", confirmText: "确认删除" });
 if (!shouldDelete) return;
 if (batch.ticketIssues) delete batch.ticketIssues[ticketId];
 batch.tickets.splice(ticketIndex, 1);

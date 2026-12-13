@@ -3504,3 +3504,11 @@ a {
 
 /* Hidden navigation entries and panels must override active-state display rules */
 .tabs [hidden], .panel.is-personalization-hidden { display: none !important; }
+
+/* Phase 5 · Native confirmation and overview card personalization */
+.app-confirm-message { margin: 16px 0 4px; color: var(--text); font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
+.app-confirm-dialog .app-update-actions { margin-top: 20px; }
+.personalization-item[draggable="true"] { cursor: grab; }
+.personalization-item[draggable="true"]:active { cursor: grabbing; }
+.personalization-item[draggable="true"]::before { content: "⠿"; color: var(--text-2); margin-right: 7px; }
+#panel-overview .panel-grid > [data-overview-card][hidden] { display: none !important; }
