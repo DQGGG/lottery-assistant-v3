@@ -3462,3 +3462,45 @@ a {
 .purchase-check-banner-message { margin: 6px 0 0; font-size: 13px; line-height: 1.55; color: var(--text); }
 .purchase-check-banner-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
 .purchase-check-banner-actions button { min-height: 34px; padding: 0 14px; }
+
+
+/* Phase 4 · Local personalization settings */
+.personalization-dialog {
+  width: min(480px, calc(100vw - 28px)); max-width: none; max-height: min(84vh, 720px);
+  padding: 0; overflow: auto; border: 1px solid var(--stroke-2); border-radius: var(--radius);
+  background: var(--bg-1); color: var(--text); box-shadow: var(--shadow);
+}
+.personalization-dialog::backdrop { background: rgba(0,0,0,.64); backdrop-filter: blur(4px); }
+.personalization-panel { padding: 20px; }
+.personalization-intro { margin: 12px 0 16px; color: var(--text-2); font-size: 13px; line-height: 1.65; }
+.personalization-section { border: 1px solid var(--stroke-2); border-radius: var(--radius); overflow: hidden; }
+.personalization-section-title { padding: 11px 13px; background: var(--surface-2); font-size: 13px; font-weight: 700; }
+.personalization-list { max-height: 44vh; overflow: auto; }
+.personalization-item { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:46px; padding:7px 12px; border-top:1px solid var(--stroke); }
+.personalization-toggle { display:flex; align-items:center; gap:10px; min-width:0; font-size:13px; }
+.personalization-toggle input { width:18px; height:18px; accent-color:var(--blue); }
+.personalization-move { display:flex; gap:5px; }
+.personalization-move .btn { min-width:34px; min-height:32px; padding:0 8px; }
+.personalization-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:16px; }
+.personalization-actions .btn { display:inline-flex; align-items:center; justify-content:center; min-height:36px; padding:0 12px; text-decoration:none; }
+@media (max-width:460px) { .personalization-panel { padding:15px; } .personalization-actions { gap:6px; } }
+
+
+/* Phase 4 · Per-ticket purchase transfer dialog */
+.purchase-transfer-dialog { max-height:min(86vh,760px); }
+.purchase-transfer-panel { padding:20px; }
+.purchase-transfer-list { display:grid; gap:10px; max-height:48vh; overflow:auto; margin:12px 0; }
+.purchase-transfer-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(120px,.7fr); gap:8px 12px; padding:12px; border:1px solid var(--stroke-2); border-radius:var(--radius); background:var(--surface); }
+.purchase-transfer-ticket { display:grid; gap:3px; min-width:0; align-content:center; }
+.purchase-transfer-ticket strong { font-size:13px; }
+.purchase-transfer-ticket span { overflow-wrap:anywhere; color:var(--text-2); font-size:12px; }
+.purchase-transfer-ticket small { color:var(--muted); font-size:11px; }
+.purchase-transfer-amount { margin:0; }
+.purchase-transfer-amount input { width:100%; min-width:0; }
+.purchase-transfer-additional { grid-column:1/-1; display:flex; align-items:center; gap:8px; color:var(--text-2); font-size:12px; }
+.purchase-transfer-additional input { width:18px; height:18px; accent-color:var(--blue); }
+@media(max-width:460px) { .purchase-transfer-panel { padding:15px; } .purchase-transfer-row { grid-template-columns:1fr; } .purchase-transfer-additional { grid-column:auto; } }
+
+
+/* Hidden navigation entries and panels must override active-state display rules */
+.tabs [hidden], .panel.is-personalization-hidden { display: none !important; }
