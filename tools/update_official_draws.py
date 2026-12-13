@@ -449,7 +449,7 @@ def run(path: Path = OUTPUT) -> int:
     serialized = json.dumps(document, ensure_ascii=False, separators=(",", ":"))
     if path.exists() and path.read_text(encoding="utf-8-sig") == serialized:
         print("no_update: source records unchanged (" + str(len(merged)) + " records)")
-        return 0
+        return 1 if ssq_error or dlt_error else 0
     atomic_write(path, serialized)
     print("updated: " + str(len(merged)) + " draw records; SSQ=" + str(len(ssq)) + ", DLT=" + str(len(dlt)))
     print("coverage: " + json.dumps(coverage, ensure_ascii=False))
