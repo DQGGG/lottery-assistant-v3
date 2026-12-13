@@ -2468,19 +2468,22 @@ a {
  * ───────────────────────────────────────────── */
 .model-manager-dialog {
   width: min(680px, calc(100vw - 32px));
-  max-height: calc(100vh - 80px);
-  border: 1px solid var(--stroke);
-  border-radius: var(--radius-lg);
-  background: var(--bg-2);
-  color: var(--text);
+  max-width: none;
+  max-height: min(84vh, 760px);
   padding: 0;
-  overflow: hidden;
-  box-shadow: var(--shadow-lg);
+  overflow: auto;
+  border: 1px solid var(--stroke-2);
+  border-radius: var(--radius);
+  background: var(--bg-1);
+  color: var(--text);
+  box-shadow: var(--shadow);
 }
-.model-manager-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(8px);
-}
+.model-manager-dialog::backdrop { background: rgba(0,0,0,.62); backdrop-filter: blur(4px); }
+.model-manager-panel { padding: 20px; }
+.model-manager-dialog .mm-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 0 14px; border-bottom:1px solid var(--stroke-2); }
+.model-manager-dialog .mm-head h2 { margin:5px 0 0; color:var(--text); font-size:20px; }
+.model-manager-dialog .mm-head .app-update-kicker { color:var(--text-2); font:11px var(--mono); letter-spacing:.12em; }
+.model-manager-dialog .mm-head .app-update-close { flex:none; }
 .model-manager-dialog .mm-head {
   display: flex;
   align-items: center;
@@ -3516,3 +3519,8 @@ a {
 .personalization-item[draggable="true"]:active { cursor: grabbing; }
 .personalization-item[draggable="true"]::before { content: "⠿"; color: var(--text-2); margin-right: 7px; }
 #panel-overview .panel-grid > [data-overview-card][hidden] { display: none !important; }
+
+/* Shared native-style dialog sizing and spacing */
+.app-confirm-dialog { max-height:min(80vh,680px); }
+.app-confirm-dialog .app-update-panel { padding:20px; }
+@media(max-width:460px) { .model-manager-panel { padding:15px; } .app-confirm-dialog .app-update-panel { padding:16px; } }
