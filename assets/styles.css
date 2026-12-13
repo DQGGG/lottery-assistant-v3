@@ -3413,13 +3413,26 @@ a {
   min-width: 0;
 }
 .brand-update-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: auto;
-  min-width: 86px;
-  padding: 0 12px;
-  color: var(--text-2);
+  min-width: 0;
+  height: auto;
+  min-height: 30px;
+  padding: 6px 12px;
+  border: 1px solid var(--stroke);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-family: inherit;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 500;
+  line-height: 1.2;
   white-space: nowrap;
+  cursor: pointer;
+  transition: all var(--t-fast) var(--ease-out);
 }
 .brand-update-btn:hover:not(:disabled) {
   color: var(--text);
