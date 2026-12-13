@@ -1066,7 +1066,7 @@ function refreshSuccessMessage(lottery, source, meta, draws) {
     : String(meta?.source || "在线数据").split(/\\s*\\+\\s*/).filter(Boolean);
   const latest = draws?.[draws.length - 1];
   const sourceLines = sources.length > 1
-    ? `来自:${sources[0]}\\n        ${sources.slice(1).join("、")}`
+    ? `来自:${sources[0]}\\n　　${sources.slice(1).join("、")}`
     : `来自:${sources[0] || "在线数据"}`;
   return `${lottery}刷新成功\\n${sourceLines}\\n最新一期:${latest?.issue || "暂无"}`;
 }
