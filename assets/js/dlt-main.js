@@ -1097,7 +1097,7 @@ function dltRefreshSuccessMessage(source, meta, draws) {
     ? "备用源：内置数据"
     : "主源：" + (meta?.source || "在线数据");
   const latest = draws?.[draws.length - 1];
-  return `大乐透刷新成功\\n来自${sourceLabel}\\n最新一期：${latest?.issue || "暂无"}`;
+  return `大乐透刷新成功\n来自${sourceLabel}\n最新一期：${latest?.issue || "暂无"}`;
 }
 
 function countNewDltDraws(previousDraws, nextDraws) {
@@ -1263,7 +1263,7 @@ async function main() {
     if (didAutoRefresh) {
       toast(dltRefreshSuccessMessage(source, meta, draws), 3000);
     } else if (autoRefreshError) {
-      toast(`大乐透自动刷新失败\\n当前显示缓存数据\\n${autoRefreshError.message || autoRefreshError}`, 3000);
+      toast(`大乐透自动刷新失败\n当前显示缓存数据\n${autoRefreshError.message || autoRefreshError}`, 3000);
     }
     startCountdown();
   } catch (err) {
