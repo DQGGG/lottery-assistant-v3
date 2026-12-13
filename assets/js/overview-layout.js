@@ -4,10 +4,10 @@ function getCards() {
   const grid = document.querySelector('[data-panel="overview"] > .panel-grid');
   if (!grid) return [];
   return [...grid.children].filter((node) => node.classList.contains("card")).map((card, index) => {
-    const id = "card-" + index;
+    const label = card.querySelector(".card-title")?.textContent?.replace(/\s+/g, " ").trim() || ("概览卡片 " + (index + 1));
+    const id = "card-" + label.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
     card.dataset.overviewCard = id;
-    return { id, card, label: card.querySelector(".card-title")?.textContent?.replace(/\\s+/g, " ").trim() || ("概览卡片 " + (index + 1)) };
-  });
+    return { id, card, label };
 }
 
 function readLayout(key) {
