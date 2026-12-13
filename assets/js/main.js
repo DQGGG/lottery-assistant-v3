@@ -3,6 +3,7 @@ const \u0024\u0024 = queryAll;
 import { setupPurchaseCenter, transferPurchasedHistoryTickets } from "./purchase-center.js";
 import { parseTicketCandidates } from "./purchase-center-domain.js";
 import { loadDraws, readEmbedded } from "./data.js";
+import { refreshLiveDraws } from "./realtime-draws.js";
 import { setupAppDataMigration } from "./app-data-migration.js";
 import {
   freqFromDraws,
@@ -1060,17 +1061,21 @@ function markAutoRefreshSuccess(key) {
 }
 
 function refreshSuccessMessage(lottery, source, meta, draws) {
-  const sourceLabel = source === "embedded"
-    ? "备用源：内置数据"
-    : "主源：" + (meta?.source || "在线数据");
+  const sources = source === "embedded"
+    ? ["备用源：内置数据"]
+    : String(meta?.source || "在线数据").split(/\s*\+\s*/).filter(Boolean);
   const latest = draws?.[draws.length - 1];
-  return `${lottery}刷新成功\n来自${sourceLabel}\n最新一期：${latest?.issue || "暂无"}`;
+  const sourceLines = sources.length > 1
+    ? `来自:${sources[0]}\n　　${sources.slice(1).join("、")}`
+    : `来自:${sources[0] || "在线数据"}`;
+  return `${lottery}刷新成功\n${sourceLines}\n最新一期:${latest?.issue || "暂无"}`;
 }
 
 async function onRefresh() {
   setRefreshLoading(true);
   try {
-    const { meta, draws, source } = await loadDraws({ noCache: true });
+    const cached = await loadDraws({ noCache: true });
+    const { meta, draws, source } = await refreshLiveDraws("ssq", cached.draws);
     state.meta = meta;
     state.draws = draws;
     state.winSize = readWinSize();
@@ -1180,7 +1185,8 @@ async function main() {
 
     if (shouldRefresh) {
       try {
-        loaded = await loadDraws({ noCache: true });
+        const cachedBase = await loadDraws({ noCache: true });
+        loaded = await refreshLiveDraws("ssq", cachedBase.draws);
         writeRefreshCache(SSQ_REFRESH_CACHE_KEY, loaded);
         markAutoRefreshSuccess(SSQ_AUTO_REFRESH_KEY);
         didAutoRefresh = true;

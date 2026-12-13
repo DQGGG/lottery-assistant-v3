@@ -10,6 +10,10 @@ on:
       - "tools/prepare_capacitor.mjs"
       - "tools/configure_android_release.mjs"
       - "tools/configure_android_updater.mjs"
+      - "tools/configure_android_realtime_test.mjs"
+      - "assets/js/realtime-draws.js"
+      - "assets/js/main.js"
+      - "assets/js/dlt-main.js"
       - "assets/js/app-updater.js"
       - "assets/styles.css"
       - "index.html"
@@ -25,6 +29,10 @@ on:
       - "tools/prepare_capacitor.mjs"
       - "tools/configure_android_release.mjs"
       - "tools/configure_android_updater.mjs"
+      - "tools/configure_android_realtime_test.mjs"
+      - "assets/js/realtime-draws.js"
+      - "assets/js/main.js"
+      - "assets/js/dlt-main.js"
       - "assets/js/app-updater.js"
       - "assets/styles.css"
       - "index.html"
@@ -68,6 +76,8 @@ jobs:
         run: npx cap add android
       - name: Configure native in-app updater
         run: node tools/configure_android_updater.mjs
+      - name: Isolate realtime test app from production
+        run: node tools/configure_android_realtime_test.mjs
       - name: Set up Gradle dependency cache
         uses: gradle/actions/setup-gradle@v4
       - name: Validate release Gradle configuration (without secrets)
@@ -110,7 +120,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: lottery-assistant-native-debug
+          name: lottery-assistant-realtime-test
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7

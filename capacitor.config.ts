@@ -7,6 +7,7 @@ const config: CapacitorConfig = {
   bundledWebRuntime: false,
   plugins: {
     CapacitorHttp: { enabled: true },
+    CapacitorCookies: { enabled: true },
   },
 };
 

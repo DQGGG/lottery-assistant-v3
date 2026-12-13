@@ -1,5 +1,5 @@
 import { evaluateTicketAgainstDraw, parseTicketCandidates } from "./purchase-center-domain.js";
-import { fetchOfficialDraw } from "./official-draws.js";
+import { fetchVerifiedDraw } from "./realtime-draws.js";
 import { classifyHit as classifySsqHit } from "./ssq-prize.js";
 import { classifyHit as classifyDltHit } from "./dlt-prize.js";
 
@@ -263,7 +263,7 @@ function setupPurchaseCenter(lottery) {
     }
     let draw;
     try {
-      draw = await fetchOfficialDraw(lottery, record.issue);
+      draw = await fetchVerifiedDraw(lottery, record.issue);
     } catch (error) {
       checkNotice.textContent = `开奖数据源暂时无法获取：${error.message || "网络或接口异常"}。本次未修改核奖结果。`;
       return;
@@ -283,7 +283,7 @@ function setupPurchaseCenter(lottery) {
       record.revisions.push({
         checkedAt,
         issue: record.issue,
-        reason: "官方开奖数据发生变化，保留前次核奖结果",
+        reason: "实时双来源核验的开奖数据发生变化，保留前次核奖结果",
         previousDrawSnapshot: record.checkedDrawSnapshot,
         previousResults,
       });
@@ -305,9 +305,16 @@ function setupPurchaseCenter(lottery) {
         issue: draw.issue,
         source: draw.source,
         sourceUrl: draw.sourceUrl,
-        prizeAmount: evaluation.unitPrizeAmount === null
-          ? null
-          : evaluation.unitPrizeAmount * multiplier,
+        phase: evaluation.level > 0
+          ? (evaluation.unitPrizeAmount === null ? "draw-confirmed-prize-pending" : "fully-confirmed")
+          : "draw-confirmed-no-prize",
+        prizeAmount: evaluation.level > 0 && evaluation.unitPrizeAmount !== null
+          ? evaluation.unitPrizeAmount * multiplier
+          : (evaluation.level > 0 ? null : 0),
+        prizeStatus: evaluation.level > 0
+          ? (evaluation.unitPrizeAmount === null ? "待官方奖金明细" : "官方奖金已确认")
+          : "未中奖",
+        prizeSource: evaluation.level > 0 && evaluation.unitPrizeAmount !== null ? draw.prizeSource || draw.source : null,
         drawSnapshot: snapshot,
       };
     }
@@ -317,15 +324,16 @@ function setupPurchaseCenter(lottery) {
     record.drawSource = draw.source;
     record.drawSourceUrl = draw.sourceUrl;
     record.drawOfficialUrl = draw.officialUrl;
-    record.status = (record.lines || []).every((line) => line.checkResult?.status === "checked")
-      ? "已核奖"
-      : "待核奖";
+    const allDrawsChecked = (record.lines || []).every((line) => line.checkResult?.status === "checked");
+    const hasPotentialPrize = (record.lines || []).some((line) => Number(line.checkResult?.level) > 0 && line.checkResult?.prizeAmount === null);
+    record.status = allDrawsChecked && !hasPotentialPrize ? "已核奖" : "待核奖";
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-      const thirdPartyNotice = String(draw.source || "").includes("第三方")
-        ? "（第三方数据仅供参考，请以官方公告为准）"
+      const thirdPartyNotice = draw.verified
+        ? "（官方与第三方号码已交叉验证；奖金金额待官方奖级数据确认）"
         : "";
-      checkNotice.textContent = `已使用${draw.source}核对第 ${draw.issue} 期${thirdPartyNotice}；${record.revisions?.length || 0} 条数据修订记录。`;
+      const prizePending = (record.lines || []).some((line) => Number(line.checkResult?.level) > 0 && line.checkResult?.prizeAmount === null);
+      checkNotice.textContent = `已使用${draw.source}确认第 ${draw.issue} 期开奖号码并完成命中判断${prizePending ? "；命中注的奖金等待官方明细公布后再确认" : ""}${thirdPartyNotice}；${record.revisions?.length || 0} 条数据修订记录。`;
     } catch (_) {
       checkNotice.textContent = "核奖结果保存失败，原购买记录未被覆盖。";
     }
@@ -399,7 +407,7 @@ function setupPurchaseCenter(lottery) {
           const resultText = line.checkResult.status !== "checked"
             ? line.checkResult.message || "待核对"
             : line.checkResult.level
-              ? `${line.checkResult.prizeLabel} · ${line.checkResult.prizeAmount === null ? "奖金金额待官方数据" : money(line.checkResult.prizeAmount)}`
+              ? `${line.checkResult.prizeLabel} · ${line.checkResult.prizeAmount === null ? "奖金待官方确认" : `${line.checkResult.prizeStatus === "官方奖金已确认" ? "官方奖金" : "奖金"} ${money(line.checkResult.prizeAmount)}`}`
               : "未中奖";
           lineInfo += " · " + resultText;
         }
