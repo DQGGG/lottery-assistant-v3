@@ -1100,19 +1100,9 @@ function dltRefreshSuccessMessage(source, meta, draws) {
   return `大乐透刷新成功\n来自${sourceLabel}\n最新一期：${latest?.issue || "暂无"}`;
 }
 
-function countNewDltDraws(previousDraws, nextDraws) {
-  const previousIssues = new Set((previousDraws || []).map((draw) => String(draw.issue)));
-  return (nextDraws || []).filter((draw) => !previousIssues.has(String(draw.issue))).length;
-}
-
-function dltRefreshSourceLabel(source, meta) {
-  return source === "embedded" ? "备用源：内置数据" : "主源：" + (meta?.source || "在线数据");
-}
-
 async function onRefresh() {
   setRefreshLoading(true);
   try {
-    const previousDraws = state.draws;
     const { meta, draws, source } = await loadDltDraws({ noCache: true });
     state.meta = meta;
     state.draws = draws;
