@@ -111,8 +111,12 @@
     }
   }
 
-  function showNotes(notes) {
+  function showNotes(notes, isReleaseNotes = true) {
     const target = showDialog().querySelector(".app-update-notes");
+    if (!isReleaseNotes) {
+      target.textContent = notes || "";
+      return;
+    }
     target.textContent = notes ? "本次更新内容\n" + notes.slice(0, 1800) : "本次更新内容\n本次更新包含功能改进与问题修复，详细内容暂未提供。";
   }
 
@@ -149,7 +153,7 @@
 
     if (compareVersions(release.version, current) <= 0) {
       setStatus("当前已是最新版本，无需更新。");
-      showNotes("你安装的版本已经是正式版最新版本。");
+      showNotes("你安装的版本已经是正式版最新版本。", false);
       return;
     }
 
