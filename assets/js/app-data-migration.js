@@ -241,14 +241,19 @@ export async function importAppDataBackup(file) {
   let importedStorage = 0;
   let skippedStorage = 0;
   const insertedKeys = [];
-  for (const [key, raw] of Object.entries(incomingStorage)) {
-    if (localStorage.getItem(key) !== null) {
-      skippedStorage += 1;
-      continue;
+  try {
+    for (const [key, raw] of Object.entries(incomingStorage)) {
+      if (localStorage.getItem(key) !== null) {
+        skippedStorage += 1;
+        continue;
+      }
+      localStorage.setItem(key, raw);
+      insertedKeys.push(key);
+      importedStorage += 1;
     }
-    localStorage.setItem(key, raw);
-    insertedKeys.push(key);
-    importedStorage += 1;
+  } catch (error) {
+    for (const key of insertedKeys) localStorage.removeItem(key);
+    throw new Error(`本机存储空间不足，已撤销本次新增记录：${error.message}`);
   }
 
   let importedModels = 0;
