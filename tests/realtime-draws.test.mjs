@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateDraw, fromTextLine, mergeConfirmedDraws, verifyDrawForIssue } from "../assets/js/realtime-draws.js";
+import { validateDraw, fromTextLine, mergeConfirmedDraws, verifyDrawForIssue, parseSsqPrizes, parseDltPrizes } from "../assets/js/realtime-draws.js";
 
 test("validates SSQ/DLT ranges and counts", () => {
   assert.equal(validateDraw({issue:"2026143",date:"2026-12-13",front:[7,15,17,21,27,30],back:[14]},"ssq").front.length,6);
@@ -30,4 +30,24 @@ test("purchase check requires matching live draws from both sources for the requ
   assert.equal(confirmed.issue,"2026142");
   assert.throws(()=>verifyDrawForIssue([{name:"official",rows:[draw]},{name:"mirror",rows:[]}],"ssq","2026142"),/缺少来源记录/);
   assert.throws(()=>verifyDrawForIssue([{name:"official",rows:[draw]},{name:"mirror",rows:[{...draw,back:[8]}]}],"ssq","2026142"),/开奖号码不一致/);
+});
+
+test("official prize parsers accept published amounts and reject missing amounts", () => {
+  const ssq = parseSsqPrizes({ prizegrades: [
+    { type: "1", typemoney: "5,000,000", typenum: "1" },
+    { type: "2", typemoney: "100000", typenum: "20" },
+    { type: "9", typemoney: "999", typenum: "1" },
+  ] });
+  assert.deepEqual(ssq, [
+    { level: 1, amount: 5000000, winners: 1 },
+    { level: 2, amount: 100000, winners: 20 },
+  ]);
+  const dlt = parseDltPrizes({ prizeLevelList: [
+    { prizeLevel: "一等奖", stakeAmountFormat: "10,000,000元", stakeCount: "2" },
+    { prizeLevel: "二等奖", stakeAmountFormat: "", stakeCount: "0" },
+  ] });
+  assert.deepEqual(dlt, [
+    { label: "一等奖", amount: 10000000, winners: 2 },
+    { label: "二等奖", amount: null, winners: 0 },
+  ]);
 });
