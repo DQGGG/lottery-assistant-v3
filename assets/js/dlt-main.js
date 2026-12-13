@@ -579,6 +579,8 @@ function onGenerate() {
     state.lastTickets = [];
     const btn = $("#btnCopyAll");
     if (btn) btn.disabled = true;
+    const saveBtn = $("#btnSaveTickets");
+    if (saveBtn) saveBtn.disabled = true;
     showDltGenError(e.message || String(e));
     setDltGenDiagnostics("");
     renderDltSamplerDiagnostics(null);
@@ -604,6 +606,7 @@ function runLegacyGenerator({ freqFront, freqBack, cfg, avoidLastFront, avoidLas
   state.lastTickets = result.tickets;
   renderDltTickets(result.tickets, { tries: result.tries, failureReasons: result.failureReasons });
   $("#btnCopyAll").disabled = result.tickets.length === 0;
+  $("#btnSaveTickets").disabled = result.tickets.length === 0;
   const parsed = [
     cfg.includeFront.length ? `前胆 ${cfg.includeFront.length}` : "",
     cfg.includeBack.length ? `后胆 ${cfg.includeBack.length}` : "",
@@ -641,6 +644,7 @@ function runAdvancedGenerator({
     failureReasons: result.diagnostics.failureReasons || {},
   });
   $("#btnCopyAll").disabled = result.tickets.length === 0;
+  $("#btnSaveTickets").disabled = result.tickets.length === 0;
   setDltGenDiagnostics(
     `${result.diagnostics.samplerLabel || engine} · 已生成 ${result.tickets.length}/${cfg.count} 注 · ${dltPriceOf(result.tickets.length)} 元`
   );
