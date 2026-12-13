@@ -72,7 +72,12 @@ def sync_one(payload: dict, lottery: str, count: int, data_path: Path) -> dict:
         print(f"{lottery}: 汇总文件没有可同步记录")
         return {"lottery": lottery, "status": "skipped-empty", "changed": False}
 
-    existing = update_ssq.load_json(data_path) if lottery == "ssq" else update_dlt.load_json(data_path)
+    if data_path.exists():
+        existing = json.loads(data_path.read_text(encoding="utf-8-sig"))
+    else:
+        existing = {"meta": {}, "draws": []}
+    existing.setdefault("meta", {})
+    existing.setdefault("draws", [])
     merge = update_ssq.merge_draws if lottery == "ssq" else update_dlt.merge_draws
     merged, added = merge(existing.get("draws", []), mapped)
     changed = merged != existing.get("draws", [])
