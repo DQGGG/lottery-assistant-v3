@@ -32,6 +32,8 @@ jobs:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - name: Install dependencies
         run: npm install
+      - name: Run JavaScript tests
+        run: npm test
       - name: Prepare local web assets
         run: npm run prepare:capacitor
       - name: Generate native Android project
