@@ -222,9 +222,16 @@ try {
     source: document.querySelector("#purchaseSource")?.value,
   }));
 
-  // ===== 官方自动核奖 + 官方数据更正留痕（SSQ） =====
-  await page.evaluate(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"] .purchase-record-actions button')?.click());
-  await page.waitForFunction(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent.includes("一等奖"), { timeout: 5000 });
+  // ===== 启动自动核奖 + 官方数据更正留痕（SSQ） =====
+  // Startup auto-check has already completed above; verify its original 5m snapshot.
+  const initialSsqSnapshot = await page.evaluate(() => {
+    const records = JSON.parse(localStorage.getItem("lottery-assistant-v3-purchase-center-v1") || "[]");
+    const record = records.find((item) => item.id === "e2e-ssq-purchase");
+    return record?.checkedDrawSnapshot || record?.lines?.[0]?.checkResult?.drawSnapshot || "";
+  });
+  if (!initialSsqSnapshot.includes("5000000")) {
+    throw new Error(`Expected initial SSQ prize snapshot of 5000000, got: ${initialSsqSnapshot}`);
+  }
   const ssqPrizeCheck = await page.evaluate(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent || "");
   ssqDrawRevision = 1;
   await page.evaluate(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"] .purchase-record-actions button')?.click());
