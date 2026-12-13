@@ -113,7 +113,7 @@
 
   function showNotes(notes) {
     const target = showDialog().querySelector(".app-update-notes");
-    target.textContent = notes ? notes.slice(0, 1800) : "本次更新包含功能改进与问题修复。";
+    target.textContent = notes ? "本次更新内容\n" + notes.slice(0, 1800) : "本次更新内容\n本次更新包含功能改进与问题修复，详细内容暂未提供。";
   }
 
   async function fetchLatestRelease() {
