@@ -740,22 +740,33 @@ function applyDltLoadedPayload(payload, silent) {
   else toast("已加载");
 }
 
-function onDownload() {
+async function onDownload() {
   if (!state.model) return;
   const payload = buildDltPayload();
   const filename = `dlt-lstm-${new Date().toISOString().slice(0, 10)}.lottery.json`;
-  modelStorage.exportToFile(payload, filename);
-  toast(`已下载 ${filename}`);
+  try {
+    const saved = await modelStorage.exportToFile(payload, filename);
+    toast(`模型备份已保存：${saved.filename}（${saved.location}）`);
+  } catch (error) {
+    toast(`模型备份失败：${error.message}`);
+  }
 }
 
-function onUploadFile(file) {
+async function onUploadFile(file) {
   if (!file) return;
-  modelStorage.importFromFile(file)
-    .then((payload) => {
-      applyDltLoadedPayload(payload, false);
-      modelStorage.save(STORAGE_KEY, payload).catch(() => {});
-    })
-    .catch((e) => toast(`导入失败：${e.message}`));
+  try {
+    const payload = await modelStorage.importFromFile(file);
+    if (payload?.lottery && payload.lottery !== "dlt") {
+      toast(`这是 ${payload.lottery.toUpperCase()} 模型，不能导入到大乐透`);
+      return;
+    }
+    if (!payload?.model) throw new Error("大乐透模型文件结构无效");
+    await modelStorage.save(STORAGE_KEY, payload);
+    applyDltLoadedPayload(payload, false);
+    toast("模型已从本地文件加载，并保存到本机 IndexedDB");
+  } catch (error) {
+    toast(`导入失败：${error.message}`);
+  }
 }
 
 async function onLoadDemo() {
