@@ -135,6 +135,7 @@ jobs:
       - name: Publish permanent 3.0.5 release
         uses: softprops/action-gh-release@v2
         with:
+          token: ${{ secrets.RELEASE_TOKEN }}
           tag_name: v3.0.5
           target_commitish: faca76558b8fdd6e1bbef01144942da7f96edb97
           name: 彩票助手 3.0.5
@@ -152,6 +153,7 @@ jobs:
       - name: Publish permanent 3.0.6 release
         uses: softprops/action-gh-release@v2
         with:
+          token: ${{ secrets.RELEASE_TOKEN }}
           tag_name: v3.0.6
           target_commitish: 9f5b55b80db04411b1a9c539e07be2aeb783fa8f
           name: 彩票助手 3.0.6
@@ -164,6 +166,7 @@ jobs:
       - name: Publish permanent GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          token: ${{ secrets.RELEASE_TOKEN }}
           tag_name: v${{ env.APP_VERSION_NAME }}
           name: 彩票助手 ${{ env.APP_VERSION_NAME }}
           generate_release_notes: true
