@@ -43,7 +43,7 @@ on:
   workflow_dispatch: {}
 
 concurrency:
-  group: android-capacitor-validation
+  group: android-capacitor-validation-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
