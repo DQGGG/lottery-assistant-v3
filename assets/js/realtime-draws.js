@@ -63,6 +63,12 @@ function fromDltOfficial(item) {
 function fromTextLine(line, lottery) {
   const f = line.trim().split(/\s+/);
   if (!f[0]) return null;
+  // Match the published text-file layouts used by the repository's
+  // validated importer; truncated rows must never be treated as draws.
+  const minimumFields = lottery === "ssq" ? 29 : 32;
+  if (f.length < minimumFields) {
+    throw new Error(`乐彩网${lottery === "ssq" ? "双色球" : "大乐透"}记录字段不足：${f[0]}`);
+  }
   return lottery === "ssq"
     ? validateDraw({ issue:f[0], date:f[1], front:f.slice(2,8).map(Number), back:[Number(f[8])], source:"乐彩网第三方数据" }, "ssq")
     : validateDraw({ issue:f[0], date:f[1], front:f.slice(2,7).map(Number), back:f.slice(7,9).map(Number), source:"乐彩网第三方数据" }, "dlt");
