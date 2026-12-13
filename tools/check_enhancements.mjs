@@ -121,6 +121,11 @@ try {
   await page.goto(`http://127.0.0.1:${PORT}/index.html`, { waitUntil: "networkidle2", timeout: 20000 });
   await page.waitForFunction(() => document.documentElement.dataset.appReady === "true", { timeout: 15000 });
 
+  // The app now automatically checks locally stored pending records on open.
+  // Wait for that first check to settle before the explicit re-check/revision assertions below.
+  await page.waitForFunction(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent.includes("一等奖"), { timeout: 15000 });
+  console.log("[1.1] SSQ startup auto-check completed");
+
   // ===== 胆拖工具 =====
   console.log("[2] 胆拖工具：点计算");
   await page.evaluate(() => document.querySelector('[data-tab="tools"]').click());
