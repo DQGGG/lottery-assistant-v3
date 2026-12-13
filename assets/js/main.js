@@ -1058,19 +1058,9 @@ function refreshSuccessMessage(lottery, source, meta, draws) {
   return `${lottery}刷新成功\n来自${sourceLabel}\n最新一期：${latest?.issue || "暂无"}`;
 }
 
-function countNewDraws(previousDraws, nextDraws) {
-  const previousIssues = new Set((previousDraws || []).map((draw) => String(draw.issue)));
-  return (nextDraws || []).filter((draw) => !previousIssues.has(String(draw.issue))).length;
-}
-
-function refreshSourceLabel(source, meta) {
-  return source === "embedded" ? "备用源：内置数据" : "主源：" + (meta?.source || "在线数据");
-}
-
 async function onRefresh() {
   setRefreshLoading(true);
   try {
-    const previousDraws = state.draws;
     const { meta, draws, source } = await loadDraws({ noCache: true });
     state.meta = meta;
     state.draws = draws;
