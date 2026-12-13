@@ -60,7 +60,7 @@ function fromDltOfficial(item) {
   const all = ints(item.lotteryUnsortDrawresult || item.lotteryDrawResult);
   return validateDraw({ issue: String(item.lotteryDrawNum || ""), date: String(item.lotteryDrawTime || item.lotterySaleEndtime || "").slice(0,10), front: all.slice(0,5), back: all.slice(5), source: "中国体育彩票官方接口" }, "dlt");
 }
-function fromTextLine(line, lottery) {
+export function fromTextLine(line, lottery) {
   const f = line.trim().split(/\s+/);
   if (!f[0]) return null;
   // Match the published text-file layouts used by the repository's
