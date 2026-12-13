@@ -60,7 +60,7 @@ try {
         .then(value => { window.__confirmResult = value; });
     });
     await page.waitForSelector("dialog.app-confirm-dialog[open]");
-    const styled = await page.$$eval("dialog.app-confirm-dialog", el => el.classList.contains("app-update-dialog") &&
+    const styled = await page.$eval("dialog.app-confirm-dialog", el => el.classList.contains("app-update-dialog") &&
       !!el.querySelector(".app-update-panel") && el.textContent.includes("确认弹窗测试"));
     if (!styled) throw new Error(path + " 删除确认弹窗未复用 App 样式");
     await page.click("dialog.app-confirm-dialog .app-confirm-cancel");
