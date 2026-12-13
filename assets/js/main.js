@@ -1055,7 +1055,7 @@ function refreshSuccessMessage(lottery, source, meta, draws) {
     ? "备用源：内置数据"
     : "主源：" + (meta?.source || "在线数据");
   const latest = draws?.[draws.length - 1];
-  return `${lottery}刷新成功\\n来自${sourceLabel}\\n最新一期：${latest?.issue || "暂无"}`;
+  return `${lottery}刷新成功\n来自${sourceLabel}\n最新一期：${latest?.issue || "暂无"}`;
 }
 
 function countNewDraws(previousDraws, nextDraws) {
@@ -1217,7 +1217,7 @@ async function main() {
     if (didAutoRefresh) {
       toast(refreshSuccessMessage("双色球", source, meta, draws), 3000);
     } else if (autoRefreshError) {
-      toast(`双色球自动刷新失败\\n当前显示缓存数据\\n${autoRefreshError.message || autoRefreshError}`, 3000);
+      toast(`双色球自动刷新失败\n当前显示缓存数据\n${autoRefreshError.message || autoRefreshError}`, 3000);
     }
     // 监听 prize 输入实时刷新
     document.querySelector("#ssqPrizeBand")?.addEventListener("change", renderSsqPrizePanel);
