@@ -27,3 +27,25 @@ test("backup codec leaves ordinary JSON values unchanged", () => {
   const input = { issue: "2026123", count: 3, flags: [true, false], empty: null };
   assert.deepEqual(decodeBackupValue(encodeBackupValue(input)), input);
 });
+
+
+test("app backup includes SSQ and DLT refresh cache and scheduling state", async () => {
+  const values = new Map([
+    ["lottery-assistant-v3-ssq-auto-refresh-at", "1765000000000"],
+    ["lottery-assistant-v3-ssq-refresh-cache", JSON.stringify({ issue: "2026123", savedAt: 1765000000000 })],
+    ["lottery-assistant-v3-dlt-auto-refresh-at", "1765000001000"],
+    ["lottery-assistant-v3-dlt-refresh-cache", JSON.stringify({ issue: "26123", savedAt: 1765000001000 })],
+  ]);
+  const original = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+  };
+  try {
+    const { createAppDataBackup } = await import("../assets/js/app-data-migration.js");
+    const backup = await createAppDataBackup();
+    for (const [key, value] of values) assert.equal(backup.localStorage[key], value);
+  } finally {
+    if (original === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = original;
+  }
+});
