@@ -28,16 +28,20 @@ function collectPendingTickets(lottery) {
   return items;
 }
 
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"\']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"' : "&quot;", "\'": "&#39;" }[char]));
+}
+
 function createDialog(lottery, items) {
   const dialog = document.createElement("dialog");
   dialog.className = "app-update-dialog purchase-transfer-dialog";
   const title = lottery === "dlt" ? "大乐透号码转入" : "双色球号码转入";
   const rows = items.map((item, index) => `
-    <div class="purchase-transfer-row" data-ticket-id="${item.ticketId}">
+    <div class="purchase-transfer-row" data-ticket-id="${escapeHtml(item.ticketId)}">
       <div class="purchase-transfer-ticket">
         <strong>第 ${index + 1} 注</strong>
-        <span>${item.ticket}</span>
-        <small>购买期号：${item.issue}</small>
+        <span>${escapeHtml(item.ticket)}</span>
+        <small>购买期号：${escapeHtml(item.issue)}</small>
       </div>
       <label class="field purchase-transfer-amount">
         <span>实际金额（元）</span>
