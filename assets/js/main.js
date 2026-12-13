@@ -1016,19 +1016,51 @@ function onSearch() {
   renderDataTable();
 }
 
-function countNewDraws(previousDraws, nextDraws) {
-  const previousIssues = new Set((previousDraws || []).map((draw) => String(draw.issue)));
-  return (nextDraws || []).filter((draw) => !previousIssues.has(String(draw.issue))).length;
+
+const SSQ_AUTO_REFRESH_KEY = "lottery-assistant-v3-ssq-auto-refresh-at";
+const SSQ_REFRESH_CACHE_KEY = "lottery-assistant-v3-ssq-refresh-cache";
+const AUTO_REFRESH_INTERVAL_MS = 3 * 60 * 60 * 1000;
+
+function readRefreshCache(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "null");
+    return value && Array.isArray(value.draws) && value.draws.length ? value : null;
+  } catch (_) {
+    return null;
+  }
 }
 
-function refreshSourceLabel(source, meta) {
-  return source === "embedded" ? "备用源：内置数据" : "主源：" + (meta?.source || "在线数据");
+function writeRefreshCache(key, payload) {
+  try {
+    localStorage.setItem(key, JSON.stringify({ ...payload, savedAt: Date.now() }));
+  } catch (_) {}
+}
+
+function autoRefreshIsDue(key, cache) {
+  if (!cache) return true;
+  try {
+    const last = Number(localStorage.getItem(key) || 0);
+    return !Number.isFinite(last) || last <= 0 || Date.now() - last >= AUTO_REFRESH_INTERVAL_MS;
+  } catch (_) {
+    return true;
+  }
+}
+
+function markAutoRefreshSuccess(key) {
+  try { localStorage.setItem(key, String(Date.now())); } catch (_) {}
+}
+
+function refreshSuccessMessage(lottery, source, meta, draws) {
+  const sourceLabel = source === "embedded"
+    ? "备用源：内置数据"
+    : "主源：" + (meta?.source || "在线数据");
+  const latest = draws?.[draws.length - 1];
+  return `${lottery}刷新成功\n来自${sourceLabel}\n最新一期：${latest?.issue || "暂无"}`;
 }
 
 async function onRefresh() {
   setRefreshLoading(true);
   try {
-    const previousDraws = state.draws;
     const { meta, draws, source } = await loadDraws({ noCache: true });
     state.meta = meta;
     state.draws = draws;
@@ -1037,7 +1069,8 @@ async function onRefresh() {
     computeStats();
     renderAll();
     updateLstmDraws(draws);
-    toast("刷新完成 · 双色球成功｜" + refreshSourceLabel(source, meta) + "｜新增 " + countNewDraws(previousDraws, draws) + " 期");
+    writeRefreshCache(SSQ_REFRESH_CACHE_KEY, { meta, draws, source });
+    toast(refreshSuccessMessage("双色球", source, meta, draws), 3000);
   } catch (err) {
     toast(`刷新失败：${err.message || err}`);
   } finally {
@@ -1130,8 +1163,30 @@ async function main() {
   setupPurchaseCenter("ssq");
   setupTheme();
   try {
-    const previousDraws = readEmbedded()?.draws || [];
-    const { meta, draws, source, fetchError } = await loadDraws({ noCache: true });
+    const cached = readRefreshCache(SSQ_REFRESH_CACHE_KEY);
+    const shouldRefresh = autoRefreshIsDue(SSQ_AUTO_REFRESH_KEY, cached);
+    let loaded;
+    let autoRefreshError = null;
+    let didAutoRefresh = false;
+
+    if (shouldRefresh) {
+      try {
+        loaded = await loadDraws({ noCache: true });
+        writeRefreshCache(SSQ_REFRESH_CACHE_KEY, loaded);
+        markAutoRefreshSuccess(SSQ_AUTO_REFRESH_KEY);
+        didAutoRefresh = true;
+      } catch (error) {
+        autoRefreshError = error;
+        const embedded = readEmbedded();
+        loaded = cached || (embedded ? { ...embedded, source: "embedded" } : null);
+        if (!loaded) throw error;
+        loaded = { ...loaded, fetchError: error };
+      }
+    } else {
+      loaded = cached;
+    }
+
+    const { meta, draws, source, fetchError } = loaded;
     if (!draws.length) throw new Error("数据为空");
     state.meta = meta;
     state.draws = draws;
@@ -1149,7 +1204,11 @@ async function main() {
     renderSsqPrizePanel();
     setupSsqChasePanel();
     setupSsqBacktestPanel(() => state.draws);
-    toast("自动刷新完成 · 双色球成功｜" + refreshSourceLabel(source, meta) + "｜新增 " + countNewDraws(previousDraws, draws) + " 期");
+    if (didAutoRefresh) {
+      toast(refreshSuccessMessage("双色球", source, meta, draws), 3000);
+    } else if (autoRefreshError) {
+      toast(`双色球自动刷新失败\n当前显示缓存数据\n${autoRefreshError.message || autoRefreshError}`, 3000);
+    }
     // 监听 prize 输入实时刷新
     document.querySelector("#ssqPrizeBand")?.addEventListener("change", renderSsqPrizePanel);
     document.querySelector("#ssqPrizeTickets")?.addEventListener("input", renderSsqPrizePanel);

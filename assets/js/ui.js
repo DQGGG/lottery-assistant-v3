@@ -458,7 +458,8 @@ export function renderTicketAnalysis(result) {
 export function toast(message, ms = 1800) {
   const host = $("#toastHost");
   if (!host) return;
-  const el = createEl("div", { cls: "toast", text: message });
+  const multiline = String(message).includes("\n");
+  const el = createEl("div", { cls: multiline ? "toast toast--multiline" : "toast", text: message });
   host.appendChild(el);
   setTimeout(() => {
     el.classList.add("is-out");
