@@ -115,7 +115,7 @@
     const target = showDialog().querySelector(".app-update-notes");
     const normalized = String(notes || "").trim();
     target.textContent = normalized
-      ? normalized.slice(0, 2400).replace(/^#{1,6}\\s+/gm, "").replace(/^[-*]\\s+/gm, "• ").replace(/\\r/g, "")
+      ? normalized.slice(0, 2400).replace(/^#{1,6}\s+/gm, "").replace(/^[-*]\s+/gm, "• ").replace(/\r/g, "")
       : "本次发布暂未提供详细更新说明。可打开正式版发布页查看完整内容。";
   }
 
