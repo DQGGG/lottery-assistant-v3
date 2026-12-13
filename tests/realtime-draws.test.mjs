@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateDraw, fromTextLine, mergeConfirmedDraws } from "../assets/js/realtime-draws.js";
+import { validateDraw, fromTextLine, mergeConfirmedDraws, verifyDrawForIssue } from "../assets/js/realtime-draws.js";
 
 test("validates SSQ/DLT ranges and counts", () => {
   assert.equal(validateDraw({issue:"2026143",date:"2026-12-13",front:[7,15,17,21,27,30],back:[14]},"ssq").front.length,6);
@@ -20,4 +20,14 @@ test("merges only two-source matching latest issue", () => {
 test("rejects truncated third-party text rows", () => {
   assert.throws(() => fromTextLine("2026143 2026-12-13 7 15 17 21 27 30 14", "ssq"), /字段不足/);
   assert.throws(() => fromTextLine("26143 2026-12-13 1 2 3 4 5 6 7", "dlt"), /字段不足/);
+});
+
+test("purchase check requires matching live draws from both sources for the requested issue", () => {
+  const draw = {issue:"2026142",date:"2026-12-11",front:[1,2,3,4,5,6],back:[7]};
+  const sources = [{name:"official",rows:[draw]},{name:"mirror",rows:[{...draw}]}];
+  const confirmed = verifyDrawForIssue(sources,"ssq","2026142");
+  assert.equal(confirmed.verified,true);
+  assert.equal(confirmed.issue,"2026142");
+  assert.throws(()=>verifyDrawForIssue([{name:"official",rows:[draw]},{name:"mirror",rows:[]}],"ssq","2026142"),/缺少来源记录/);
+  assert.throws(()=>verifyDrawForIssue([{name:"official",rows:[draw]},{name:"mirror",rows:[{...draw,back:[8]}]}],"ssq","2026142"),/开奖号码不一致/);
 });
