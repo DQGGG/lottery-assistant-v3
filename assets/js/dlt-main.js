@@ -706,8 +706,8 @@ function onSaveDltTickets() {
     $("#results").innerHTML = '<div class="fine muted">本批号码已保存到选号历史。</div>';
     $("#btnCopyAll").disabled = true;
     $("#btnSaveTickets").disabled = true;
-    setGenDiagnostics("");
-    renderSamplerDiagnostics(null);
+    setDltGenDiagnostics("");
+    renderDltSamplerDiagnostics(null);
     toast(`已保存 ${savedCount} 注大乐透号码，请到选号历史查看`);
   } catch (error) {
     toast("保存失败，请检查手机存储空间");
