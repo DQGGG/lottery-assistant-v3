@@ -16,8 +16,8 @@ try {
     await page.waitForSelector("#btnGithub");
     await page.click("#btnGithub");
     await page.waitForSelector("#personalizationDialog[open]");
-    const count = await page.$eval("[data-overview-list] .personalization-item", rows => rows.length);
-    const homeCount = await page.$eval("[data-home-list] .personalization-item", rows => rows.length);
+    const count = await page.$$eval("[data-overview-list] .personalization-item", rows => rows.length);
+    const homeCount = await page.$$eval("[data-home-list] .personalization-item", rows => rows.length);
     if (homeCount !== 6) throw new Error(path + " 常驻画面应显示 6 张卡片，实际 " + homeCount);
     if (count !== 3) throw new Error(path + " 概览设置应显示 3 张卡片，实际 " + count);
     await page.click('[data-overview-list] [data-overview-id="recent-window"] button[aria-label^="上移"]');
@@ -60,7 +60,7 @@ try {
         .then(value => { window.__confirmResult = value; });
     });
     await page.waitForSelector("dialog.app-confirm-dialog[open]");
-    const styled = await page.$eval("dialog.app-confirm-dialog", el => el.classList.contains("app-update-dialog") &&
+    const styled = await page.$$eval("dialog.app-confirm-dialog", el => el.classList.contains("app-update-dialog") &&
       !!el.querySelector(".app-update-panel") && el.textContent.includes("确认弹窗测试"));
     if (!styled) throw new Error(path + " 删除确认弹窗未复用 App 样式");
     await page.click("dialog.app-confirm-dialog .app-confirm-cancel");
