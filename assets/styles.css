@@ -3504,3 +3504,25 @@ a {
 
 /* Hidden navigation entries and panels must override active-state display rules */
 .tabs [hidden], .panel.is-personalization-hidden { display: none !important; }
+
+
+/* Phase 5 · Shared native-style confirmation and overview card layout */
+.app-confirm-dialog .app-confirm-message { margin:16px 0 8px; color:var(--text-2); font-size:14px; line-height:1.7; white-space:pre-wrap; }
+.app-confirm-dialog .app-update-primary.is-danger { background:var(--red-2); border-color:var(--red-2); color:#fff; }
+.app-update-notes-section { margin-top:14px; padding:12px; border:1px solid var(--stroke-2); border-radius:var(--radius); background:var(--surface); }
+.app-update-notes-title { margin:0 0 8px; color:var(--text); font-size:13px; font-weight:750; }
+.app-update-notes { margin-top:0; max-height:220px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.overview-layout-trigger { margin-left:auto; flex:0 0 auto; }
+.overview-layout-dialog { width:min(520px, calc(100vw - 28px)); }
+.overview-layout-dialog .fine { margin:12px 0; line-height:1.65; }
+.overview-layout-list { max-height:48vh; overflow:auto; border:1px solid var(--stroke-2); border-radius:var(--radius); }
+.overview-layout-item { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:48px; padding:7px 11px; border-bottom:1px solid var(--stroke); }
+.overview-layout-item:last-child { border-bottom:0; }
+.overview-layout-item .personalization-toggle { flex:1; overflow-wrap:anywhere; }
+.overview-layout-item .personalization-move button { min-width:34px; min-height:32px; padding:0 8px; }
+.overview-layout-item .personalization-move button:disabled { opacity:.35; cursor:not-allowed; }
+[data-overview-card].is-overview-card-hidden { display:none !important; }
+@media(max-width:460px) {
+  .overview-layout-trigger { padding:0 9px; font-size:12px; }
+  .overview-layout-dialog .app-update-panel { padding:15px; }
+}
