@@ -56,7 +56,7 @@ public class AppUpdaterPlugin extends Plugin {
     public void saveBackup(PluginCall call) {
         String filename = call.getString("filename");
         String content = call.getString("content");
-        if (filename == null || !filename.matches("lottery-assistant-backup-[0-9TZ-]+\\\\.json")) {
+        if (filename == null || !filename.matches("[A-Za-z0-9._-]+[.]json")) {
             call.reject("备份文件名无效");
             return;
         }
@@ -92,7 +92,7 @@ public class AppUpdaterPlugin extends Plugin {
             call.resolve(result);
         } catch (Exception error) {
             if (uri != null) getContext().getContentResolver().delete(uri, null, null);
-            call.reject("保存迁移备份到 Download 文件夹失败", error);
+            call.reject("保存 JSON 文件到 Download/彩票助手 文件夹失败", error);
         }
     }
 
