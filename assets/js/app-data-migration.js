@@ -141,7 +141,7 @@ async function readModelRecords() {
 function writeModelRecords(records) {
   if (!records.length) return Promise.resolve(0);
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(MODEL_DB_NAME, 1);
+    const request = indexedDB.open(MODEL_DB_NAME);
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(MODEL_STORE_NAME)) {
@@ -240,44 +240,52 @@ export async function importAppDataBackup(file) {
   // Safe, non-destructive import: never replace a key/model already present on this device.
   let importedStorage = 0;
   let skippedStorage = 0;
+  const insertedKeys = [];
   for (const [key, raw] of Object.entries(incomingStorage)) {
     if (localStorage.getItem(key) !== null) {
       skippedStorage += 1;
       continue;
     }
     localStorage.setItem(key, raw);
+    insertedKeys.push(key);
     importedStorage += 1;
   }
 
   let importedModels = 0;
   let skippedModels = 0;
-  if (incomingModels.length) {
-    const db = await openExistingModelDb();
-    const existingKeys = new Set();
-    if (db) {
-      try {
-        const existing = await new Promise((resolve, reject) => {
-          const tx = db.transaction(MODEL_STORE_NAME, "readonly");
-          const request = tx.objectStore(MODEL_STORE_NAME).getAllKeys();
-          request.onsuccess = () => resolve(request.result || []);
-          request.onerror = () => reject(request.error);
-        });
-        existing.forEach(key => existingKeys.add(key));
-      } finally {
-        db.close();
+  try {
+    if (incomingModels.length) {
+      const db = await openExistingModelDb();
+      const existingKeys = new Set();
+      if (db) {
+        try {
+          const existing = await new Promise((resolve, reject) => {
+            const tx = db.transaction(MODEL_STORE_NAME, "readonly");
+            const request = tx.objectStore(MODEL_STORE_NAME).getAllKeys();
+            request.onsuccess = () => resolve(request.result || []);
+            request.onerror = () => reject(request.error);
+          });
+          existing.forEach(key => existingKeys.add(key));
+        } finally {
+          db.close();
+        }
       }
+      const freshModels = incomingModels.filter(record => {
+        if (!record || typeof record.key !== "string" || !record.key) {
+          throw new Error("备份中存在无效的模型记录，未导入模型。");
+        }
+        if (existingKeys.has(record.key)) {
+          skippedModels += 1;
+          return false;
+        }
+        return true;
+      });
+      importedModels = await writeModelRecords(freshModels);
     }
-    const freshModels = incomingModels.filter(record => {
-      if (!record || typeof record.key !== "string" || !record.key) {
-        throw new Error("备份中存在无效的模型记录，未导入模型。");
-      }
-      if (existingKeys.has(record.key)) {
-        skippedModels += 1;
-        return false;
-      }
-      return true;
-    });
-    importedModels = await writeModelRecords(freshModels);
+  } catch (error) {
+    // Roll back newly inserted localStorage keys if the model transaction fails.
+    for (const key of insertedKeys) localStorage.removeItem(key);
+    throw error;
   }
 
   return { importedStorage, skippedStorage, importedModels, skippedModels };
