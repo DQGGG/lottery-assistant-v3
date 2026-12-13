@@ -74,6 +74,28 @@ try {
     const reset = await page.$eval('.tabs [data-tab="distribution"]', (el) => !el.hidden);
     assert(reset, path + " 恢复默认布局成功");
 
+    await page.setViewport({ width: 320, height: 720 });
+    await page.click("#btnGithub");
+    await page.waitForSelector("#personalizationDialog[open]");
+    const dialogBounds = await page.$eval("#personalizationDialog", (el) => {
+      const rect = el.getBoundingClientRect();
+      return { left: rect.left, right: rect.right, width: rect.width, viewport: window.innerWidth };
+    });
+    assert(dialogBounds.left >= 0 && dialogBounds.right <= dialogBounds.viewport,
+      path + " 320px 窄屏设置弹窗不溢出");
+    await page.click("[data-close]");
+
+    for (const width of [320, 360, 390, 414, 768, 1024]) {
+      await page.setViewport({ width, height: 800 });
+      const layout = await page.evaluate(() => ({
+        viewport: window.innerWidth,
+        document: document.documentElement.scrollWidth,
+        actionsRight: document.querySelector(".top-actions")?.getBoundingClientRect().right || 0,
+      }));
+      assert(layout.document <= layout.viewport + 1 && layout.actionsRight <= layout.viewport + 1,
+        path + " " + width + "px 视口无页面横向溢出");
+    }
+
     await page.close();
   }
 
