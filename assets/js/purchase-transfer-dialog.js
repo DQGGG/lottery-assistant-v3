@@ -1,5 +1,5 @@
 const HISTORY_KEY = "lottery-assistant-ticket-history-v1";
-const PURCHASE_KEY = "lottery-assistant-purchase-records-v1";
+const PURCHASE_KEY = "lottery-assistant-v3-purchase-center-v1";
 
 function readArray(key) {
   try {
@@ -65,7 +65,7 @@ function createDialog(lottery, items) {
 export function showPurchaseTransferDialog(lottery, transferTickets) {
   const items = collectPendingTickets(lottery);
   if (items.some((item) => !item.issue)) {
-    return Promise.resolve(transferTickets(lottery, () => null, () => false));
+    return Promise.resolve(transferTickets(lottery, () => 2, () => false));
   }
   if (!items.length) {
     return Promise.resolve(transferTickets(lottery, () => null, () => false));
