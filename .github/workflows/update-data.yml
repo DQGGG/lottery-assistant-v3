@@ -39,6 +39,9 @@ jobs:
       - name: Fetch latest DLT draws
         run: python tools/update_dlt.py --count 30
 
+      - name: Sync latest official/fallback draw records
+        run: python tools/sync_official_draws.py --count 30
+
       - name: Commit & push if changed
         shell: bash
         run: |
