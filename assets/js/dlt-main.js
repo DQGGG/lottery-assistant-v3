@@ -6,6 +6,7 @@ import { parseTicketCandidates } from "./purchase-center-domain.js";
 import { loadDltDraws, readDltEmbedded } from "./dlt-data.js";
 import { refreshLiveDraws } from "./realtime-draws.js";
 import { setupAppDataMigration } from "./app-data-migration.js";
+import { showPurchaseTransferDialog } from "./purchase-transfer-dialog.js";
 import { setupPersonalization } from "./personalization.js";
 setupPersonalization();
 import { DLT_CONFIG } from "./lottery-config.js";
@@ -857,12 +858,9 @@ details.open = wasOtherHistoryOpen;
     otherCard.appendChild(details);
     box.appendChild(latestCard);
     box.appendChild(otherCard);
-    box.querySelector("[data-transfer-dlt-history]")?.addEventListener("click", () => {
-      const result = transferPurchasedHistoryTickets(
-        "dlt",
-        ({ index }) => window.prompt(`请填写第 ${index + 1} 注的实际购买金额（元）`),
-        ({ index }) => window.confirm(`第 ${index + 1} 注是否为大乐透追加投注？确定=追加，取消=基本投注`),
-      );
+    box.querySelector("[data-transfer-dlt-history]")?.addEventListener("click", async () => {
+      const result = await showPurchaseTransferDialog("dlt", transferPurchasedHistoryTickets);
+      if (!result) return;
       toast(result.message);
       if (result.ok) onShowDltTicketHistory(wasOtherHistoryOpen);
     });
