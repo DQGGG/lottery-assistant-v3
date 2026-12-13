@@ -43,10 +43,10 @@ test("SSQ and DLT expose matching IndexedDB and local-file model workflows", asy
     readFile(new URL("../assets/js/model-manager-ui.js", import.meta.url), "utf8"),
   ]);
 
-  assert.match(ssqHtml, /btnLstmLoad[^>]*>从 IndexedDB 加载/);
-  assert.match(dltHtml, /btnDltLstmLoad[^>]*>从 IndexedDB 加载/);
-  assert.match(ssqHtml, /从本地文件夹加载[\s\S]*?id="lstmUploadFile"/);
-  assert.match(dltHtml, /从本地文件夹加载[\s\S]*?id="dltLstmUploadFile"/);
+  assert.match(ssqHtml, /btnLstmLoad[^>]*>从应用模型库加载/);
+  assert.match(dltHtml, /btnDltLstmLoad[^>]*>从应用模型库加载/);
+  assert.match(ssqHtml, /从手机文件夹导入[\s\S]*?id="lstmUploadFile"/);
+  assert.match(dltHtml, /从手机文件夹导入[\s\S]*?id="dltLstmUploadFile"/);
   for (const source of [ssqController, dltController]) {
     assert.match(source, /await modelStorage\.exportToFile\(payload, filename\)/);
     assert.match(source, /await modelStorage\.save\(STORAGE_KEY, payload\)/);
