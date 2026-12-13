@@ -39,7 +39,7 @@ const releaseConfig = `
     signingConfigs {
         release {
             storeFile file("release.keystore")
-            storeType "PKCS12"
+            storeType "JKS"
             storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
             keyAlias System.getenv("ANDROID_KEY_ALIAS")
             keyPassword System.getenv("ANDROID_KEY_PASSWORD")
