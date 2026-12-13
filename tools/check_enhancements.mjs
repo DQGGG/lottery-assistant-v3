@@ -21,6 +21,7 @@ try {
     args: ["--no-sandbox", "--disable-dev-shm-usage"],
   });
   const page = await browser.newPage();
+  await page.setCacheEnabled(false);
   let ssqDrawRevision = 0;
   await page.setBypassServiceWorker(true);
   await page.setRequestInterception(true);
@@ -61,6 +62,12 @@ try {
       const row = ["26123", "2026-12-10", "01", "02", "03", "04", "05", "06", "07", ...Array(23).fill("0")].join(" ");
       request.respond({ status: 200, contentType: "text/plain", headers: { "Access-Control-Allow-Origin": `http://127.0.0.1:${PORT}`, "Access-Control-Allow-Credentials": "true" }, body: row + "\n" }).catch(() => {});
       return;
+    }
+    if (url.includes("findDrawNotice")) {
+      console.log(`[E2E] SSQ official request; simulated revision=${ssqDrawRevision}`);
+    }
+    if (url.includes("ssq_asc.txt")) {
+      console.log(`[E2E] SSQ third-party request; simulated revision=${ssqDrawRevision}`);
     }
     if (url.includes("cwl.gov.cn")) {
       request.respond({
@@ -215,14 +222,36 @@ try {
     source: document.querySelector("#purchaseSource")?.value,
   }));
 
-  // ===== 官方自动核奖 + 官方数据更正留痕（SSQ） =====
-  // Startup auto-check above has already completed and recorded the initial
-  // 5M result. Change the mocked official prize, then perform exactly one
-  // explicit re-check; a redundant pre-revision click races the same action.
+  // ===== 启动自动核奖 + 官方数据更正留痕（SSQ） =====
+  // Startup auto-check has already completed above; verify its original 5m snapshot.
+  const initialSsqSnapshot = await page.evaluate(() => {
+    const records = JSON.parse(localStorage.getItem("lottery-assistant-v3-purchase-center-v1") || "[]");
+    const record = records.find((item) => item.id === "e2e-ssq-purchase");
+    return record?.checkedDrawSnapshot || record?.lines?.[0]?.checkResult?.drawSnapshot || "";
+  });
+  if (!initialSsqSnapshot.includes("5000000")) {
+    throw new Error(`Expected initial SSQ prize snapshot of 5000000, got: ${initialSsqSnapshot}`);
+  }
   const ssqPrizeCheck = await page.evaluate(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent || "");
   ssqDrawRevision = 1;
   await page.evaluate(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"] .purchase-record-actions button')?.click());
-  await page.waitForFunction(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent.includes("核奖修订记录（1）"), { timeout: 10000 });
+  try {
+    await page.waitForFunction(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent.includes("核奖修订记录（1）"), { timeout: 5000 });
+  } catch (error) {
+    const revisionDebug = await page.evaluate(() => {
+      const records = JSON.parse(localStorage.getItem("lottery-assistant-v3-purchase-center-v1") || "[]");
+      const record = records.find((item) => item.id === "e2e-ssq-purchase");
+      return {
+        revisions: record?.revisions?.length || 0,
+        checkedDrawSnapshot: record?.checkedDrawSnapshot || null,
+        checkResult: record?.lines?.map((line) => line.checkResult || null) || [],
+        cardText: document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent || "",
+        buttonText: document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"] .purchase-record-actions button')?.textContent || "",
+      };
+    });
+    console.log("[E2E] revision failure diagnostics:", JSON.stringify(revisionDebug));
+    throw error;
+  }
   const ssqRevision = await page.evaluate(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent || "");
 
   // ===== 奖级 EV 显示盈亏平衡奖池 =====
