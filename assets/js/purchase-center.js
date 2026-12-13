@@ -35,7 +35,14 @@ function renderTopCheckBanner() {
   host.append(banner);
 }
 
-function saveTopCheckBanner(lottery, issue, winningCount) {
+function saveTopCheckBanner(lottery, issue) {
+  const records = readRecords();
+  const winningCount = Array.isArray(records)
+    ? records.filter((record) => record.lottery === lottery && String(record.issue) === String(issue))
+      .reduce((sum, record) => sum + (record.lines || []).filter((line) =>
+        line.checkResult?.status === "checked" && Number(line.checkResult?.level) > 0
+      ).length, 0)
+    : 0;
   try {
     localStorage.setItem(CHECK_BANNER_KEY, JSON.stringify({ lottery, issue: String(issue), winningCount }));
   } catch (_) {}
@@ -374,10 +381,7 @@ function setupPurchaseCenter(lottery) {
       const prizePending = (record.lines || []).some((line) => Number(line.checkResult?.level) > 0 && line.checkResult?.prizeAmount === null);
       checkNotice.textContent = `已使用${draw.source}确认第 ${draw.issue} 期开奖号码并完成命中判断${prizePending ? "；命中注的奖金等待官方明细公布后再确认" : ""}${thirdPartyNotice}；${record.revisions?.length || 0} 条数据修订记录。`;
       if (allDrawsChecked) {
-        const winningCount = (record.lines || []).filter((line) =>
-          line.checkResult?.status === "checked" && Number(line.checkResult?.level) > 0
-        ).length;
-        saveTopCheckBanner(lottery, draw.issue, winningCount);
+        saveTopCheckBanner(lottery, draw.issue);
       }
     } catch (_) {
       checkNotice.textContent = "核奖结果保存失败，原购买记录未被覆盖。";
@@ -645,6 +649,17 @@ function setupPurchaseCenter(lottery) {
   renderTopCheckBanner();
   addEntryLine();
   render();
+
+  // On app/page open, quietly re-check only local records awaiting a draw or official prize details.
+  void (async () => {
+    const pending = readRecords();
+    if (!Array.isArray(pending)) return;
+    const ids = pending
+      .filter((record) => record.lottery === lottery && ["待开奖", "待核奖"].includes(record.status))
+      .map((record) => record.id);
+    for (const id of ids) await checkRecord(id);
+    if (ids.length) render();
+  })();
 }
 
 export { setupPurchaseCenter };
