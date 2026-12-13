@@ -101,6 +101,12 @@ jobs:
         run: node tools/check_ssq_betting_panels.mjs
         timeout-minutes: 5
 
+      - name: Phase 4 · personalization + purchase transfer
+        env:
+          PUPPETEER_EXECUTABLE_PATH: ${{ env.PUPPETEER_EXECUTABLE_PATH }}
+        run: node tools/check_phase4.mjs
+        timeout-minutes: 4
+
       - name: 4 项功能增强（胆拖 / 体检 / 盈亏平衡 / χ²）
         env:
           PUPPETEER_EXECUTABLE_PATH: ${{ env.PUPPETEER_EXECUTABLE_PATH }}
