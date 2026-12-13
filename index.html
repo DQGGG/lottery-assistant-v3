@@ -1149,13 +1149,19 @@
         <span class="muted"> · </span>
         <span class="muted">Made for analysis &amp; play. Not for promises.</span>
       </div>
+      <div class="app-data-migration" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px">
+        <button id="btnExportAppData" class="btn ghost" type="button">导出迁移备份</button>
+        <button id="btnImportAppData" class="btn ghost" type="button">导入迁移备份</button>
+        <input id="inputImportAppData" type="file" accept="application/json,.json" hidden />
+        <span id="appDataMigrationStatus" class="muted" role="status" aria-live="polite">换机或升级前，可在此备份选号历史、购买记录和 LSTM 模型。</span>
+      </div>
     </footer>
 
     <div class="toast-host" id="toastHost" aria-live="polite" aria-atomic="true"></div>
 
     <!-- 兼容 file:// 直接打开：提供内置数据 (window.__SSQ_DATA__) -->
     <script src="./data/draws.js" defer></script>
-    <script type="module" src="./assets/js/main.js?v=40"></script>
+    <script type="module" src="./assets/js/main.js?v=41"></script>
     <script>
       // PWA: 仅在 https 或 localhost 注册（file:// 与受限源直接跳过）
       if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
