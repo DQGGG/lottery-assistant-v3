@@ -1,5 +1,4 @@
 const STORAGE_KEY = "lottery-assistant-personalization-v1";
-const DEFAULT_TAB_ORDER = ["overview", "trend", "insight", "distribution", "lstm", "rational", "generator", "purchase-center", "backtest", "prize", "chase", "tools", "science", "data"];
 
 function readPreferences() {
   try {
@@ -191,7 +190,7 @@ function renderDialog(dialog, initial) {
   const overviewCards = [...document.querySelectorAll("#panel-overview .panel-grid > [data-overview-card]")];
   const labels = new Map(tabs.map((tab) => [tab.dataset.tab,
     tab.textContent.trim().replace(/\s+/g, " ") || tab.dataset.tab]));
-  const ids = [...DEFAULT_TAB_ORDER.filter(id => tabs.some(tab => tab.dataset.tab === id)), ...tabs.map(tab => tab.dataset.tab).filter(id => !DEFAULT_TAB_ORDER.includes(id))];
+  const ids = tabs.map((tab) => tab.dataset.tab);
   const orderedIds = [
     ...draft.order.filter((id) => ids.includes(id)),
     ...ids.filter((id) => !draft.order.includes(id)),
