@@ -19,6 +19,7 @@ try {
     const count = await page.$$eval("[data-overview-list] .personalization-item", rows => rows.length);
     if (count !== 3) throw new Error(path + " 概览设置应显示 3 张卡片，实际 " + count);
     await page.click('[data-overview-list] [data-overview-id="recent-window"] button[aria-label^="上移"]');
+    await page.click('[data-overview-list] [data-overview-id="recent-window"] button[aria-label^="上移"]');
     await page.click('[data-overview-list] [data-overview-id="all-primary"] input[type="checkbox"]');
     await page.click("[data-save]");
     const saved = await page.evaluate(() => ({
