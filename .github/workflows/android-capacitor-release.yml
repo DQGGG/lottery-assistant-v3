@@ -1,0 +1,100 @@
+# Manual signed release build. Only this workflow reads the Android signing secrets.
+name: Android Capacitor Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: "Android versionCode (must increase for every public release)"
+        required: true
+        default: "302"
+        type: string
+      version_name:
+        description: "Android versionName"
+        required: true
+        default: "3.0.2"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-capacitor-release
+  cancel-in-progress: false
+
+jobs:
+  build-signed-release:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      APP_VERSION_CODE: ${{ inputs.version_code }}
+      APP_VERSION_NAME: ${{ inputs.version_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - name: Install dependencies
+        run: npm install
+      - name: Run JavaScript tests
+        run: npm test
+      - name: Prepare local web assets
+        run: npm run prepare:capacitor
+      - name: Generate native Android project
+        run: npx cap add android
+      - name: Validate release inputs and signing secrets
+        shell: bash
+        run: |
+          [[ "$APP_VERSION_CODE" =~ ^[1-9][0-9]*$ ]] || { echo "version_code must be a positive integer"; exit 1; }
+          [[ -n "$APP_VERSION_NAME" ]] || { echo "version_name is required"; exit 1; }
+          for key in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            [[ -n "${!key}" ]] || { echo "Missing required signing secret: $key"; exit 1; }
+          done
+      - name: Verify signing keystore
+        shell: bash
+        run: |
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release.keystore
+          echo "Keystore bytes: $(wc -c < android/app/release.keystore | tr -d ' ')"
+          sha256sum android/app/release.keystore
+          cat > /tmp/VerifyKeystore.java <<'JAVA'
+          import java.io.FileInputStream;
+          import java.security.Key;
+          import java.security.KeyStore;
+          import java.security.PrivateKey;
+          public class VerifyKeystore {
+            public static void main(String[] args) throws Exception {
+              String alias = System.getenv("ANDROID_KEY_ALIAS");
+              char[] storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD").toCharArray();
+              char[] keyPassword = System.getenv("ANDROID_KEY_PASSWORD").toCharArray();
+              KeyStore ks = KeyStore.getInstance("JKS");
+              try (FileInputStream in = new FileInputStream(args[0])) { ks.load(in, storePassword); }
+              if (!ks.containsAlias(alias) || !ks.isKeyEntry(alias)) throw new IllegalStateException("KEY_ALIAS_INVALID");
+              Key key = ks.getKey(alias, keyPassword);
+              if (!(key instanceof PrivateKey)) throw new IllegalStateException("PRIVATE_KEY_NOT_READABLE");
+              System.out.println("KEYSTORE_VALID: JKS and private key verified.");
+            }
+          }
+          JAVA
+          javac /tmp/VerifyKeystore.java
+          java -cp /tmp VerifyKeystore android/app/release.keystore
+      - name: Configure Android release
+        run: node tools/configure_android_release.mjs
+      - name: Build signed release APK
+        run: cd android && ./gradlew assembleRelease
+      - name: Upload signed release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: lottery-assistant-native-release
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
