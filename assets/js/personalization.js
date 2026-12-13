@@ -193,6 +193,7 @@ function renderDialog(dialog, initial) {
     overviewOrder.forEach((id, index) => {
       const row = document.createElement("div");
       row.className = "personalization-item";
+      row.dataset.overviewId = id;
       row.draggable = true;
       row.addEventListener("dragstart", event => {
         draggedOverviewId = id;
