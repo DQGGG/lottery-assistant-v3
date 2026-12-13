@@ -29,8 +29,6 @@ try {
     const saved = await page.evaluate(() => ({
       hidden: document.querySelector('[data-overview-card="all-primary"]').hidden,
       first: document.querySelector("#panel-overview .panel-grid > [data-overview-card]")?.dataset.overviewCard,
-      homeHidden: document.querySelector('[data-home-card="count"]').hidden,
-      homeFirst: document.querySelector("#heroDashboardCards > [data-home-card]")?.dataset.homeCard,
       stored: JSON.parse(localStorage.getItem("lottery-assistant-overview-layout-v1-" + (document.body.dataset.lottery || "ssq")) || "{}"),
       homeHidden: document.querySelector('[data-home-card="count"]').hidden,
       homeFirst: document.querySelector("#heroDashboardCards > [data-home-card]")?.dataset.homeCard,
@@ -42,6 +40,8 @@ try {
     const persisted = await page.evaluate(() => ({
       hidden: document.querySelector('[data-overview-card="all-primary"]').hidden,
       first: document.querySelector("#panel-overview .panel-grid > [data-overview-card]")?.dataset.overviewCard,
+      homeHidden: document.querySelector('[data-home-card="count"]').hidden,
+      homeFirst: document.querySelector("#heroDashboardCards > [data-home-card]")?.dataset.homeCard,
     }));
     if (!persisted.hidden || persisted.first !== "recent-window" || !persisted.homeHidden || persisted.homeFirst !== "latest-draw") throw new Error(path + " 卡片设置刷新后未持久化");
     await page.click("#btnGithub");
