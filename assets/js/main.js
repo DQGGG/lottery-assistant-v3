@@ -5,6 +5,8 @@ import { parseTicketCandidates } from "./purchase-center-domain.js";
 import { loadDraws, readEmbedded } from "./data.js";
 import { refreshLiveDraws } from "./realtime-draws.js";
 import { setupAppDataMigration } from "./app-data-migration.js";
+import { setupPersonalization } from "./personalization.js";
+setupPersonalization();
 import {
   freqFromDraws,
   missCounts,
