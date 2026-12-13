@@ -305,9 +305,9 @@ function setupPurchaseCenter(lottery) {
         issue: draw.issue,
         source: draw.source,
         sourceUrl: draw.sourceUrl,
-        prizeAmount: evaluation.unitPrizeAmount === null
-          ? null
-          : evaluation.unitPrizeAmount * multiplier,
+        phase: evaluation.level > 0 ? "draw-confirmed-prize-pending" : "draw-confirmed-no-prize",
+        prizeAmount: evaluation.level > 0 ? null : 0,
+        prizeStatus: evaluation.level > 0 ? "待官方奖金明细" : "未中奖",
         drawSnapshot: snapshot,
       };
     }
@@ -317,15 +317,16 @@ function setupPurchaseCenter(lottery) {
     record.drawSource = draw.source;
     record.drawSourceUrl = draw.sourceUrl;
     record.drawOfficialUrl = draw.officialUrl;
-    record.status = (record.lines || []).every((line) => line.checkResult?.status === "checked")
-      ? "已核奖"
-      : "待核奖";
+    const allDrawsChecked = (record.lines || []).every((line) => line.checkResult?.status === "checked");
+    const hasPotentialPrize = (record.lines || []).some((line) => Number(line.checkResult?.level) > 0);
+    record.status = allDrawsChecked && !hasPotentialPrize ? "已核奖" : "待核奖";
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
       const thirdPartyNotice = draw.verified
         ? "（官方与第三方号码已交叉验证；奖金金额待官方奖级数据确认）"
         : "";
-      checkNotice.textContent = `已使用${draw.source}核对第 ${draw.issue} 期${thirdPartyNotice}；${record.revisions?.length || 0} 条数据修订记录。`;
+      const prizePending = (record.lines || []).some((line) => Number(line.checkResult?.level) > 0);
+      checkNotice.textContent = `已使用${draw.source}确认第 ${draw.issue} 期开奖号码并完成命中判断${prizePending ? "；命中注的奖金等待官方明细公布后再确认" : ""}${thirdPartyNotice}；${record.revisions?.length || 0} 条数据修订记录。`;
     } catch (_) {
       checkNotice.textContent = "核奖结果保存失败，原购买记录未被覆盖。";
     }
@@ -399,7 +400,7 @@ function setupPurchaseCenter(lottery) {
           const resultText = line.checkResult.status !== "checked"
             ? line.checkResult.message || "待核对"
             : line.checkResult.level
-              ? `${line.checkResult.prizeLabel} · ${line.checkResult.prizeAmount === null ? "奖金金额待官方数据" : money(line.checkResult.prizeAmount)}`
+              ? `${line.checkResult.prizeLabel} · ${line.checkResult.prizeAmount === null ? "奖金待官方确认" : money(line.checkResult.prizeAmount)}`
               : "未中奖";
           lineInfo += " · " + resultText;
         }
