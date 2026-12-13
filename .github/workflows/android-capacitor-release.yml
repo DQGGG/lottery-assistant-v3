@@ -34,6 +34,9 @@ jobs:
       APP_VERSION_NAME: ${{ inputs.version_name }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Build from the separately validated Capacitor implementation.
+          ref: test/capacitor-native-poc
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
