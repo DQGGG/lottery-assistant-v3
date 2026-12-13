@@ -44,12 +44,13 @@ export async function openModelManager({
 
 function createDialog() {
   const dlg = document.createElement("dialog");
-  dlg.className = "model-manager-dialog";
+  dlg.className = "app-update-dialog model-manager-dialog";
   dlg.innerHTML = `
+    <div class="app-update-panel model-manager-panel">
     <div class="mm-head">
-      <strong>模型管理</strong>
+      <div><div class="app-update-kicker">LOTTERY ASSISTANT</div><h2>模型管理</h2></div>
       <span class="muted fine" id="mmQuota">—</span>
-      <button class="btn ghost btn-sm" id="mmClose" type="button">关闭</button>
+      <button class="app-update-close" id="mmClose" type="button" aria-label="关闭">×</button>
     </div>
     <div class="mm-actions">
       <input type="text" id="mmRenameKey" placeholder="新模型 key（如 my-best-run-2026-05）" />
@@ -62,6 +63,7 @@ function createDialog() {
     </div>
     <div class="mm-foot fine muted">
       模型保存在 IndexedDB；「下载」会另存 JSON 文件到 Download/彩票助手。删除前请先下载备份。
+    </div>
     </div>
   `;
   // 点击 backdrop 关闭
@@ -77,7 +79,7 @@ function createDialog() {
     const payloadA = await modelStorage.load(keyA);
     const payloadB = await modelStorage.load(keyB);
     if (!payloadA || !payloadB) {
-      alert("无法加载所选模型");
+      await window.showAppAlert({ title: "模型加载失败", message: "无法加载所选模型。" });
       return;
     }
     // 把 key 注入回 payload（modelStorage.load 故意 strip 掉了）
@@ -144,13 +146,13 @@ async function refreshList(lottery, currentKey, onSwitch) {
             const payload = await modelStorage.load(key);
             if (!payload) throw new Error("模型记录不存在");
             const saved = await modelStorage.exportToFile(payload, `${key}.lottery.json`);
-            alert(`模型备份已保存：${saved.filename}\n位置：${saved.location}`);
+            await window.showAppAlert({ title: "备份已保存", message: `模型备份已保存：${saved.filename}\n位置：${saved.location}` });
           } catch (error) {
-            alert(`模型备份失败：${error.message}`);
+            await window.showAppAlert({ title: "备份失败", message: `模型备份失败：${error.message}` });
           }
         });
         row.querySelector("[data-act='delete']").addEventListener("click", async () => {
-          if (!confirm(`确定删除模型「${key}」？`)) return;
+          if (!await window.showAppConfirm({ title: "删除模型", message: `确定删除模型「${key}」？此操作无法撤销。`, confirmText: "删除" })) return;
           await modelStorage.remove(key);
           _selected.delete(key);
           await refreshList(lottery, currentKey, onSwitch);
@@ -191,16 +193,16 @@ async function refreshList(lottery, currentKey, onSwitch) {
     _dialogEl.querySelector("#mmDuplicateCurrent").onclick = async () => {
       const newKey = (_dialogEl.querySelector("#mmRenameKey").value || "").trim();
       if (!newKey) {
-        alert("请输入新 key");
+        await window.showAppAlert({ message: "请输入新 key。" });
         return;
       }
       if (!currentKey) {
-        alert("没有当前模型可复制");
+        await window.showAppAlert({ message: "没有当前模型可复制。" });
         return;
       }
       const payload = await modelStorage.load(currentKey);
       if (!payload) {
-        alert("当前 key 没有数据");
+        await window.showAppAlert({ message: "当前 key 没有数据。" });
         return;
       }
       await modelStorage.save(newKey, payload);

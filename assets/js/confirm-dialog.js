@@ -39,4 +39,39 @@
       else { dialog.setAttribute("open", ""); }
     });
   };
+  window.showAppAlert = function ({ title = "提示", message = "", confirmText = "我知道了" } = {}) {
+    return new Promise((resolve) => {
+      const dialog = document.createElement("dialog");
+      dialog.className = "app-update-dialog app-confirm-dialog";
+      dialog.innerHTML = `
+        <div class="app-update-panel">
+          <div class="app-update-heading">
+            <div><div class="app-update-kicker">LOTTERY ASSISTANT</div><h2></h2></div>
+            <button type="button" class="app-update-close" aria-label="关闭">×</button>
+          </div>
+          <p class="app-confirm-message"></p>
+          <div class="app-update-actions">
+            <button type="button" class="app-update-primary app-confirm-accept"></button>
+          </div>
+        </div>`;
+      dialog.querySelector("h2").textContent = title;
+      dialog.querySelector(".app-confirm-message").textContent = message;
+      dialog.querySelector(".app-confirm-accept").textContent = confirmText;
+      document.body.append(dialog);
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        if (dialog.open) dialog.close();
+        dialog.remove();
+        resolve();
+      };
+      dialog.querySelector(".app-confirm-accept").addEventListener("click", finish);
+      dialog.querySelector(".app-update-close").addEventListener("click", finish);
+      dialog.addEventListener("click", (event) => { if (event.target === dialog) finish(); });
+      dialog.addEventListener("cancel", finish);
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+    });
+  };
 })();

@@ -98,10 +98,10 @@ function applyPreferences(preferences) {
 
 function buildDialog() {
   const dialog = document.createElement("dialog");
-  dialog.className = "personalization-dialog";
+  dialog.className = "app-update-dialog personalization-dialog";
   dialog.id = "personalizationDialog";
   dialog.innerHTML = `
-    <div class="personalization-panel">
+    <div class="app-update-panel personalization-panel">
       <div class="app-update-heading">
         <div>
           <div class="app-update-kicker">APP PERSONALIZATION</div>
