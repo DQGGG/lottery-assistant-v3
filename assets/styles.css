@@ -3458,7 +3458,7 @@ a {
 .app-update-progress { height:7px; margin-top:14px; overflow:hidden; border-radius:99px; background:var(--surface-2); }
 .app-update-progress-fill { width:0; height:100%; border-radius:inherit; background:var(--acid); transition:width .2s ease; }
 .app-update-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
-.app-update-actions button { min-height:38px; padding:0 14px; border:1px solid var(--stroke); border-radius:10px; background:var(--surface-2); color:var(--text); font:600 12px inherit; }
+.app-update-actions button { min-height:38px; padding:0 14px; border:1px solid var(--stroke); border-radius:10px; background:var(--surface-2); color:var(--text); font:inherit; font-size:12px; font-weight:600; }
 .app-update-actions .app-update-primary { border-color:var(--stroke-2); background:var(--text); color:var(--bg); }
 .app-update-release-link { display:block; margin-top:13px; color:var(--muted-2); font-size:11px; text-align:right; }
 @media (max-width: 460px) {
