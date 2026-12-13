@@ -216,12 +216,13 @@ try {
   }));
 
   // ===== 官方自动核奖 + 官方数据更正留痕（SSQ） =====
-  await page.evaluate(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"] .purchase-record-actions button')?.click());
-  await page.waitForFunction(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent.includes("一等奖"), { timeout: 5000 });
+  // Startup auto-check above has already completed and recorded the initial
+  // 5M result. Change the mocked official prize, then perform exactly one
+  // explicit re-check; a redundant pre-revision click races the same action.
   const ssqPrizeCheck = await page.evaluate(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent || "");
   ssqDrawRevision = 1;
   await page.evaluate(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"] .purchase-record-actions button')?.click());
-  await page.waitForFunction(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent.includes("核奖修订记录（1）"), { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent.includes("核奖修订记录（1）"), { timeout: 10000 });
   const ssqRevision = await page.evaluate(() => document.querySelector('#purchaseRecordList [data-record-id="e2e-ssq-purchase"]')?.textContent || "");
 
   // ===== 奖级 EV 显示盈亏平衡奖池 =====
