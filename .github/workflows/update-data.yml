@@ -49,13 +49,13 @@ jobs:
       # 无论旧抓取步骤成功与否，都执行官方/免费备用源同步。
       - name: Sync latest official/fallback draw records
         id: sync_official
-        if: always()
+        if: ${{ !cancelled() }}
         run: python tools/sync_official_draws.py --count 30
 
       # 即使某个抓取步骤失败，也先提交其他成功来源产生的有效更新。
       - name: Commit & push if changed
         id: commit_data
-        if: always() && steps.sync_official.outcome == 'success'
+        if: ${{ !cancelled() && steps.sync_official.outcome == 'success' }}
         shell: bash
         run: |
           if [ -z "$(git status --porcelain -- data/draws.json data/draws.js data/dlt-draws.json data/dlt-draws.js)" ]; then
