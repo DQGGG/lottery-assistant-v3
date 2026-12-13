@@ -196,12 +196,29 @@ export async function createAppDataBackup() {
 
 export async function downloadAppDataBackup() {
   const backup = await createAppDataBackup();
-  const blob = new Blob([JSON.stringify(backup)], { type: "application/json" });
+  const content = JSON.stringify(backup);
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const filename = `lottery-assistant-backup-${stamp}.json`;
+  const nativePlugin = globalThis.Capacitor?.Plugins?.AppUpdater;
+
+  if (globalThis.Capacitor?.isNativePlatform?.()) {
+    if (!nativePlugin?.saveBackup) {
+      throw new Error("原生备份保存组件不可用，请更新到包含备份修复的正式版后重试。");
+    }
+    const saved = await nativePlugin.saveBackup({ filename, content });
+    return {
+      storageCount: Object.keys(backup.localStorage).length,
+      modelCount: Array.isArray(backup.models) ? backup.models.length : 0,
+      filename: saved.filename || filename,
+      location: saved.location || "Download/彩票助手",
+    };
+  }
+
+  const blob = new Blob([content], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
-  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   link.href = url;
-  link.download = `lottery-assistant-backup-${stamp}.json`;
+  link.download = filename;
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -209,6 +226,8 @@ export async function downloadAppDataBackup() {
   return {
     storageCount: Object.keys(backup.localStorage).length,
     modelCount: Array.isArray(backup.models) ? backup.models.length : 0,
+    filename,
+    location: "浏览器默认下载目录（具体位置由浏览器决定）",
   };
 }
 
@@ -312,7 +331,7 @@ export function setupAppDataMigration() {
     status.textContent = "正在整理本机记录与 LSTM 模型…";
     try {
       const result = await downloadAppDataBackup();
-      status.textContent = `备份完成：${result.storageCount} 项记录、${result.modelCount} 个模型。请妥善保存文件。`;
+      status.textContent = `备份完成：${result.storageCount} 项记录、${result.modelCount} 个模型。文件：${result.filename}；位置：${result.location}。请妥善保存。`;
     } catch (error) {
       status.textContent = `备份失败：${error.message}`;
     } finally {
