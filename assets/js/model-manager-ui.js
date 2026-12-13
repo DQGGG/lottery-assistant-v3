@@ -50,7 +50,7 @@ function createDialog() {
     <div class="mm-head">
       <div><div class="app-update-kicker">LOTTERY ASSISTANT</div><h2>模型管理</h2></div>
       <span class="muted fine" id="mmQuota">—</span>
-      <button class="btn ghost btn-sm" id="mmClose" type="button">关闭</button>
+      <button class="app-update-close" id="mmClose" type="button" aria-label="关闭">×</button>
     </div>
     <div class="mm-actions">
       <input type="text" id="mmRenameKey" placeholder="新模型 key（如 my-best-run-2026-05）" />
