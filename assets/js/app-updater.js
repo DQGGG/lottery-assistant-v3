@@ -45,7 +45,7 @@
         </div>
         <div class="app-update-status" aria-live="polite"></div>
         <div class="app-update-versions"></div>
-        <div class="app-update-notes"></div>
+        <section class="app-update-notes-section"><h3 class="app-update-notes-title">本次版本更新内容</h3><div class="app-update-notes" aria-live="polite"></div></section>
         <div class="app-update-progress" hidden><div class="app-update-progress-fill"></div></div>
         <div class="app-update-actions">
           <button type="button" class="app-update-secondary">关闭</button>
@@ -113,7 +113,10 @@
 
   function showNotes(notes) {
     const target = showDialog().querySelector(".app-update-notes");
-    target.textContent = notes ? notes.slice(0, 1800) : "本次更新包含功能改进与问题修复。";
+    const normalized = String(notes || "").trim();
+    target.textContent = normalized
+      ? normalized.slice(0, 2400).replace(/^#{1,6}\\s+/gm, "").replace(/^[-*]\\s+/gm, "• ").replace(/\\r/g, "")
+      : "本次发布暂未提供详细更新说明。可打开正式版发布页查看完整内容。";
   }
 
   async function fetchLatestRelease() {
