@@ -5,6 +5,45 @@ import { classifyHit as classifyDltHit } from "./dlt-prize.js";
 
 const STORAGE_KEY = "lottery-assistant-v3-purchase-center-v1";
 
+const CHECK_BANNER_KEY = "lottery-assistant-v3-purchase-check-banner-v1";
+
+function renderTopCheckBanner() {
+  const host = document.querySelector("#purchaseCheckBannerHost");
+  if (!host) return;
+  let notice = null;
+  try { notice = JSON.parse(localStorage.getItem(CHECK_BANNER_KEY) || "null"); } catch (_) {}
+  host.replaceChildren();
+  if (!notice || !notice.issue) return;
+  const isWinning = Number(notice.winningCount) > 0;
+  const banner = element("section", "purchase-check-banner " + (isWinning ? "is-winning" : "is-clear"));
+  banner.setAttribute("role", "status");
+  banner.setAttribute("aria-live", "polite");
+  const heading = element("strong", "purchase-check-banner-title", isWinning ? "发现中奖记录" : "核对完成");
+  const lotteryName = notice.lottery === "ssq" ? "双色球" : "大乐透";
+  const message = element("p", "purchase-check-banner-message",
+    lotteryName + "第 " + notice.issue + " 期核对完成，" +
+    (isWinning ? "发现 " + notice.winningCount + " 注中奖记录。" : "暂无中奖记录。"));
+  const actions = element("div", "purchase-check-banner-actions");
+  const acknowledge = element("button", "btn ghost", "我知道了");
+  acknowledge.type = "button";
+  acknowledge.addEventListener("click", () => {
+    try { localStorage.removeItem(CHECK_BANNER_KEY); } catch (_) {}
+    host.replaceChildren();
+  });
+  actions.append(acknowledge);
+  banner.append(heading, message, actions);
+  host.append(banner);
+}
+
+function saveTopCheckBanner(lottery, issue, winningCount) {
+  try {
+    localStorage.setItem(CHECK_BANNER_KEY, JSON.stringify({ lottery, issue: String(issue), winningCount }));
+  } catch (_) {}
+  renderTopCheckBanner();
+}
+
+
+
 function localDateValue() {
   const now = new Date();
   const offset = now.getTimezoneOffset();
@@ -334,6 +373,12 @@ function setupPurchaseCenter(lottery) {
         : "";
       const prizePending = (record.lines || []).some((line) => Number(line.checkResult?.level) > 0 && line.checkResult?.prizeAmount === null);
       checkNotice.textContent = `已使用${draw.source}确认第 ${draw.issue} 期开奖号码并完成命中判断${prizePending ? "；命中注的奖金等待官方明细公布后再确认" : ""}${thirdPartyNotice}；${record.revisions?.length || 0} 条数据修订记录。`;
+      if (allDrawsChecked) {
+        const winningCount = (record.lines || []).filter((line) =>
+          line.checkResult?.status === "checked" && Number(line.checkResult?.level) > 0
+        ).length;
+        saveTopCheckBanner(lottery, draw.issue, winningCount);
+      }
     } catch (_) {
       checkNotice.textContent = "核奖结果保存失败，原购买记录未被覆盖。";
     }
@@ -597,6 +642,7 @@ function setupPurchaseCenter(lottery) {
     checkNotice.textContent = "";
   });
 
+  renderTopCheckBanner();
   addEntryLine();
   render();
 }
