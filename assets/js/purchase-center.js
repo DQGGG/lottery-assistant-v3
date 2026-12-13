@@ -2,16 +2,15 @@ import { evaluateTicketAgainstDraw, parseTicketCandidates } from "./purchase-cen
 import { fetchVerifiedDraw } from "./realtime-draws.js";
 import { classifyHit as classifySsqHit } from "./ssq-prize.js";
 import { classifyHit as classifyDltHit } from "./dlt-prize.js";
+import { CHECK_BANNER_KEY, readPurchaseCheckNotice, savePurchaseCheckNotice, acknowledgePurchaseCheckNotice } from "./purchase-check-banner.js";
 
 const STORAGE_KEY = "lottery-assistant-v3-purchase-center-v1";
 
-const CHECK_BANNER_KEY = "lottery-assistant-v3-purchase-check-banner-v1";
 
 function renderTopCheckBanner() {
   const host = document.querySelector("#purchaseCheckBannerHost");
   if (!host) return;
-  let notice = null;
-  try { notice = JSON.parse(localStorage.getItem(CHECK_BANNER_KEY) || "null"); } catch (_) {}
+  const notice = readPurchaseCheckNotice(localStorage);
   host.replaceChildren();
   if (!notice || !notice.issue) return;
   const isWinning = Number(notice.winningCount) > 0;
@@ -27,7 +26,7 @@ function renderTopCheckBanner() {
   const acknowledge = element("button", "btn ghost", "我知道了");
   acknowledge.type = "button";
   acknowledge.addEventListener("click", () => {
-    try { localStorage.removeItem(CHECK_BANNER_KEY); } catch (_) {}
+    acknowledgePurchaseCheckNotice(localStorage);
     host.replaceChildren();
   });
   actions.append(acknowledge);
@@ -37,16 +36,7 @@ function renderTopCheckBanner() {
 
 function saveTopCheckBanner(lottery, issue) {
   const records = readRecords();
-  const winningCount = Array.isArray(records)
-    ? records.filter((record) => record.lottery === lottery && String(record.issue) === String(issue))
-      .reduce((sum, record) => sum + (record.lines || []).filter((line) =>
-        line.checkResult?.status === "checked" && Number(line.checkResult?.level) > 0
-      ).length, 0)
-    : 0;
-  try {
-    localStorage.setItem(CHECK_BANNER_KEY, JSON.stringify({ lottery, issue: String(issue), winningCount }));
-  } catch (_) {}
-  renderTopCheckBanner();
+  if (savePurchaseCheckNotice(localStorage, records, lottery, issue)) renderTopCheckBanner();
 }
 
 
