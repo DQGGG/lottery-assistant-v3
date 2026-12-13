@@ -3,6 +3,7 @@ const \u0024\u0024 = queryAll;
 import { setupPurchaseCenter, transferPurchasedHistoryTickets } from "./purchase-center.js";
 import { parseTicketCandidates } from "./purchase-center-domain.js";
 import { loadDraws, readEmbedded } from "./data.js";
+import { refreshLiveDraws } from "./realtime-draws.js";
 import { setupAppDataMigration } from "./app-data-migration.js";
 import {
   freqFromDraws,
@@ -1070,7 +1071,8 @@ function refreshSuccessMessage(lottery, source, meta, draws) {
 async function onRefresh() {
   setRefreshLoading(true);
   try {
-    const { meta, draws, source } = await loadDraws({ noCache: true });
+    const cached = await loadDraws({ noCache: true });
+    const { meta, draws, source } = await refreshLiveDraws("ssq", cached.draws);
     state.meta = meta;
     state.draws = draws;
     state.winSize = readWinSize();
@@ -1180,7 +1182,8 @@ async function main() {
 
     if (shouldRefresh) {
       try {
-        loaded = await loadDraws({ noCache: true });
+        const cachedBase = await loadDraws({ noCache: true });
+        loaded = await refreshLiveDraws("ssq", cachedBase.draws);
         writeRefreshCache(SSQ_REFRESH_CACHE_KEY, loaded);
         markAutoRefreshSuccess(SSQ_AUTO_REFRESH_KEY);
         didAutoRefresh = true;
