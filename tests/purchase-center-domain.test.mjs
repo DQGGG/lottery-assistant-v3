@@ -71,6 +71,38 @@ test("转入购买中心：成功后只移除已购买号码并保留来源关�
   assert.deepEqual(remaining[0].tickets, ["02 03 04 05 06 07 + 08"]);
 });
 
+test("选号历史转入成功后通知购买中心立即刷新全部记录", () => {
+  const historyKey = "lottery-assistant-ticket-history-v1";
+  const purchaseKey = "lottery-assistant-v3-purchase-center-v1";
+  mockStorage({
+    [historyKey]: JSON.stringify([{
+      id: 654, lottery: "ssq", tickets: ["01 02 03 04 05 06 + 07"],
+      ticketIds: ["ticket-refresh"], purchasedTicketIds: ["ticket-refresh"],
+      ticketIssues: { "ticket-refresh": "2026123" },
+    }]),
+    [purchaseKey]: "[]",
+  });
+  const previousWindow = globalThis.window;
+  const events = [];
+  class TestCustomEvent {
+    constructor(type, init) { this.type = type; this.detail = init?.detail; }
+  }
+  globalThis.window = {
+    CustomEvent: TestCustomEvent,
+    dispatchEvent(event) { events.push(event); return true; },
+  };
+  try {
+    const result = transferPurchasedHistoryTickets("ssq", () => 2);
+    assert.equal(result.ok, true);
+    assert.equal(events.length, 1);
+    assert.equal(events[0].type, "lottery-assistant:purchase-records-updated");
+    assert.deepEqual(events[0].detail, { lottery: "ssq", source: "history-transfer" });
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+});
+
 test("转入取消时购买记录和选号历史均保持不变", () => {
   const historyKey = "lottery-assistant-ticket-history-v1";
   const purchaseKey = "lottery-assistant-v3-purchase-center-v1";
