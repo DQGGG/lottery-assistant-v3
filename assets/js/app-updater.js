@@ -2,7 +2,6 @@
   "use strict";
 
   const RELEASE_API = "https://api.github.com/repos/DQGGG/lottery-assistant-v3/releases/latest";
-  const RELEASE_PAGE = "https://github.com/DQGGG/lottery-assistant-v3/releases";
   const button = document.getElementById("btnCheckUpdate");
   if (!button) return;
 
@@ -51,7 +50,6 @@
           <button type="button" class="app-update-secondary">关闭</button>
           <button type="button" class="app-update-primary" hidden></button>
         </div>
-        <a class="app-update-release-link" href="${RELEASE_PAGE}" target="_blank" rel="noopener">查看正式版发布页</a>
       </div>`;
     document.body.appendChild(dialog);
     const close = () => dialog.close();
@@ -129,14 +127,13 @@
     if (!parseVersion(version)) throw new Error("正式版版本号格式无效");
     const expectedName = "lottery-assistant-" + version + ".apk";
     const asset = (release.assets || []).find((item) => item.name === expectedName && item.browser_download_url);
-    return { version, notes: release.body || "", asset, page: release.html_url || RELEASE_PAGE };
+    return { version, notes: release.body || "", asset };
   }
 
   async function checkForUpdate() {
     const plugin = getPlugin();
     if (!plugin) {
       setStatus("当前环境不支持应用内安装。请在彩票助手原生 Android App 中使用此功能。");
-      setPrimary("打开正式版下载页", () => window.open(RELEASE_PAGE, "_blank", "noopener"));
       return;
     }
 
@@ -155,9 +152,8 @@
     }
 
     if (!release.asset) {
-      setStatus("发现新版本，但发布页暂未找到对应 APK 文件。");
+      setStatus("发现新版本，但暂未找到可下载安装的 APK 文件，请稍后再试。");
       showNotes(release.notes);
-      setPrimary("查看正式版发布页", () => window.open(release.page, "_blank", "noopener"));
       return;
     }
 

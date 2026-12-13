@@ -579,6 +579,8 @@ function onGenerate() {
     state.lastTickets = [];
     const btn = $("#btnCopyAll");
     if (btn) btn.disabled = true;
+    const saveBtn = $("#btnSaveTickets");
+    if (saveBtn) saveBtn.disabled = true;
     showDltGenError(e.message || String(e));
     setDltGenDiagnostics("");
     renderDltSamplerDiagnostics(null);
@@ -604,6 +606,7 @@ function runLegacyGenerator({ freqFront, freqBack, cfg, avoidLastFront, avoidLas
   state.lastTickets = result.tickets;
   renderDltTickets(result.tickets, { tries: result.tries, failureReasons: result.failureReasons });
   $("#btnCopyAll").disabled = result.tickets.length === 0;
+  $("#btnSaveTickets").disabled = result.tickets.length === 0;
   const parsed = [
     cfg.includeFront.length ? `前胆 ${cfg.includeFront.length}` : "",
     cfg.includeBack.length ? `后胆 ${cfg.includeBack.length}` : "",
@@ -641,6 +644,7 @@ function runAdvancedGenerator({
     failureReasons: result.diagnostics.failureReasons || {},
   });
   $("#btnCopyAll").disabled = result.tickets.length === 0;
+  $("#btnSaveTickets").disabled = result.tickets.length === 0;
   setDltGenDiagnostics(
     `${result.diagnostics.samplerLabel || engine} · 已生成 ${result.tickets.length}/${cfg.count} 注 · ${dltPriceOf(result.tickets.length)} 元`
   );
@@ -689,6 +693,7 @@ function onSaveDltTickets() {
   try {
     const history = JSON.parse(localStorage.getItem(key) || "[]");
 
+    const savedCount = state.lastTickets.length;
     history.unshift({
       id: Date.now(),
       lottery: "dlt",
@@ -698,7 +703,15 @@ function onSaveDltTickets() {
     });
 
     localStorage.setItem(key, JSON.stringify(history));
-    toast(`已保存 ${state.lastTickets.length} 注大乐透号码`);
+
+    // 归档成功后清空本次生成结果，防止切换页面后重复保存同一批号码。
+    state.lastTickets = [];
+    $("#results")?.replaceChildren();
+    $("#btnCopyAll").disabled = true;
+    $("#btnSaveTickets").disabled = true;
+    setDltGenDiagnostics("");
+    renderDltSamplerDiagnostics(null);
+    toast(`已保存 ${savedCount} 注大乐透号码，已转入选号历史`);
   } catch (error) {
     toast("保存失败，请检查手机存储空间");
   }
