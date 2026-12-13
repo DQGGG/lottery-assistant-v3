@@ -119,16 +119,34 @@ export async function remove(key) {
  * 文件导出 / 导入：跨设备最稳的方案
  * ============================================================ */
 
-export function exportToFile(payload, filename) {
-  const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+export async function exportToFile(payload, filename) {
+  const requestedName = filename || `model-${Date.now()}.lottery.json`;
+  const safeName = String(requestedName).replace(/[^A-Za-z0-9._-]/g, "_");
+  const finalName = safeName.endsWith(".json") ? safeName : `${safeName}.json`;
+  const content = JSON.stringify(payload);
+  const nativePlugin = globalThis.Capacitor?.Plugins?.AppUpdater;
+
+  if (globalThis.Capacitor?.isNativePlatform?.()) {
+    if (!nativePlugin?.saveBackup) {
+      throw new Error("原生文件保存组件不可用，请更新到包含本地备份修复的正式版。");
+    }
+    const saved = await nativePlugin.saveBackup({ filename: finalName, content });
+    return {
+      filename: saved.filename || finalName,
+      location: saved.location || `Download/彩票助手/${finalName}`,
+    };
+  }
+
+  const blob = new Blob([content], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = filename || `model-${Date.now()}.lottery.json`;
+  a.download = finalName;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return { filename: finalName, location: "浏览器默认下载目录" };
 }
 
 export function importFromFile(file) {
