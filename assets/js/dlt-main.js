@@ -3,7 +3,7 @@ import { $, \u0024\u0024 as queryAll, clamp, pad2, parseNumList } from "./utils.
 const \u0024\u0024 = queryAll;
 import { setupPurchaseCenter, transferPurchasedHistoryTickets } from "./purchase-center.js";
 import { parseTicketCandidates } from "./purchase-center-domain.js";
-import { loadDltDraws } from "./dlt-data.js";
+import { loadDltDraws, readDltEmbedded } from "./dlt-data.js";
 import { setupAppDataMigration } from "./app-data-migration.js";
 import { DLT_CONFIG } from "./lottery-config.js";
 import {
@@ -1058,17 +1058,27 @@ function onRunBacktest() {
 
 function onSearch() { renderDataTable(); }
 
+function countNewDltDraws(previousDraws, nextDraws) {
+  const previousIssues = new Set((previousDraws || []).map((draw) => String(draw.issue)));
+  return (nextDraws || []).filter((draw) => !previousIssues.has(String(draw.issue))).length;
+}
+
+function dltRefreshSourceLabel(source, meta) {
+  return source === "embedded" ? "备用源：内置数据" : "主源：" + (meta?.source || "在线数据");
+}
+
 async function onRefresh() {
   setRefreshLoading(true);
   try {
-    const { meta, draws } = await loadDltDraws({ noCache: true });
+    const previousDraws = state.draws;
+    const { meta, draws, source } = await loadDltDraws({ noCache: true });
     state.meta = meta;
     state.draws = draws;
     state.winSize = readDltWinSize();
     computeStats();
     renderAll();
     updateDltLstmDraws(draws);
-    toast(`已刷新：${draws.length} 期`);
+    toast("刷新完成 · 大乐透成功｜" + dltRefreshSourceLabel(source, meta) + "｜新增 " + countNewDltDraws(previousDraws, draws) + " 期");
   } catch (err) {
     toast(`刷新失败：${err.message || err}`);
   } finally {
@@ -1171,7 +1181,8 @@ async function main() {
   setupPurchaseCenter("dlt");
   setupTheme();
   try {
-    const { meta, draws, source, fetchError } = await loadDltDraws();
+    const previousDraws = readDltEmbedded()?.draws || [];
+    const { meta, draws, source, fetchError } = await loadDltDraws({ noCache: true });
     if (!draws.length) throw new Error("数据为空");
     state.meta = meta;
     state.draws = draws;
@@ -1184,8 +1195,10 @@ async function main() {
     renderBettingPanel({ container: document.querySelector("#rationalBettingBody"), lottery: "dlt" });
     renderPrizePanel();
     showDltDataSourceBanner(source, fetchError);
+    toast("自动刷新完成 · 大乐透成功｜" + dltRefreshSourceLabel(source, meta) + "｜新增 " + countNewDltDraws(previousDraws, draws) + " 期");
     startCountdown();
   } catch (err) {
+    toast("自动刷新失败 · 大乐透｜" + (err.message || err));
     showLoadError(String(err.message || err));
   }
 }

@@ -2,7 +2,7 @@ import { $, \u0024\u0024 as queryAll, clamp, pad2, parseNumList } from "./utils.
 const \u0024\u0024 = queryAll;
 import { setupPurchaseCenter, transferPurchasedHistoryTickets } from "./purchase-center.js";
 import { parseTicketCandidates } from "./purchase-center-domain.js";
-import { loadDraws } from "./data.js";
+import { loadDraws, readEmbedded } from "./data.js";
 import { setupAppDataMigration } from "./app-data-migration.js";
 import {
   freqFromDraws,
@@ -1016,10 +1016,20 @@ function onSearch() {
   renderDataTable();
 }
 
+function countNewDraws(previousDraws, nextDraws) {
+  const previousIssues = new Set((previousDraws || []).map((draw) => String(draw.issue)));
+  return (nextDraws || []).filter((draw) => !previousIssues.has(String(draw.issue))).length;
+}
+
+function refreshSourceLabel(source, meta) {
+  return source === "embedded" ? "备用源：内置数据" : "主源：" + (meta?.source || "在线数据");
+}
+
 async function onRefresh() {
   setRefreshLoading(true);
   try {
-    const { meta, draws } = await loadDraws({ noCache: true });
+    const previousDraws = state.draws;
+    const { meta, draws, source } = await loadDraws({ noCache: true });
     state.meta = meta;
     state.draws = draws;
     state.winSize = readWinSize();
@@ -1027,7 +1037,7 @@ async function onRefresh() {
     computeStats();
     renderAll();
     updateLstmDraws(draws);
-    toast(`已刷新：${draws.length} 期`);
+    toast("刷新完成 · 双色球成功｜" + refreshSourceLabel(source, meta) + "｜新增 " + countNewDraws(previousDraws, draws) + " 期");
   } catch (err) {
     toast(`刷新失败：${err.message || err}`);
   } finally {
@@ -1120,7 +1130,8 @@ async function main() {
   setupPurchaseCenter("ssq");
   setupTheme();
   try {
-    const { meta, draws, source, fetchError } = await loadDraws();
+    const previousDraws = readEmbedded()?.draws || [];
+    const { meta, draws, source, fetchError } = await loadDraws({ noCache: true });
     if (!draws.length) throw new Error("数据为空");
     state.meta = meta;
     state.draws = draws;
@@ -1138,10 +1149,12 @@ async function main() {
     renderSsqPrizePanel();
     setupSsqChasePanel();
     setupSsqBacktestPanel(() => state.draws);
+    toast("自动刷新完成 · 双色球成功｜" + refreshSourceLabel(source, meta) + "｜新增 " + countNewDraws(previousDraws, draws) + " 期");
     // 监听 prize 输入实时刷新
     document.querySelector("#ssqPrizeBand")?.addEventListener("change", renderSsqPrizePanel);
     document.querySelector("#ssqPrizeTickets")?.addEventListener("input", renderSsqPrizePanel);
   } catch (err) {
+    toast("自动刷新失败 · 双色球｜" + (err.message || err));
     showLoadError(String(err.message || err));
   }
 }
