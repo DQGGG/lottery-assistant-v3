@@ -1,4 +1,5 @@
 const STORAGE_KEY = "lottery-assistant-personalization-v1";
+const DEFAULT_TAB_ORDER = ["overview", "trend", "insight", "distribution", "lstm", "rational", "generator", "purchase-center", "backtest", "prize", "chase", "tools", "science", "data"];
 
 function readPreferences() {
   try {
@@ -158,9 +159,9 @@ function renderDialog(dialog, initial) {
   const homeCards = [...document.querySelectorAll("[data-home-card]")];
   const homeList = dialog.querySelector("[data-home-list]");
   const homeInitial = readHomeCardPreferences();
-  const homeIds = homeCards.map(card => card.dataset.homeCard);
+  const homeIds = ["count", "range", "recent-issue", "countdown", "disclaimer", "latest-draw"].filter(id => homeCards.some(card => card.dataset.homeCard === id));
   const homeLabels = new Map(homeCards.map(card => [card.dataset.homeCard,
-    card.querySelector(".label, .card-title")?.textContent.replace(/\\s+/g, " ").trim() || card.dataset.homeCard]));
+    card.querySelector(".label, .card-title")?.textContent.replace(/\s+/g, " ").trim() || card.dataset.homeCard]));
   const homeOrder = [...homeInitial.order.filter(id => homeIds.includes(id)), ...homeIds.filter(id => !homeInitial.order.includes(id))];
   let homeHidden = [...homeInitial.hidden];
   function drawHome() {
@@ -187,7 +188,7 @@ function renderDialog(dialog, initial) {
   const overviewCards = [...document.querySelectorAll("#panel-overview .panel-grid > [data-overview-card]")];
   const labels = new Map(tabs.map((tab) => [tab.dataset.tab,
     tab.textContent.trim().replace(/\s+/g, " ") || tab.dataset.tab]));
-  const ids = tabs.map((tab) => tab.dataset.tab);
+  const ids = [...DEFAULT_TAB_ORDER.filter(id => tabs.some(tab => tab.dataset.tab === id)), ...tabs.map(tab => tab.dataset.tab).filter(id => !DEFAULT_TAB_ORDER.includes(id))];
   const orderedIds = [
     ...draft.order.filter((id) => ids.includes(id)),
     ...ids.filter((id) => !draft.order.includes(id)),
