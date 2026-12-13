@@ -1704,6 +1704,17 @@ a {
   border-radius: 999px;
   background: var(--acid);
 }
+.toast--multiline {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: min(280px, calc(100vw - 32px));
+  text-align: center;
+  white-space: pre-line;
+}
+.toast--multiline::before { display: none; }
 .toast.is-out {
   animation: toastOut 200ms var(--ease-out) forwards;
 }
