@@ -116,6 +116,41 @@ export function mergeConfirmedDraws(base, sourceRows, lottery) {
   const draws = [...map.values()].sort((a,b)=>String(a.issue).localeCompare(String(b.issue)));
   return { draws, latest: confirmed, sources: votes.map(v=>v.name) };
 }
+
+export function verifyDrawForIssue(sourceRows, lottery, issue) {
+  const targetIssue = String(issue);
+  const matches = sourceRows.map(({ name, rows }) => ({
+    name,
+    draw: rows.find((item) => String(item.issue) === targetIssue) || null,
+  }));
+  if (matches.some((item) => !item.draw)) {
+    const missing = matches.filter((item) => !item.draw).map((item) => item.name);
+    throw new Error(`第${targetIssue}期缺少来源记录：${missing.join("、")}；未执行核奖`);
+  }
+  if (!sameNumbers(matches[0].draw, matches[1].draw)) {
+    throw new Error(`第${targetIssue}期两个实时来源开奖号码不一致，已停止核奖`);
+  }
+  const confirmed = matches[0].draw;
+  return {
+    ...confirmed,
+    issue: targetIssue,
+    source: matches.map((item) => item.name).join(" + "),
+    sourceUrl: "https://www.17500.cn/",
+    officialUrl: lottery === "ssq" ? "https://www.cwl.gov.cn/" : "https://www.lottery.gov.cn/",
+    verified: true,
+    prizes: [],
+  };
+}
+
+export async function fetchVerifiedDraw(lottery, issue) {
+  if (lottery !== "ssq" && lottery !== "dlt") throw new Error("未知彩种");
+  const jobs = lottery === "ssq"
+    ? [{name:"中国福利彩票官网", run:fetchSsqOfficial}, {name:"乐彩网第三方数据", run:()=>fetchTextSource("ssq")}]
+    : [{name:"中国体育彩票官方接口", run:fetchDltOfficial}, {name:"乐彩网第三方数据", run:()=>fetchTextSource("dlt")}];
+  const results = await Promise.all(jobs.map(async (job) => ({name:job.name, rows:await job.run()})));
+  return verifyDrawForIssue(results, lottery, issue);
+}
+
 export async function refreshLiveDraws(lottery, baseDraws) {
   const jobs = lottery === "ssq"
     ? [{name:"中国福利彩票官网", run:fetchSsqOfficial}, {name:"乐彩网第三方数据", run:()=>fetchTextSource("ssq")}]
