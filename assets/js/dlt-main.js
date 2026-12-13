@@ -688,6 +688,8 @@ function onSaveDltTickets() {
 
   try {
     const history = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!Array.isArray(history)) throw new Error("选号历史数据格式无效");
+    const savedCount = state.lastTickets.length;
 
     history.unshift({
       id: Date.now(),
@@ -698,7 +700,15 @@ function onSaveDltTickets() {
     });
 
     localStorage.setItem(key, JSON.stringify(history));
-    toast(`已保存 ${state.lastTickets.length} 注大乐透号码`);
+
+    // 保存成功后立即清空当前生成结果，防止再次点击造成重复归档。
+    state.lastTickets = [];
+    $("#results").innerHTML = '<div class="fine muted">本批号码已保存到选号历史。</div>';
+    $("#btnCopyAll").disabled = true;
+    $("#btnSaveTickets").disabled = true;
+    setGenDiagnostics("");
+    renderSamplerDiagnostics(null);
+    toast(`已保存 ${savedCount} 注大乐透号码，请到选号历史查看`);
   } catch (error) {
     toast("保存失败，请检查手机存储空间");
   }
