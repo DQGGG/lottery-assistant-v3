@@ -453,8 +453,13 @@ def run(path: Path = OUTPUT) -> int:
     atomic_write(path, serialized)
     print("updated: " + str(len(merged)) + " draw records; SSQ=" + str(len(ssq)) + ", DLT=" + str(len(dlt)))
     print("coverage: " + json.dumps(coverage, ensure_ascii=False))
-    if dlt_error:
-        print("partial_success: SSQ updated; DLT official source will be retried next run")
+    if ssq_error or dlt_error:
+        failed = []
+        if ssq_error:
+            failed.append("双色球")
+        if dlt_error:
+            failed.append("大乐透")
+        print("partial_success: " + "、".join(failed) + "数据源暂不可用；已保留已有记录并将在下次调度重试")
     return 0
 
 if __name__ == "__main__":
