@@ -220,19 +220,19 @@
           <span class="meta">A · Frequency × Window</span>
         </div>
         <div class="panel-grid">
-          <div class="card">
+          <div class="card" data-overview-card="all-primary">
             <div class="card-title">红球出现次数（全量）<span class="card-num">01–33</span></div>
             <div class="chart" id="chartRedAll"></div>
             <div class="hint">柱高代表该号码累计出现次数，悬停查看精确值。</div>
           </div>
 
-          <div class="card">
+          <div class="card" data-overview-card="all-secondary">
             <div class="card-title">蓝球出现次数（全量）<span class="card-num">01–16</span></div>
             <div class="chart chart-blue" id="chartBlueAll"></div>
             <div class="hint">蓝球范围更小，频次差异更直观。</div>
           </div>
 
-          <div class="card span-full">
+          <div class="card span-full" data-overview-card="recent-window">
             <div class="card-title">近期窗口 <span class="card-num">recent</span></div>
             <div class="row">
               <label class="field">
@@ -1144,6 +1144,7 @@
 
     <!-- 兼容 file:// 直接打开：提供内置数据 (window.__SSQ_DATA__) -->
     <script src="./data/draws.js" defer></script>
+    <script src="./assets/js/confirm-dialog.js" defer></script>
     <script type="module" src="./assets/js/main.js?v=43"></script>
     <script>
       // PWA: 仅在 https 或 localhost 注册（file:// 与受限源直接跳过）
