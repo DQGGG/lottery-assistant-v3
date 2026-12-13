@@ -21,6 +21,14 @@ jobs:
           node-version: "22"
       - name: Run unit tests
         run: node --test tests/*.test.mjs
+      - name: Check Phase 5 JavaScript syntax
+        run: |
+          node --check assets/js/confirm-dialog.js
+          node --check assets/js/main.js
+          node --check assets/js/dlt-main.js
+          node --check assets/js/purchase-center.js
+          node --check assets/js/personalization.js
+          node --check assets/js/app-updater.js
 
   python-tests:
     name: Python tests
