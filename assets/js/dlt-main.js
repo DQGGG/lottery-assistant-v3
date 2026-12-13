@@ -689,6 +689,7 @@ function onSaveDltTickets() {
   try {
     const history = JSON.parse(localStorage.getItem(key) || "[]");
 
+    const savedCount = state.lastTickets.length;
     history.unshift({
       id: Date.now(),
       lottery: "dlt",
@@ -698,7 +699,15 @@ function onSaveDltTickets() {
     });
 
     localStorage.setItem(key, JSON.stringify(history));
-    toast(`已保存 ${state.lastTickets.length} 注大乐透号码`);
+
+    // 归档成功后清空本次生成结果，防止切换页面后重复保存同一批号码。
+    state.lastTickets = [];
+    $("#results")?.replaceChildren();
+    $("#btnCopyAll").disabled = true;
+    $("#btnSaveTickets").disabled = true;
+    setDltGenDiagnostics("");
+    renderDltSamplerDiagnostics(null);
+    toast(`已保存 ${savedCount} 注大乐透号码，已转入选号历史`);
   } catch (error) {
     toast("保存失败，请检查手机存储空间");
   }
