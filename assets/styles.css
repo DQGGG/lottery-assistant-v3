@@ -3412,33 +3412,6 @@ a {
   gap: 10px;
   min-width: 0;
 }
-.brand-update-btn {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: auto;
-  min-width: 0;
-  height: auto;
-  min-height: 30px;
-  padding: 6px 12px;
-  border: 1px solid var(--stroke);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--muted);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.2;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: all var(--t-fast) var(--ease-out);
-}
-.brand-update-btn:hover:not(:disabled) {
-  color: var(--text);
-  border-color: var(--stroke-2);
-  background: var(--surface-2);
-}
 .brand-update-btn:disabled {
   opacity: .65;
   cursor: wait;
