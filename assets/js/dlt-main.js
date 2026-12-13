@@ -5,6 +5,7 @@ import { setupPurchaseCenter, transferPurchasedHistoryTickets } from "./purchase
 import { parseTicketCandidates } from "./purchase-center-domain.js";
 import { loadDltDraws } from "./dlt-data.js";
 import { isNativeApp, refreshDltDraws } from "./mobile-data-sync.js";
+import { setupAppDataMigration } from "./app-data-migration.js";
 import { DLT_CONFIG } from "./lottery-config.js";
 import {
   zoneFreq, zoneCurrentMiss, topNFromFreq, zoneMissStats, zoneMissStatsWithSignificance, buildZoneTrend,
@@ -1202,6 +1203,7 @@ function debounceResize() {
 }
 
 async function main() {
+  setupAppDataMigration();
   document.body.dataset.lottery = "dlt";
   setupTabs();
   setupPurchaseCenter("dlt");
