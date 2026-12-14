@@ -3208,6 +3208,28 @@ a {
 .purchase-form-notice { min-height: 18px; margin: 8px 0; color: var(--ember); font-size: 12px; }
 .purchase-form-actions { justify-content: flex-start; margin-top: 4px; }
 .purchase-record-list { display: flex; flex-direction: column; gap: 12px; }
+.purchase-recycle-bin-panel {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--stroke-2);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.purchase-recycle-item .purchase-record-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.purchase-recycle-item .purchase-record-line > :first-child {
+  flex: 1 1 100%;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.purchase-recycle-item .purchase-record-actions {
+  justify-content: flex-start;
+}
 .purchase-record {
   padding: 15px;
   border: 1px solid var(--stroke);
