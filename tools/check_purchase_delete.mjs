@@ -145,7 +145,10 @@ try {
 
     // Permanent deletion requires confirmation; restoring after the parent record
     // disappeared recreates the original purchase record.
-    assert((await page.$("#purchaseRecycleBinList .purchase-recycle-item")).length === 2,
+    const recycleCardsAfterLastDelete = await page.$$("#purchaseRecycleBinList .purchase-recycle-item");
+    const recycleStorageAfterLastDelete = await page.evaluate(() => localStorage.getItem("lottery-assistant-v3-purchase-recycle-bin-v1"));
+    console.log("  recycle count after final delete:", recycleCardsAfterLastDelete.length, recycleStorageAfterLastDelete);
+    assert(recycleCardsAfterLastDelete.length === 2,
       lottery + " 最后一注删除后两注均保留在回收站");
     await page.click("#purchaseRecycleBinList .purchase-record-actions button:last-child");
     await page.waitForSelector("dialog.app-confirm-dialog[open]");
