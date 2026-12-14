@@ -13,7 +13,7 @@ if (!fs.existsSync(path.join(root, "android/app/src/main/AndroidManifest.xml")))
   throw new Error("找不到 Android 原生工程；请先运行 npx cap add android。");
 }
 
-const encoded = fs.readFileSync(encodedSource, "utf8").replace(/\\s+/g, "");
+const encoded = fs.readFileSync(encodedSource, "utf8").replace(/\s+/g, "");
 const image = Buffer.from(encoded, "base64");
 if (image.length < 10000 || image[0] !== 0xff || image[1] !== 0xd8 || image[2] !== 0xff) {
   throw new Error("启动图 JPEG 数据校验失败。");
