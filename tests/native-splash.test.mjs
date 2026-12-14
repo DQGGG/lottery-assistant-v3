@@ -13,9 +13,6 @@ test("Android displays branded artwork with a unified blue system transition", a
     readFile(new URL("../dlt.html", import.meta.url), "utf8"),
   ]);
   const pkg = JSON.parse(packageJson);
-  assert.ok(config.includes("SplashScreen: {"));
-  assert.ok(config.includes("androidSplashResourceName: 'splash'"));
-  assert.ok(config.includes("androidScaleType: 'CENTER_INSIDE'"));
   assert.equal(pkg.dependencies["@capacitor/splash-screen"], undefined);
   assert.ok(!config.includes("SplashScreen: {"));
   assert.ok(script.includes("assets/native/splash-original.jpg"));
@@ -42,5 +39,4 @@ test("Android displays branded artwork with a unified blue system transition", a
   assert.ok(artwork.length > 20000);
   assert.ok(!ssqHtml.includes("native-splash.js"));
   assert.ok(!dltHtml.includes("native-splash.js"));
-  assert.ok(config.includes("launchShowDuration: 0"));
 });
