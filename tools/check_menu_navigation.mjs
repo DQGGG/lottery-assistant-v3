@@ -87,8 +87,8 @@ try {
     // 隐藏中间菜单并调整顺序：滑动只按当前可见 DOM 顺序定位。
     await page.evaluate(() => {
       const ids = [...document.querySelectorAll(".tabs [data-tab]")].map(tab => tab.dataset.tab);
-      const order = ["overview", "trend", "insight", "distribution", "lstm", "purchase-center",
-        "generator", "rational", "backtest", "prize", "chase", "tools", "science", "data"];
+      const order = ["overview", "trend", "insight", "distribution", "lstm", "generator",
+        "rational", "backtest", "purchase-center", "prize", "chase", "tools", "science", "data"];
       localStorage.setItem("lottery-assistant-personalization-v1", JSON.stringify({
         hiddenTabs: ["rational"], order: order.filter(id => ids.includes(id)),
       }));
@@ -96,14 +96,14 @@ try {
     await page.reload({ waitUntil: "networkidle2" });
     await page.click('.tabs [data-tab="generator"]');
     await swipe(page, "#panel-generator", -110);
-    await page.waitForFunction(() => document.querySelector(".tabs [data-tab].is-active")?.dataset.tab === "purchase-center");
-    assert(true, path + " 排序变化后左滑进入实际右侧菜单");
+    await page.waitForFunction(() => document.querySelector(".tabs [data-tab].is-active")?.dataset.tab === "backtest");
+    assert(true, path + " 自定义排序后左滑跳过隐藏菜单进入实际右侧菜单");
 
-    await swipe(page, "#panel-purchase-center", 110);
+    await swipe(page, "#panel-backtest", 110);
     await page.waitForFunction(() => document.querySelector(".tabs [data-tab].is-active")?.dataset.tab === "generator");
+    assert(true, path + " 自定义排序后右滑返回实际左侧菜单");
     await swipe(page, "#panel-generator", -110);
     await page.waitForFunction(() => document.querySelector(".tabs [data-tab].is-active")?.dataset.tab === "backtest");
-    assert(true, path + " 隐藏菜单自动跳过且左滑进入实际右侧菜单");
 
     // 纵向手势和控件上的手势不能误切菜单。
     await swipe(page, "#panel-backtest", 8, 130);
