@@ -725,6 +725,7 @@
               <div class="purchase-toolbar">
                 <div class="card-title">购买记录 <span class="card-num">records</span></div>
                 <button id="purchaseAddButton" class="btn primary" type="button">＋ 新增购买</button>
+                <button id="purchaseRecycleBinToggle" class="btn ghost" type="button" aria-expanded="false" aria-controls="purchaseRecycleBinPanel">回收站（0）</button>
               </div>
               <div class="purchase-filters" role="group" aria-label="购买记录筛选">
                 <button class="btn ghost is-active" type="button" data-purchase-filter="全部记录" aria-pressed="true">全部记录</button>
@@ -764,6 +765,10 @@
               </form>
 
               <div id="purchaseRecordList" class="purchase-record-list" aria-live="polite"></div>
+              <section id="purchaseRecycleBinPanel" class="purchase-recycle-bin-panel" hidden aria-label="购买记录回收站">
+                <div class="purchase-toolbar"><strong>回收站</strong><span class="fine muted">恢复后会回到原购买记录；永久删除无法撤销。</span></div>
+                <div id="purchaseRecycleBinList" class="purchase-record-list" aria-live="polite"></div>
+              </section>
             </div>
 
             <div class="card">
