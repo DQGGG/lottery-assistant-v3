@@ -114,14 +114,14 @@ try {
     // Recycle-bin UI must expose the deleted line and restore it to the original record.
     await page.click("#purchaseRecycleBinToggle");
     await page.waitForSelector("#purchaseRecycleBinPanel:not([hidden])");
-    assert((await page.$("#purchaseRecycleBinList .purchase-recycle-item")).length === 1,
+    assert((await page.$"#purchaseRecycleBinList .purchase-recycle-item")).length === 1,
       lottery + " 删除号码显示在独立回收站中");
     await page.click("#purchaseRecycleBinList .purchase-record-actions button:first-child");
     await page.waitForFunction((storageKey, recordId) => {
       const records = JSON.parse(localStorage.getItem(storageKey) || "[]");
       return records.some(record => record.id === recordId && record.lines.length === 2);
     }, {}, key, `purchase-delete-${lottery}`);
-    assert((await page.$("#purchaseRecycleBinList .purchase-recycle-item")).length === 0,
+    assert((await page.$"#purchaseRecycleBinList .purchase-recycle-item")).length === 0,
       lottery + " 恢复后回收站条目移除且原购买记录恢复");
 
     // Delete both lines to verify the final line removes only its empty parent record.
