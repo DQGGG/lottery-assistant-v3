@@ -110,11 +110,11 @@ try {
     const afterVertical = await page.$eval(".tabs [data-tab].is-active", tab => tab.dataset.tab);
     assert(afterVertical === "backtest", path + " 纵向滚动不触发菜单切换");
 
-    const action = await page.$("#btnRefresh");
+    const action = await page.$("#panel-backtest button");
     if (action) {
-      await swipe(page, "#btnRefresh", -120);
+      await swipe(page, "#panel-backtest button", -120);
       const afterControl = await page.$eval(".tabs [data-tab].is-active", tab => tab.dataset.tab);
-      assert(afterControl === "backtest", path + " 按钮区域手势不触发菜单切换");
+      assert(afterControl === "backtest", path + " 内容区按钮手势不触发菜单切换");
     }
 
     await page.close();
