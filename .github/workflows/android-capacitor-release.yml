@@ -1,5 +1,5 @@
 # Automatically build a signed Android APK on every push to main.
-# Manual dispatch remains available for an explicitly selected version.
+# Manual dispatch uses the same monotonic version sequence as push builds.
 # Only this workflow reads the Android signing secrets.
 name: Android Capacitor Release
 
@@ -7,18 +7,7 @@ on:
   push:
     branches:
       - main
-  workflow_dispatch:
-    inputs:
-      version_code:
-        description: "Android versionCode (must increase for every public release)"
-        required: true
-        default: "306"
-        type: string
-      version_name:
-        description: "Android versionName"
-        required: true
-        default: "3.0.6"
-        type: string
+  workflow_dispatch: {}
 
 permissions:
   actions: read
@@ -36,12 +25,29 @@ jobs:
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      # Push builds derive monotonically increasing versions from this workflow's run number.
-      # Run #6 follows the verified 3.0.5 (305) build, so it becomes 3.0.6 (306).
-      APP_VERSION_CODE: ${{ github.event.inputs.version_code || format('30{0}', github.run_number) }}
-      APP_VERSION_NAME: ${{ github.event.inputs.version_name || format('3.0.{0}', github.run_number) }}
+      # Both push and manual builds use the workflow run number; no stale manual defaults.
+      APP_VERSION_CODE: ${{ format('30{0}', github.run_number) }}
+      APP_VERSION_NAME: ${{ format('3.0.{0}', github.run_number) }}
     steps:
       - uses: actions/checkout@v4
+      - name: Guard against duplicate or older release versions
+        shell: bash
+        run: |
+          git fetch --tags --force
+          [[ "$APP_VERSION_CODE" == "30${GITHUB_RUN_NUMBER}" ]] || { echo "Unexpected versionCode mapping."; exit 1; }
+          [[ "$APP_VERSION_NAME" == "3.0.${GITHUB_RUN_NUMBER}" ]] || { echo "Unexpected versionName mapping."; exit 1; }
+          max_patch=0
+          while IFS= read -r tag; do
+            if [[ "$tag" =~ ^v3[.]0[.]([0-9]+)$ ]]; then
+              patch=$((10#${BASH_REMATCH[1]}))
+              (( patch > max_patch )) && max_patch="$patch"
+            fi
+          done < <(git tag --list 'v3.0.*')
+          if (( GITHUB_RUN_NUMBER <= max_patch )); then
+            echo "Refusing to publish ${APP_VERSION_NAME}: existing highest 3.0.x tag is v3.0.${max_patch}."
+            exit 1
+          fi
+          echo "Release version guard passed: ${APP_VERSION_NAME} (${APP_VERSION_CODE}); highest existing patch is ${max_patch}."
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
