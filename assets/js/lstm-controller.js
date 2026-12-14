@@ -407,6 +407,7 @@ function onPredict() {
     predictionHistory.record({
       lottery: "ssq",
       targetIssue: predictionTargetIssue,
+      sourceIssue: lastDraw ? String(lastDraw.issue) : null,
       modelType: state.ensemble ? "lstm-ensemble" : "lstm-single",
       topReds: top6.map(([n]) => n),
       topBlue: [blueArg.num],
