@@ -29,9 +29,15 @@ function restoreRaw(storage, key, raw) {
   else storage.setItem(key, raw);
 }
 
+function validRecycleItems(items) {
+  return Array.isArray(items) && items.every((item) =>
+    item && typeof item.id === "string" && item.id &&
+    (item.lottery === "ssq" || item.lottery === "dlt"));
+}
+
 export function readPurchaseRecycleBin(storage = globalThis.localStorage) {
   const result = readArray(storage, PURCHASE_RECYCLE_BIN_KEY);
-  return result.ok ? result.value : null;
+  return result.ok && validRecycleItems(result.value) ? result.value : null;
 }
 
 export function movePurchaseLineToRecycleBin(storage, {
@@ -43,17 +49,21 @@ export function movePurchaseLineToRecycleBin(storage, {
 }) {
   const active = readArray(storage, PURCHASE_STORAGE_KEY);
   const recycle = readArray(storage, PURCHASE_RECYCLE_BIN_KEY);
-  if (!active.ok || !recycle.ok) {
+  if (!active.ok || !recycle.ok || !validRecycleItems(recycle.value)) {
     return { ok: false, message: "购买记录或回收站数据格式异常，已停止删除以保护原数据。" };
   }
 
   const record = active.value.find((item) => item.id === recordId && item.lottery === lottery);
-  if (!record || !Array.isArray(record.lines) || !Number.isInteger(lineIndex) ||
-      lineIndex < 0 || lineIndex >= record.lines.length) {
-    return { ok: false, message: "找不到要删除的购买号码，记录未改变。" };
+  if (!record || typeof record.id !== "string" || !Array.isArray(record.lines) ||
+      !Number.isInteger(lineIndex) || lineIndex < 0 || lineIndex >= record.lines.length ||
+      !record.lines[lineIndex] || typeof record.lines[lineIndex] !== "object") {
+    return { ok: false, message: "找不到有效的购买号码，记录未改变。" };
   }
 
   const id = idFactory();
+  if (typeof id !== "string" || !id) {
+    return { ok: false, message: "无法生成回收站编号，未执行删除。" };
+  }
   if (recycle.value.some((item) => item?.id === id)) {
     return { ok: false, message: "回收站编号冲突，未执行删除，请重试。" };
   }
@@ -109,12 +119,16 @@ export function movePurchaseLineToRecycleBin(storage, {
 export function restorePurchaseRecycleItem(storage, itemId) {
   const active = readArray(storage, PURCHASE_STORAGE_KEY);
   const recycle = readArray(storage, PURCHASE_RECYCLE_BIN_KEY);
-  if (!active.ok || !recycle.ok) {
+  if (!active.ok || !recycle.ok || !validRecycleItems(recycle.value)) {
     return { ok: false, message: "购买记录或回收站数据格式异常，未执行恢复。" };
   }
-  const recycleItem = recycle.value.find((item) => item?.id === itemId);
-  if (!recycleItem || !recycleItem.recordSnapshot || !recycleItem.line) {
-    return { ok: false, message: "找不到这条回收站记录，数据未改变。" };
+  const recycleItem = recycle.value.find((item) => item.id === itemId);
+  if (!recycleItem || !recycleItem.recordSnapshot || !recycleItem.line ||
+      typeof recycleItem.line !== "object" ||
+      recycleItem.recordSnapshot.id !== recycleItem.recordId ||
+      recycleItem.recordSnapshot.lottery !== recycleItem.lottery ||
+      String(recycleItem.recordSnapshot.issue || "") !== String(recycleItem.issue || "")) {
+    return { ok: false, message: "回收站记录信息不完整或关联不一致，数据未改变。" };
   }
 
   const sameIdRecords = active.value.filter((record) => record.id === recycleItem.recordId);
@@ -171,7 +185,9 @@ export function restorePurchaseRecycleItem(storage, itemId) {
 
 export function permanentlyDeletePurchaseRecycleItem(storage, itemId) {
   const recycle = readArray(storage, PURCHASE_RECYCLE_BIN_KEY);
-  if (!recycle.ok) return { ok: false, message: "回收站数据格式异常，未执行永久删除。" };
+  if (!recycle.ok || !validRecycleItems(recycle.value)) {
+    return { ok: false, message: "回收站数据格式异常，未执行永久删除。" };
+  }
   if (!recycle.value.some((item) => item?.id === itemId)) {
     return { ok: false, message: "找不到这条回收站记录，未执行删除。" };
   }
