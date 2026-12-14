@@ -289,3 +289,107 @@ test("任一存储写入失败时回滚购买记录并保留原选号历史", ()
     assert.equal(values.get(purchaseKey), "[]");
   }
 });
+
+test("回滚写入也失败时保留两边记录，重试可完成转入且不重复新增", () => {
+  const historyKey = "lottery-assistant-ticket-history-v1";
+  const purchaseKey = "lottery-assistant-v3-purchase-center-v1";
+  const originalHistory = JSON.stringify([{
+    id: 905, lottery: "ssq", tickets: ["01 02 03 04 05 06 + 07"],
+    ticketIds: ["ticket-rollback-recovery"],
+    purchasedTicketIds: ["ticket-rollback-recovery"],
+    ticketIssues: { "ticket-rollback-recovery": "2026123" },
+  }]);
+  const values = mockStorage({ [historyKey]: originalHistory, [purchaseKey]: "[]" });
+  const storage = globalThis.localStorage;
+  let writes = 0;
+  storage.setItem = (key, value) => {
+    writes += 1;
+    if (writes === 2 || writes === 3) throw new Error("simulated repeated quota/write failure");
+    values.set(key, value);
+  };
+
+  const firstAttempt = transferPurchasedHistoryTickets("ssq", () => 2);
+  assert.equal(firstAttempt.ok, false);
+  assert.equal(values.get(historyKey), originalHistory);
+  const partiallySavedPurchases = JSON.parse(values.get(purchaseKey));
+  assert.equal(partiallySavedPurchases.length, 1);
+  assert.equal(partiallySavedPurchases[0].sourceHistory.ticketId, "ticket-rollback-recovery");
+
+  storage.setItem = (key, value) => values.set(key, value);
+  const retry = transferPurchasedHistoryTickets("ssq", () => 2);
+  assert.equal(retry.ok, true);
+  assert.equal(retry.count, 1);
+  const finalPurchases = JSON.parse(values.get(purchaseKey));
+  assert.equal(finalPurchases.length, 1);
+  assert.equal(finalPurchases[0].sourceHistory.ticketId, "ticket-rollback-recovery");
+  assert.deepEqual(JSON.parse(values.get(historyKey)), []);
+});
+
+test("号码数组与 ticketIds 数量不一致时停止转入并完整保留两边记录", () => {
+  const historyKey = "lottery-assistant-ticket-history-v1";
+  const purchaseKey = "lottery-assistant-v3-purchase-center-v1";
+  const originalHistory = JSON.stringify([{
+    id: 906, lottery: "ssq",
+    tickets: ["01 02 03 04 05 06 + 07", "02 03 04 05 06 07 + 08"],
+    ticketIds: ["ticket-only-one"],
+    purchasedTicketIds: ["ticket-only-one"],
+    ticketIssues: { "ticket-only-one": "2026123" },
+  }]);
+  const values = mockStorage({ [historyKey]: originalHistory, [purchaseKey]: "[]" });
+  let amountRequested = false;
+  const result = transferPurchasedHistoryTickets("ssq", () => {
+    amountRequested = true;
+    return 2;
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.message, /数量不一致/);
+  assert.equal(amountRequested, false);
+  assert.equal(values.get(historyKey), originalHistory);
+  assert.equal(values.get(purchaseKey), "[]");
+});
+
+test("已购买编号无法对应到号码时停止转入并保留原始数据", () => {
+  const historyKey = "lottery-assistant-ticket-history-v1";
+  const purchaseKey = "lottery-assistant-v3-purchase-center-v1";
+  const originalHistory = JSON.stringify([{
+    id: 907, lottery: "dlt",
+    tickets: ["01 02 03 04 05 + 06 07"],
+    ticketIds: ["ticket-real"],
+    purchasedTicketIds: ["ticket-missing"],
+    ticketIssues: { "ticket-missing": "26123" },
+  }]);
+  const values = mockStorage({ [historyKey]: originalHistory, [purchaseKey]: "[]" });
+  const result = transferPurchasedHistoryTickets("dlt", () => 2);
+  assert.equal(result.ok, false);
+  assert.match(result.message, /找不到对应号码/);
+  assert.equal(values.get(historyKey), originalHistory);
+  assert.equal(values.get(purchaseKey), "[]");
+});
+
+test("未购买的旧版历史批次缺少 ticketIds 时不阻止其他有效号码转入", () => {
+  const historyKey = "lottery-assistant-ticket-history-v1";
+  const purchaseKey = "lottery-assistant-v3-purchase-center-v1";
+  const legacyBatch = {
+    id: 908, lottery: "ssq",
+    tickets: ["03 04 05 06 07 08 + 09"],
+  };
+  const purchasedBatch = {
+    id: 909, lottery: "ssq",
+    tickets: ["01 02 03 04 05 06 + 07"],
+    ticketIds: ["ticket-valid"],
+    purchasedTicketIds: ["ticket-valid"],
+    ticketIssues: { "ticket-valid": "2026123" },
+  };
+  const values = mockStorage({
+    [historyKey]: JSON.stringify([legacyBatch, purchasedBatch]),
+    [purchaseKey]: "[]",
+  });
+  const result = transferPurchasedHistoryTickets("ssq", () => 2);
+  assert.equal(result.ok, true);
+  assert.equal(result.count, 1);
+  const remaining = JSON.parse(values.get(historyKey));
+  assert.deepEqual(remaining, [legacyBatch]);
+  const purchases = JSON.parse(values.get(purchaseKey));
+  assert.equal(purchases.length, 1);
+  assert.equal(purchases[0].sourceHistory.ticketId, "ticket-valid");
+});

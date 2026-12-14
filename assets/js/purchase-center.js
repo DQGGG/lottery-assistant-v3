@@ -86,6 +86,35 @@ export function transferPurchasedHistoryTickets(lottery, amountProvider, additio
     return { ok: false, message: "本机记录格式异常，已停止转入以保护原数据。" };
   }
 
+  // Validate candidate history batches before pairing ticket values with IDs.
+  // Legacy, never-purchased batches may not have IDs yet; the history UI assigns
+  // them when the user marks a ticket as purchased.
+  for (const batch of history.filter((item) => item?.lottery === lottery)) {
+    if (!Array.isArray(batch.tickets)) {
+      return { ok: false, message: "选号历史号码列表格式异常，已停止转入以保护原数据。" };
+    }
+    const hasPurchasedIds = Array.isArray(batch.purchasedTicketIds) && batch.purchasedTicketIds.length > 0;
+    if (batch.purchasedTicketIds !== undefined && !Array.isArray(batch.purchasedTicketIds)) {
+      return { ok: false, message: "选号历史购买标记格式异常，已停止转入以保护原数据。" };
+    }
+    if (!Array.isArray(batch.ticketIds)) {
+      if (hasPurchasedIds) {
+        return { ok: false, message: "已购买号码缺少对应编号，已停止转入以保护原数据。" };
+      }
+      continue;
+    }
+    if (batch.ticketIds.length !== batch.tickets.length) {
+      return { ok: false, message: "选号历史号码与编号数量不一致，已停止转入以保护原数据。" };
+    }
+    const ids = batch.ticketIds;
+    if (ids.some((id) => typeof id !== "string" || !id.trim()) || new Set(ids).size !== ids.length) {
+      return { ok: false, message: "选号历史存在空白或重复编号，已停止转入以保护原数据。" };
+    }
+    if (hasPurchasedIds && batch.purchasedTicketIds.some((id) => !ids.includes(id))) {
+      return { ok: false, message: "已购买标记找不到对应号码，已停止转入以保护原数据。" };
+    }
+  }
+
   const existingSources = new Set(purchases
     .map((record) => record.sourceHistory?.ticketId)
     .filter(Boolean));
