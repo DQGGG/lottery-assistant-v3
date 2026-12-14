@@ -10,10 +10,6 @@ on:
       - "tools/prepare_capacitor.mjs"
       - "tools/configure_android_release.mjs"
       - "tools/configure_android_updater.mjs"
-      - "tools/configure_android_splash.mjs"
-      - "assets/native/splash-small.jpg.base64"
-      - "assets/native/splash-original.jpg"
-      - "tests/native-splash.test.mjs"
       - "tools/configure_android_realtime_test.mjs"
       - "assets/js/realtime-draws.js"
       - "assets/js/main.js"
@@ -33,9 +29,6 @@ on:
       - "tools/prepare_capacitor.mjs"
       - "tools/configure_android_release.mjs"
       - "tools/configure_android_updater.mjs"
-      - "tools/configure_android_splash.mjs"
-      - "assets/native/splash-small.jpg.base64"
-      - "tests/native-splash.test.mjs"
       - "tools/configure_android_realtime_test.mjs"
       - "assets/js/realtime-draws.js"
       - "assets/js/main.js"
@@ -83,8 +76,6 @@ jobs:
         run: npx cap add android
       - name: Configure native in-app updater
         run: node tools/configure_android_updater.mjs
-      - name: Configure branded native splash screen
-        run: node tools/configure_android_splash.mjs
       - name: Isolate realtime test app from production
         run: node tools/configure_android_realtime_test.mjs
       - name: Set up Gradle dependency cache
@@ -102,16 +93,6 @@ jobs:
           node tools/configure_android_release.mjs
           node tools/configure_android_updater.mjs
           node tools/configure_android_updater.mjs
-          node tools/configure_android_splash.mjs
-          node tools/configure_android_splash.mjs
-          test "$(grep -c 'private void showBrandedSplashOverlay' android/app/src/main/java/com/dqggg/lotteryassistant/mobile/MainActivity.java)" -eq 1
-          test "$(grep -c 'void onPostCreate' android/app/src/main/java/com/dqggg/lotteryassistant/mobile/MainActivity.java)" -eq 1
-          test -f android/app/src/main/res/drawable/splash_transparent.xml
-          test -z "$(find android/app/src/main/res -type f -path '*/drawable*' -name splash.png -print -quit)"
-          grep -q '<item name="android:windowSplashScreenBackground">#0757D8</item>' android/app/src/main/res/values/styles.xml
-          grep -q '<item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_transparent</item>' android/app/src/main/res/values/styles.xml
-          grep -q 'splash.postDelayed(dismiss, 1200L)' android/app/src/main/java/com/dqggg/lotteryassistant/mobile/MainActivity.java
-          grep -q 'ImageView.ScaleType.FIT_CENTER' android/app/src/main/java/com/dqggg/lotteryassistant/mobile/MainActivity.java
           test "$(grep -c "registerPlugin(AppUpdaterPlugin.class)" android/app/src/main/java/com/dqggg/lotteryassistant/mobile/MainActivity.java)" -eq 1
           test "$(grep -c "androidx.core.content.FileProvider" android/app/src/main/AndroidManifest.xml)" -eq 1
           test -f android/app/src/main/java/com/dqggg/lotteryassistant/mobile/AppUpdaterPlugin.java
