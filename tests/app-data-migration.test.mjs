@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { encodeBackupValue, decodeBackupValue } from "../assets/js/app-data-migration.js";
+import { encodeBackupValue, decodeBackupValue, createAppDataBackup, importAppDataBackup } from "../assets/js/app-data-migration.js";
 
 test("backup codec preserves typed arrays and binary buffers", () => {
   const input = {
@@ -44,6 +44,97 @@ test("app backup includes SSQ and DLT refresh cache and scheduling state", async
     const { createAppDataBackup } = await import("../assets/js/app-data-migration.js");
     const backup = await createAppDataBackup();
     for (const [key, value] of values) assert.equal(backup.localStorage[key], value);
+  } finally {
+    if (original === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = original;
+  }
+});
+
+
+test("app backup includes the purchase recycle-bin storage item", async () => {
+  const recycleKey = "lottery-assistant-v3-purchase-recycle-bin-v1";
+  const recycleRaw = JSON.stringify([{ id: "recycle-backup-1", lottery: "ssq" }]);
+  const original = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem(key) { return key === recycleKey ? recycleRaw : null; },
+  };
+  try {
+    const backup = await createAppDataBackup();
+    assert.equal(backup.localStorage[recycleKey], recycleRaw);
+  } finally {
+    if (original === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = original;
+  }
+});
+
+test("backup import merges recycle-bin entries by ID but never overwrites active purchase records", async () => {
+  const recycleKey = "lottery-assistant-v3-purchase-recycle-bin-v1";
+  const purchaseKey = "lottery-assistant-v3-purchase-center-v1";
+  const currentItem = { id: "recycle-current", lottery: "ssq", line: { number: "01 02" } };
+  const backupItem = { id: "recycle-from-backup", lottery: "dlt", line: { number: "03 04" } };
+  const originalPurchases = JSON.stringify([{ id: "current-purchase", lines: [{ number: "05 06" }] }]);
+  const values = new Map([
+    [recycleKey, JSON.stringify([currentItem])],
+    [purchaseKey, originalPurchases],
+  ]);
+  const original = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); },
+    removeItem(key) { values.delete(key); },
+  };
+  const backup = {
+    format: "lottery-assistant-backup",
+    version: 1,
+    localStorage: {
+      [recycleKey]: JSON.stringify([
+        { id: "recycle-current", lottery: "ssq", line: { number: "overwritten attempt" } },
+        backupItem,
+      ]),
+      [purchaseKey]: JSON.stringify([{ id: "old-purchase", lines: [] }]),
+    },
+    models: [],
+  };
+  const raw = JSON.stringify(backup);
+  try {
+    const result = await importAppDataBackup({ size: raw.length, text: async () => raw });
+    assert.equal(result.importedStorage, 1);
+    assert.equal(result.skippedStorage, 1);
+    assert.deepEqual(JSON.parse(values.get(recycleKey)), [currentItem, backupItem]);
+    assert.equal(values.get(purchaseKey), originalPurchases);
+  } finally {
+    if (original === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = original;
+  }
+});
+
+test("backup import rolls back a merged recycle bin if a later model import fails", async () => {
+  const recycleKey = "lottery-assistant-v3-purchase-recycle-bin-v1";
+  const originalRecycle = JSON.stringify([{ id: "recycle-existing", lottery: "ssq" }]);
+  const values = new Map([[recycleKey, originalRecycle]]);
+  const original = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); },
+    removeItem(key) { values.delete(key); },
+  };
+  const backup = {
+    format: "lottery-assistant-backup",
+    version: 1,
+    localStorage: {
+      [recycleKey]: JSON.stringify([
+        { id: "recycle-existing" },
+        { id: "recycle-added", lottery: "dlt" },
+      ]),
+    },
+    models: [{ key: "model-that-will-fail", type: "test", data: [] }],
+  };
+  const raw = JSON.stringify(backup);
+  try {
+    await assert.rejects(
+      importAppDataBackup({ size: raw.length, text: async () => raw }),
+    );
+    assert.equal(values.get(recycleKey), originalRecycle);
   } finally {
     if (original === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = original;

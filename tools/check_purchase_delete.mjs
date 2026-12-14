@@ -111,7 +111,27 @@ try {
       afterOneDelete[0].sourceHistory?.ticketId === `${lottery}-delete-ticket-1`,
       lottery + " 删除单注后保留剩余号码核奖信息及来源追溯");
 
-    // Deleting the final line removes only its now-empty parent record.
+    // Recycle-bin UI must expose the deleted line and restore it to the original record.
+    await page.click("#purchaseRecycleBinToggle");
+    await page.waitForSelector("#purchaseRecycleBinPanel:not([hidden])");
+    assert((await page.$$("#purchaseRecycleBinList .purchase-recycle-item")).length === 1,
+      lottery + " 删除号码显示在独立回收站中");
+    await page.click("#purchaseRecycleBinList .purchase-record-actions button:first-child");
+    await page.waitForFunction((storageKey, recordId) => {
+      const records = JSON.parse(localStorage.getItem(storageKey) || "[]");
+      return records.some(record => record.id === recordId && record.lines.length === 2);
+    }, {}, key, `purchase-delete-${lottery}`);
+    assert((await page.$$("#purchaseRecycleBinList .purchase-recycle-item")).length === 0,
+      lottery + " 恢复后回收站条目移除且原购买记录恢复");
+
+    // Delete both lines to verify the final line removes only its empty parent record.
+    await page.click("#purchaseRecordList .purchase-record:first-child .purchase-delete-ticket");
+    await page.waitForSelector("dialog.app-confirm-dialog[open]");
+    await page.click(".app-confirm-accept");
+    await page.waitForFunction((storageKey, recordId) => {
+      const records = JSON.parse(localStorage.getItem(storageKey) || "[]");
+      return records.some(record => record.id === recordId && record.lines.length === 1);
+    }, {}, key, `purchase-delete-${lottery}`);
     await page.click("#purchaseRecordList .purchase-record:first-child .purchase-delete-ticket");
     await page.waitForSelector("dialog.app-confirm-dialog[open]");
     await page.click(".app-confirm-accept");
@@ -122,6 +142,32 @@ try {
     const afterLastDelete = await page.evaluate((storageKey) => JSON.parse(localStorage.getItem(storageKey)), key);
     assert(afterLastDelete.length === 1 && afterLastDelete[0].id === `purchase-keep-${lottery}`,
       lottery + " 删除最后一注后仅移除空记录，不影响其他购买记录");
+
+    // Permanent deletion requires confirmation; restoring after the parent record
+    // disappeared recreates the original purchase record.
+    const recycleCardsAfterLastDelete = await page.$$("#purchaseRecycleBinList .purchase-recycle-item");
+    const recycleStorageAfterLastDelete = await page.evaluate(() => localStorage.getItem("lottery-assistant-v3-purchase-recycle-bin-v1"));
+    console.log("  recycle count after final delete:", recycleCardsAfterLastDelete.length, recycleStorageAfterLastDelete);
+    assert(recycleCardsAfterLastDelete.length === 2,
+      lottery + " 最后一注删除后两注均保留在回收站");
+    await page.click("#purchaseRecycleBinList .purchase-record-actions button:last-child");
+    await page.waitForSelector("dialog.app-confirm-dialog[open]");
+    await page.click(".app-confirm-cancel");
+    assert((await page.$$("#purchaseRecycleBinList .purchase-recycle-item")).length === 2,
+      lottery + " 取消永久删除后回收站记录不变");
+    await page.click("#purchaseRecycleBinList .purchase-record-actions button:last-child");
+    await page.waitForSelector("dialog.app-confirm-dialog[open]");
+    await page.click(".app-confirm-accept");
+    await page.waitForFunction(() =>
+      document.querySelectorAll("#purchaseRecycleBinList .purchase-recycle-item").length === 1
+    );
+    await page.click("#purchaseRecycleBinList .purchase-record-actions button:first-child");
+    await page.waitForFunction((storageKey, recordId) => {
+      const records = JSON.parse(localStorage.getItem(storageKey) || "[]");
+      return records.some(record => record.id === recordId && record.lines.length === 1);
+    }, {}, key, "purchase-delete-" + lottery);
+    assert((await page.$$("#purchaseRecycleBinList .purchase-recycle-item")).length === 0,
+      lottery + " 原记录已不存在时仍可从回收站重建");
 
     // A storage quota/write error must not persist a partial deletion.
     const beforeFailure = await page.evaluate((storageKey) => localStorage.getItem(storageKey), key);
@@ -139,7 +185,7 @@ try {
     await page.waitForSelector("dialog.app-confirm-dialog[open]");
     await page.click(".app-confirm-accept");
     await page.waitForFunction(() =>
-      document.querySelector("#purchaseCheckNotice")?.textContent.includes("删除保存失败")
+      document.querySelector("#purchaseCheckNotice")?.textContent.includes("删除准备保存失败")
     );
     await page.evaluate(() => window.__restorePurchaseStorage?.());
     const afterFailure = await page.evaluate((storageKey) => localStorage.getItem(storageKey), key);
