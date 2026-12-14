@@ -76,6 +76,8 @@ test("settle: 跨年或期号跳号时按预测时最后一期匹配真实下一
     { issue: "2026142", reds: [1, 2, 3, 17, 19, 23], blue: 7 },
     { issue: "2026143", reds: [4, 5, 6, 17, 19, 23], blue: 7 },
     { issue: "2026144", reds: [4, 5, 6, 17, 19, 23], blue: 7 },
+    { issue: "2026153", reds: [1, 2, 3, 17, 19, 23], blue: 7 },
+    { issue: "2027001", reds: [4, 5, 6, 17, 19, 23], blue: 7 },
   ], "ssq");
   const dltUpdated = ph.settle([
     { issue: "26153", front: [1, 2, 3, 17, 19], back: [7, 8] },
