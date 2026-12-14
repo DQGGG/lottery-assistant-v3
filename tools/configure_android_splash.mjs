@@ -24,6 +24,14 @@ if (image.length < 10000 || image[0] !== 0xff || image[1] !== 0xd8 || image[2] !
 
 fs.mkdirSync(drawableDir, { recursive: true });
 fs.rmSync(defaultPng, { force: true });
+// Capacitor's generated Android project also includes density/orientation-specific
+// drawable splash.png files. Remove every legacy copy so none can flash before
+// the native branded ImageView overlay appears.
+for (const entry of fs.readdirSync(path.join(root, "android/app/src/main/res"), { withFileTypes: true })) {
+  if (!entry.isDirectory() || !entry.name.startsWith("drawable")) continue;
+  const legacySplash = path.join(root, "android/app/src/main/res", entry.name, "splash.png");
+  fs.rmSync(legacySplash, { force: true });
+}
 fs.writeFileSync(destination, image);
 
 // Android 12+ always shows an OS-owned launch transition. Keep that transition
