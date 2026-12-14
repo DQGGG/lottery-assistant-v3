@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-test("Android displays branded artwork using a native splash overlay", async () => {
+test("Android displays branded artwork with a unified blue system transition", async () => {
   const [config, packageJson, script, workflow, artwork, ssqHtml, dltHtml] = await Promise.all([
     readFile(new URL("../capacitor.config.ts", import.meta.url), "utf8"),
     readFile(new URL("../package.json", import.meta.url), "utf8"),
@@ -24,7 +24,13 @@ test("Android displays branded artwork using a native splash overlay", async () 
   assert.ok(script.includes("onPostCreate"));
   assert.ok(script.includes("R.drawable.splash"));
   assert.ok(script.includes("showBrandedSplashOverlay"));
-  assert.ok(script.includes("splash.postDelayed(dismiss, 1600L)"));
+  assert.ok(script.includes("splash.postDelayed(dismiss, 1200L)"));
+  assert.ok(script.includes("ImageView.ScaleType.FIT_CENTER"));
+  assert.ok(script.includes("splash_transparent.xml"));
+  assert.ok(script.includes("windowSplashScreenBackground"));
+  assert.ok(script.includes("#0757D8"));
+  assert.ok(script.includes("windowSplashScreenAnimatedIcon"));
+  assert.ok(script.includes("postSplashScreenTheme"));
   assert.ok(workflow.includes("Configure branded native splash screen"));
   assert.ok(artwork.trim().length > 20000);
   assert.ok(!ssqHtml.includes("native-splash.js"));
