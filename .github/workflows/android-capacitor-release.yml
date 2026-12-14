@@ -38,8 +38,8 @@ jobs:
           [[ "$APP_VERSION_NAME" == "3.0.${GITHUB_RUN_NUMBER}" ]] || { echo "Unexpected versionName mapping."; exit 1; }
           max_patch=0
           while IFS= read -r tag; do
-            if [[ "$tag" =~ ^v3\\.0\\.([0-9]+)$ ]]; then
-              patch="${BASH_REMATCH[1]}"
+            if [[ "$tag" =~ ^v3[.]0[.]([0-9]+)$ ]]; then
+              patch=$((10#${BASH_REMATCH[1]}))
               (( patch > max_patch )) && max_patch="$patch"
             fi
           done < <(git tag --list 'v3.0.*')
