@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
-const encodedSource = path.join(root, "assets/native/splash-small.jpg.base64");
+const sourceImage = path.join(root, "assets/native/splash-original.jpg");
 const drawableDir = path.join(root, "android/app/src/main/res/drawable");
 const destination = path.join(drawableDir, "splash.jpg");
 const transparentIconPath = path.join(drawableDir, "splash_transparent.xml");
@@ -10,7 +10,7 @@ const defaultPng = path.join(drawableDir, "splash.png");
 const mainActivityPath = path.join(root, "android/app/src/main/java/com/dqggg/lotteryassistant/mobile/MainActivity.java");
 const stylesPath = path.join(root, "android/app/src/main/res/values/styles.xml");
 
-if (!fs.existsSync(encodedSource)) throw new Error("找不到品牌启动图资源：" + encodedSource);
+if (!fs.existsSync(sourceImage)) throw new Error("找不到用户提供的品牌启动图资源：" + sourceImage);
 if (!fs.existsSync(path.join(root, "android/app/src/main/AndroidManifest.xml"))) {
   throw new Error("找不到 Android 原生工程；请先运行 npx cap add android。");
 }
@@ -124,6 +124,6 @@ if (!mainActivity.includes("showBrandedSplashOverlay")) {
 }
 fs.writeFileSync(mainActivityPath, mainActivity);
 
-console.log("Configured branded Android splash image: " + destination);
+console.log("Configured user-provided branded Android splash image: " + destination);
 console.log("Configured blue Android system launch transition and transparent system icon.");
 console.log("Configured full-screen branded splash overlay: 1200ms + 220ms fade.");
