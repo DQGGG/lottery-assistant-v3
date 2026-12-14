@@ -195,3 +195,97 @@ test("purchase-center uses issue-specific seven-tier DLT rules from issue 26014"
   assert.equal(classifyHit(3, 0, "26141"), 7);
   assert.equal(classifyHit(5, 0, "26013"), 3);
 });
+
+
+test("转入前数据格式异常时停止操作且不覆盖原始记录", () => {
+  const historyKey = "lottery-assistant-ticket-history-v1";
+  const purchaseKey = "lottery-assistant-v3-purchase-center-v1";
+  const values = mockStorage({ [historyKey]: "{broken", [purchaseKey]: "[]" });
+  const result = transferPurchasedHistoryTickets("ssq", () => 2);
+  assert.equal(result.ok, false);
+  assert.equal(values.get(historyKey), "{broken");
+  assert.equal(values.get(purchaseKey), "[]");
+});
+
+test("已购买号码缺少期号时整批停止转入且不做部分写入", () => {
+  const historyKey = "lottery-assistant-ticket-history-v1";
+  const purchaseKey = "lottery-assistant-v3-purchase-center-v1";
+  const originalHistory = JSON.stringify([{
+    id: 901, lottery: "ssq",
+    tickets: ["01 02 03 04 05 06 + 07", "02 03 04 05 06 07 + 08"],
+    ticketIds: ["ticket-has-issue", "ticket-no-issue"],
+    purchasedTicketIds: ["ticket-has-issue", "ticket-no-issue"],
+    ticketIssues: { "ticket-has-issue": "2026123" },
+  }]);
+  const values = mockStorage({ [historyKey]: originalHistory, [purchaseKey]: "[]" });
+  const result = transferPurchasedHistoryTickets("ssq", () => 2);
+  assert.equal(result.ok, false);
+  assert.match(result.message, /购买期号/);
+  assert.equal(values.get(historyKey), originalHistory);
+  assert.equal(values.get(purchaseKey), "[]");
+});
+
+test("实际金额无效时不写入购买中心且保留选号历史", () => {
+  const historyKey = "lottery-assistant-ticket-history-v1";
+  const purchaseKey = "lottery-assistant-v3-purchase-center-v1";
+  const originalHistory = JSON.stringify([{
+    id: 902, lottery: "dlt", tickets: ["01 02 03 04 05 + 06 07"],
+    ticketIds: ["ticket-invalid-amount"], purchasedTicketIds: ["ticket-invalid-amount"],
+    ticketIssues: { "ticket-invalid-amount": "26123" },
+  }]);
+  const values = mockStorage({ [historyKey]: originalHistory, [purchaseKey]: "[]" });
+  const result = transferPurchasedHistoryTickets("dlt", () => 0);
+  assert.equal(result.ok, false);
+  assert.match(result.message, /金额必须大于 0/);
+  assert.equal(values.get(historyKey), originalHistory);
+  assert.equal(values.get(purchaseKey), "[]");
+});
+
+test("重复转入同一 ticketId 不新增购买记录且清理历史中的重复项", () => {
+  const historyKey = "lottery-assistant-ticket-history-v1";
+  const purchaseKey = "lottery-assistant-v3-purchase-center-v1";
+  const existingPurchase = {
+    id: "purchase-existing", lottery: "ssq", issue: "2026123",
+    sourceHistory: { batchId: 903, ticketId: "ticket-duplicate" },
+    lines: [{ number: "01 02 03 04 05 06 + 07", multiplier: 1, amount: 2 }],
+  };
+  const values = mockStorage({
+    [historyKey]: JSON.stringify([{
+      id: 903, lottery: "ssq", tickets: ["01 02 03 04 05 06 + 07"],
+      ticketIds: ["ticket-duplicate"], purchasedTicketIds: ["ticket-duplicate"],
+      ticketIssues: { "ticket-duplicate": "2026123" },
+    }]),
+    [purchaseKey]: JSON.stringify([existingPurchase]),
+  });
+  const result = transferPurchasedHistoryTickets("ssq", () => 2);
+  assert.equal(result.ok, true);
+  assert.equal(result.count, 1);
+  assert.deepEqual(JSON.parse(values.get(purchaseKey)), [existingPurchase]);
+  assert.deepEqual(JSON.parse(values.get(historyKey)), []);
+});
+
+test("任一存储写入失败时回滚购买记录并保留原选号历史", () => {
+  const historyKey = "lottery-assistant-ticket-history-v1";
+  const purchaseKey = "lottery-assistant-v3-purchase-center-v1";
+  for (const failAt of [1, 2]) {
+    const originalHistory = JSON.stringify([{
+      id: 904 + failAt, lottery: "ssq", tickets: ["01 02 03 04 05 06 + 07"],
+      ticketIds: ["ticket-write-failure-" + failAt],
+      purchasedTicketIds: ["ticket-write-failure-" + failAt],
+      ticketIssues: { ["ticket-write-failure-" + failAt]: "2026123" },
+    }]);
+    const values = mockStorage({ [historyKey]: originalHistory, [purchaseKey]: "[]" });
+    const storage = globalThis.localStorage;
+    let writes = 0;
+    storage.setItem = (key, value) => {
+      writes += 1;
+      if (writes === failAt) throw new Error("simulated quota/write failure");
+      values.set(key, value);
+    };
+    const result = transferPurchasedHistoryTickets("ssq", () => 2);
+    assert.equal(result.ok, false);
+    assert.match(result.message, /保存失败/);
+    assert.equal(values.get(historyKey), originalHistory);
+    assert.equal(values.get(purchaseKey), "[]");
+  }
+});
