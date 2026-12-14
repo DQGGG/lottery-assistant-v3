@@ -441,6 +441,7 @@ function setupPurchaseCenter(lottery) {
       foot.append(element("span", "", "原购买日期：" + (item.recordSnapshot?.date || "未填写")));
       foot.append(element("span", "", "原记录来源：" + (item.recordSnapshot?.source || "手动录入")));
       if (source?.batchId) foot.append(element("span", "", "选号批次：" + source.batchId));
+      if (source?.savedAt) foot.append(element("span", "", "选号保存时间：" + new Date(source.savedAt).toLocaleString()));
       if (source?.method) foot.append(element("span", "", "选号方式：" + source.method));
       card.append(foot);
 
