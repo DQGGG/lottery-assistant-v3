@@ -189,7 +189,10 @@
 *,
 *::before,
 *::after { box-sizing: border-box; }
-html, body { height: 100%; }
+html { min-height: 100%; }
+/* Let the document body grow with its content; a fixed 100% body height
+   constrains sticky descendants and makes the topbar scroll away near the bottom. */
+body { min-height: 100%; height: auto; }
 
 html {
   scroll-behavior: smooth;
