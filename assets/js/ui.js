@@ -79,7 +79,7 @@ export function setupTabs(onChange) {
       const dy = point.clientY - start.y;
       if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
 
-      const visibleTabs = tabs.filter((tab) =>
+      const visibleTabs = [...document.querySelectorAll(".tabs [data-tab]")].filter((tab) =>
         !tab.hidden && window.getComputedStyle(tab).display !== "none"
       );
       const currentIndex = visibleTabs.findIndex((tab) => tab.classList.contains("is-active"));
