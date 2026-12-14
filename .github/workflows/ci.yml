@@ -115,6 +115,12 @@ jobs:
         run: node tools/check_phase4.mjs
         timeout-minutes: 4
 
+      - name: Purchase center · deletion safety (SSQ + DLT)
+        env:
+          PUPPETEER_EXECUTABLE_PATH: ${{ env.PUPPETEER_EXECUTABLE_PATH }}
+        run: node tools/check_purchase_delete.mjs
+        timeout-minutes: 4
+
       - name: Phase 5 · native dialogs + overview cards
         env:
           PUPPETEER_EXECUTABLE_PATH: ${{ env.PUPPETEER_EXECUTABLE_PATH }}
