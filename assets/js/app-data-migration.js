@@ -312,15 +312,19 @@ export async function importAppDataBackup(file) {
   try {
     for (const [key, raw] of Object.entries(incomingStorage)) {
       const existingRaw = localStorage.getItem(key);
-      if (key === PURCHASE_RECYCLE_BIN_KEY && existingRaw !== null) {
-        const mergedRaw = mergePurchaseRecycleBinBackup(existingRaw, raw);
-        if (mergedRaw === existingRaw) {
+      if (key === PURCHASE_RECYCLE_BIN_KEY) {
+        const mergedRaw = mergePurchaseRecycleBinBackup(existingRaw === null ? "[]" : existingRaw, raw);
+        if (existingRaw === null) {
+          localStorage.setItem(key, mergedRaw);
+          insertedKeys.push(key);
+          importedStorage += 1;
+        } else if (mergedRaw !== existingRaw) {
+          localStorage.setItem(key, mergedRaw);
+          updatedKeys.push({ key, raw: existingRaw });
+          importedStorage += 1;
+        } else {
           skippedStorage += 1;
-          continue;
         }
-        localStorage.setItem(key, mergedRaw);
-        updatedKeys.push({ key, raw: existingRaw });
-        importedStorage += 1;
         continue;
       }
       if (existingRaw !== null) {
