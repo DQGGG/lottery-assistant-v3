@@ -121,6 +121,12 @@ jobs:
         run: node tools/check_phase5.mjs
         timeout-minutes: 3
 
+      - name: Phase 5 · performance + device compatibility
+        env:
+          PUPPETEER_EXECUTABLE_PATH: ${{ env.PUPPETEER_EXECUTABLE_PATH }}
+        run: node tools/audit_performance_device.mjs
+        timeout-minutes: 8
+
       - name: 4 项功能增强（胆拖 / 体检 / 盈亏平衡 / χ²）
         env:
           PUPPETEER_EXECUTABLE_PATH: ${{ env.PUPPETEER_EXECUTABLE_PATH }}
