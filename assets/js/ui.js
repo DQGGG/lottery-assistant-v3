@@ -36,6 +36,67 @@ export function setupTabs(onChange) {
     });
   });
 
+  // 在主内容区增加触摸手势：手指左滑进入左侧菜单，右滑进入右侧菜单。
+  // 仅使用当前可见且按个性化设置排序后的菜单；两端不循环。
+  const swipeRoot = document.querySelector(".shell");
+  if (swipeRoot && !swipeRoot.dataset.menuSwipeReady) {
+    swipeRoot.dataset.menuSwipeReady = "true";
+    let touchStart = null;
+
+    const isSwipeExcluded = (target) => {
+      if (!(target instanceof Element)) return true;
+      if (target.closest(
+        'input, textarea, select, button, a, [contenteditable="true"], [data-no-menu-swipe], .nums, .balls, canvas, svg, .table-wrap, .bt-table-wrap'
+      )) return true;
+
+      // 不抢占表格、图表等内部可横向滚动区域的手势。
+      for (let node = target; node && node !== swipeRoot; node = node.parentElement) {
+        const style = window.getComputedStyle(node);
+        if ((style.overflowX === "auto" || style.overflowX === "scroll") &&
+            node.scrollWidth > node.clientWidth + 2) return true;
+      }
+      return false;
+    };
+
+    swipeRoot.addEventListener("touchstart", (event) => {
+      if (event.touches.length !== 1 || isSwipeExcluded(event.target)) {
+        touchStart = null;
+        return;
+      }
+      const point = event.touches[0];
+      touchStart = { x: point.clientX, y: point.clientY };
+    }, { passive: true });
+
+    swipeRoot.addEventListener("touchend", (event) => {
+      if (!touchStart || event.changedTouches.length !== 1) {
+        touchStart = null;
+        return;
+      }
+      const start = touchStart;
+      touchStart = null;
+      const point = event.changedTouches[0];
+      const dx = point.clientX - start.x;
+      const dy = point.clientY - start.y;
+      if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+
+      const visibleTabs = tabs.filter((tab) =>
+        !tab.hidden && window.getComputedStyle(tab).display !== "none"
+      );
+      const currentIndex = visibleTabs.findIndex((tab) => tab.classList.contains("is-active"));
+      if (currentIndex < 0) return;
+
+      // 手指左滑（dx < 0）进入左侧菜单；手指右滑（dx > 0）进入右侧菜单。
+      const targetIndex = currentIndex + (dx < 0 ? -1 : 1);
+      const targetTab = visibleTabs[targetIndex];
+      if (!targetTab) return;
+
+      activate(targetTab.dataset.tab);
+      targetTab.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "smooth" });
+    }, { passive: true });
+
+    swipeRoot.addEventListener("touchcancel", () => { touchStart = null; }, { passive: true });
+  }
+
   // 初始 hash
   const initial = (location.hash || "").replace("#", "").trim();
   if (initial) activate(initial, { silent: true });
