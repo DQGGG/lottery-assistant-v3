@@ -16,7 +16,8 @@ test("Android displays branded artwork with a unified blue system transition", a
   assert.ok(config.includes("SplashScreen: {"));
   assert.ok(config.includes("androidSplashResourceName: 'splash'"));
   assert.ok(config.includes("androidScaleType: 'CENTER_INSIDE'"));
-  assert.equal(pkg.dependencies["@capacitor/splash-screen"], "^8.0.0");
+  assert.equal(pkg.dependencies["@capacitor/splash-screen"], undefined);
+  assert.ok(!config.includes("SplashScreen: {"));
   assert.ok(script.includes("assets/native/splash-original.jpg"));
   assert.ok(script.includes("fs.rmSync(defaultPng, { force: true })"));
   assert.ok(script.includes("fs.readFileSync(sourceImage)"));
@@ -31,7 +32,9 @@ test("Android displays branded artwork with a unified blue system transition", a
   assert.ok(script.includes("SYSTEM_UI_FLAG_HIDE_NAVIGATION"));
   assert.ok(!script.includes("splash.setOnClickListener"));
   assert.ok(script.includes("splash_transparent.xml"));
-  assert.ok(script.includes("windowSplashScreenBackground"));
+  assert.ok(script.includes('setStyleItem(styleBody, "android:windowSplashScreenBackground", "#0757D8")'));
+  assert.ok(script.includes('setStyleItem(styleBody, "android:windowSplashScreenAnimatedIcon", "@drawable/splash_transparent")'));
+  assert.ok(script.includes('setStyleItem(styleBody, "android:postSplashScreenTheme", "@style/AppTheme.NoActionBar")'));
   assert.ok(script.includes("#0757D8"));
   assert.ok(script.includes("windowSplashScreenAnimatedIcon"));
   assert.ok(script.includes("postSplashScreenTheme"));
