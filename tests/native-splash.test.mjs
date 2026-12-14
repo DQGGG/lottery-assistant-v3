@@ -17,6 +17,8 @@ test("Android displays branded artwork with a unified blue system transition", a
   assert.ok(!config.includes("SplashScreen: {"));
   assert.ok(script.includes("assets/native/splash-original.jpg"));
   assert.ok(script.includes("fs.rmSync(defaultPng, { force: true })"));
+  assert.ok(script.includes('entry.name.startsWith("drawable")'));
+  assert.ok(script.includes("fs.rmSync(legacySplash, { force: true })"));
   assert.ok(script.includes("fs.readFileSync(sourceImage)"));
   assert.ok(script.includes("MainActivity.java"));
   assert.ok(script.includes("onPostCreate"));
