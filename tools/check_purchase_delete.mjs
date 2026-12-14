@@ -124,7 +124,10 @@ try {
     assert((await page.$("#purchaseRecycleBinList .purchase-recycle-item")).length === 0,
       lottery + " 恢复后回收站条目移除且原购买记录恢复");
 
-    // Deleting the final line removes only its now-empty parent record.
+    // Delete both lines to verify the final line removes only its empty parent record.
+    await page.click("#purchaseRecordList .purchase-record:first-child .purchase-delete-ticket");
+    await page.waitForSelector("dialog.app-confirm-dialog[open]");
+    await page.click(".app-confirm-accept");
     await page.click("#purchaseRecordList .purchase-record:first-child .purchase-delete-ticket");
     await page.waitForSelector("dialog.app-confirm-dialog[open]");
     await page.click(".app-confirm-accept");
