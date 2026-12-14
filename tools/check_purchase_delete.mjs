@@ -143,6 +143,29 @@ try {
     assert(afterLastDelete.length === 1 && afterLastDelete[0].id === `purchase-keep-${lottery}`,
       lottery + " 删除最后一注后仅移除空记录，不影响其他购买记录");
 
+    // Permanent deletion requires confirmation; restoring after the parent record
+    // disappeared recreates the original purchase record.
+    assert((await page.$("#purchaseRecycleBinList .purchase-recycle-item")).length === 2,
+      lottery + " 最后一注删除后两注均保留在回收站");
+    await page.click("#purchaseRecycleBinList .purchase-record-actions button:last-child");
+    await page.waitForSelector("dialog.app-confirm-dialog[open]");
+    await page.click(".app-confirm-cancel");
+    assert((await page.$("#purchaseRecycleBinList .purchase-recycle-item")).length === 2,
+      lottery + " 取消永久删除后回收站记录不变");
+    await page.click("#purchaseRecycleBinList .purchase-record-actions button:last-child");
+    await page.waitForSelector("dialog.app-confirm-dialog[open]");
+    await page.click(".app-confirm-accept");
+    await page.waitForFunction(() =>
+      document.querySelectorAll("#purchaseRecycleBinList .purchase-recycle-item").length === 1
+    );
+    await page.click("#purchaseRecycleBinList .purchase-record-actions button:first-child");
+    await page.waitForFunction((storageKey, recordId) => {
+      const records = JSON.parse(localStorage.getItem(storageKey) || "[]");
+      return records.some(record => record.id === recordId && record.lines.length === 1);
+    }, {}, key, "purchase-delete-" + lottery);
+    assert((await page.$("#purchaseRecycleBinList .purchase-recycle-item")).length === 0,
+      lottery + " 原记录已不存在时仍可从回收站重建");
+
     // A storage quota/write error must not persist a partial deletion.
     const beforeFailure = await page.evaluate((storageKey) => localStorage.getItem(storageKey), key);
     await page.evaluate((storageKey) => {
