@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
-const encodedSource = path.join(root, "assets/native/splash-small.jpg.base64");
+const sourceImage = path.join(root, "assets/native/splash-original.jpg");
 const drawableDir = path.join(root, "android/app/src/main/res/drawable");
 const destination = path.join(drawableDir, "splash.jpg");
 const transparentIconPath = path.join(drawableDir, "splash_transparent.xml");
@@ -10,15 +10,14 @@ const defaultPng = path.join(drawableDir, "splash.png");
 const mainActivityPath = path.join(root, "android/app/src/main/java/com/dqggg/lotteryassistant/mobile/MainActivity.java");
 const stylesPath = path.join(root, "android/app/src/main/res/values/styles.xml");
 
-if (!fs.existsSync(encodedSource)) throw new Error("找不到品牌启动图资源：" + encodedSource);
+if (!fs.existsSync(sourceImage)) throw new Error("找不到用户提供的品牌启动图资源：" + sourceImage);
 if (!fs.existsSync(path.join(root, "android/app/src/main/AndroidManifest.xml"))) {
   throw new Error("找不到 Android 原生工程；请先运行 npx cap add android。");
 }
 if (!fs.existsSync(mainActivityPath)) throw new Error("找不到 MainActivity.java；无法安装原生品牌启动画面。");
 if (!fs.existsSync(stylesPath)) throw new Error("找不到 Android styles.xml；无法统一系统启动过渡画面。");
 
-const encoded = fs.readFileSync(encodedSource, "utf8").replace(/\s+/g, "");
-const image = Buffer.from(encoded, "base64");
+const image = fs.readFileSync(sourceImage);
 if (image.length < 10000 || image[0] !== 0xff || image[1] !== 0xd8 || image[2] !== 0xff) {
   throw new Error("启动图 JPEG 数据校验失败。");
 }
@@ -82,8 +81,19 @@ if (!mainActivity.includes("showBrandedSplashOverlay")) {
     "    }",
     "",
     "    private void showBrandedSplashOverlay() {",
+    "        final android.view.View decor = getWindow().getDecorView();",
+    "        final int originalSystemUiVisibility = decor.getSystemUiVisibility();",
+    "        final int immersiveFlags = android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY",
+    "            | android.view.View.SYSTEM_UI_FLAG_FULLSCREEN",
+    "            | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION",
+    "            | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN",
+    "            | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION",
+    "            | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE;",
+    "        decor.setSystemUiVisibility(immersiveFlags);",
+    "        getWindow().setStatusBarColor(android.graphics.Color.rgb(7, 87, 216));",
+    "        getWindow().setNavigationBarColor(android.graphics.Color.rgb(7, 87, 216));",
     "        final android.view.ViewGroup root = findViewById(android.R.id.content);",
-    "        if (root == null) return;",
+    "        if (root == null) { decor.setSystemUiVisibility(originalSystemUiVisibility); return; }",
     "        final android.widget.ImageView splash = new android.widget.ImageView(this);",
     "        splash.setImageResource(R.drawable.splash);",
     "        splash.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);",
@@ -97,9 +107,11 @@ if (!mainActivity.includes("showBrandedSplashOverlay")) {
     "        final Runnable dismiss = () -> {",
     "            if (splash.getParent() == null) return;",
     "            splash.animate().alpha(0f).setDuration(220L)",
-    "                .withEndAction(() -> root.removeView(splash)).start();",
+    "                .withEndAction(() -> {",
+    "                    root.removeView(splash);",
+    "                    decor.setSystemUiVisibility(originalSystemUiVisibility);",
+    "                }).start();",
     "        };",
-    "        splash.setOnClickListener(view -> dismiss.run());",
     "        splash.postDelayed(dismiss, 1200L);",
     "    }",
     ""
@@ -111,6 +123,6 @@ if (!mainActivity.includes("showBrandedSplashOverlay")) {
 }
 fs.writeFileSync(mainActivityPath, mainActivity);
 
-console.log("Configured branded Android splash image: " + destination);
+console.log("Configured user-provided branded Android splash image: " + destination);
 console.log("Configured blue Android system launch transition and transparent system icon.");
 console.log("Configured full-screen branded splash overlay: 1200ms + 220ms fade.");
