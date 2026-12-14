@@ -131,7 +131,7 @@ try {
     await page.waitForFunction((storageKey, recordId) => {
       const records = JSON.parse(localStorage.getItem(storageKey) || "[]");
       return records.some(record => record.id === recordId && record.lines.length === 1);
-    }, {}, key, \`purchase-delete-\${lottery}\`);
+    }, {}, key, `purchase-delete-\${lottery}`);
     await page.click("#purchaseRecordList .purchase-record:first-child .purchase-delete-ticket");
     await page.waitForSelector("dialog.app-confirm-dialog[open]");
     await page.click(".app-confirm-accept");
