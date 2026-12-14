@@ -3,6 +3,7 @@ import { fetchVerifiedDraw } from "./realtime-draws.js";
 import { classifyHit as classifySsqHit } from "./ssq-prize.js";
 import { classifyHit as classifyDltHit } from "./dlt-prize.js";
 import { CHECK_BANNER_KEY, readPurchaseCheckNotice, savePurchaseCheckNotice, acknowledgePurchaseCheckNotice } from "./purchase-check-banner.js";
+import { readPurchaseRecycleBin, movePurchaseLineToRecycleBin, restorePurchaseRecycleItem, permanentlyDeletePurchaseRecycleItem } from "./purchase-recycle-bin.js";
 
 const STORAGE_KEY = "lottery-assistant-v3-purchase-center-v1";
 
@@ -195,6 +196,10 @@ function setupPurchaseCenter(lottery) {
   const notice = root.querySelector("#purchaseFormNotice");
   const checkNotice = root.querySelector("#purchaseCheckNotice");
   const sourceSelect = root.querySelector("#purchaseSource");
+  const recycleToggle = root.querySelector("#purchaseRecycleBinToggle");
+  const recyclePanel = root.querySelector("#purchaseRecycleBinPanel");
+  const recycleList = root.querySelector("#purchaseRecycleBinList");
+  let recycleOpen = false;
   let activeFilter = "全部记录";
 
   function currentRecords() {
@@ -384,7 +389,90 @@ function setupPurchaseCenter(lottery) {
     }
   }
 
+  function renderRecycleBin() {
+    const items = readPurchaseRecycleBin(localStorage);
+    recycleList.replaceChildren();
+    if (!Array.isArray(items)) {
+      recycleList.append(element("p", "purchase-form-notice", "回收站数据读取失败，为保护记录已停止操作。"));
+      recycleToggle.textContent = "回收站（读取异常）";
+      recyclePanel.hidden = !recycleOpen;
+      return;
+    }
+    const visibleItems = items
+      .filter((item) => item.lottery === lottery)
+      .sort((a, b) => String(b.deletedAt || "").localeCompare(String(a.deletedAt || "")));
+    recycleToggle.textContent = "回收站（" + visibleItems.length + "）";
+    recycleToggle.setAttribute("aria-expanded", recycleOpen ? "true" : "false");
+    recyclePanel.hidden = !recycleOpen;
+
+    if (!visibleItems.length) {
+      recycleList.append(element("p", "meta", "回收站为空。删除的号码会在这里保留，恢复前不会参与自动核奖。"));
+      return;
+    }
+
+    visibleItems.forEach((item) => {
+      const card = element("article", "purchase-record purchase-recycle-item");
+      const head = element("div", "purchase-record-head");
+      const title = element("div", "purchase-record-title");
+      title.append(element("strong", "", (lottery === "ssq" ? "双色球" : "大乐透") + " · 第 " + (item.issue || "未填写") + " 期"));
+      title.append(element("span", "meta", "删除时间：" + (item.deletedAt ? new Date(item.deletedAt).toLocaleString() : "未知")));
+      head.append(title);
+      card.append(head);
+
+      const line = element("div", "purchase-record-line");
+      line.append(element("div", "purchase-record-meta", item.line?.number || "号码信息缺失"));
+      const detail = (Number(item.line?.multiplier) || 1) + " 倍 · " + money(item.line?.amount) +
+        (item.line?.additional ? " · 追加投注" : "");
+      line.append(element("span", "purchase-record-meta", detail));
+      if (item.line?.checkResult) {
+        const result = item.line.checkResult;
+        const resultText = result.status !== "checked"
+          ? result.message || "待核对"
+          : result.level
+            ? (result.prizeLabel || "已中奖") + " · " +
+              (result.prizeAmount === null ? "奖金待官方确认" : money(result.prizeAmount))
+            : "未中奖";
+        line.append(element("span", "purchase-record-meta purchase-record-result", "原核奖结果：" + resultText));
+      }
+      card.append(line);
+
+      const source = item.recordSnapshot?.sourceHistory;
+      const foot = element("div", "purchase-record-foot");
+      foot.append(element("span", "", "原购买日期：" + (item.recordSnapshot?.date || "未填写")));
+      foot.append(element("span", "", "原记录来源：" + (item.recordSnapshot?.source || "手动录入")));
+      if (source?.batchId) foot.append(element("span", "", "选号批次：" + source.batchId));
+      if (source?.method) foot.append(element("span", "", "选号方式：" + source.method));
+      card.append(foot);
+
+      const actions = element("div", "purchase-record-actions");
+      const restoreButton = element("button", "btn ghost", "恢复号码");
+      restoreButton.type = "button";
+      restoreButton.addEventListener("click", () => {
+        const result = restorePurchaseRecycleItem(localStorage, item.id);
+        checkNotice.textContent = result.message || (result.ok ? "号码已恢复到原购买记录。" : "恢复失败，回收站记录仍保留。");
+        render();
+      });
+      const permanentButton = element("button", "btn ghost", "永久删除");
+      permanentButton.type = "button";
+      permanentButton.addEventListener("click", async () => {
+        const confirmed = await window.showAppConfirm({
+          title: "永久删除",
+          message: "确定永久删除这条回收站号码吗？永久删除后无法通过回收站恢复。",
+          confirmText: "永久删除",
+        });
+        if (!confirmed) return;
+        const result = permanentlyDeletePurchaseRecycleItem(localStorage, item.id);
+        checkNotice.textContent = result.ok ? "已永久删除这条回收站记录。" : result.message;
+        render();
+      });
+      actions.append(restoreButton, permanentButton);
+      card.append(actions);
+      recycleList.append(card);
+    });
+  }
+
   function render() {
+    renderRecycleBin();
     const records = currentRecords();
     const totalAmount = records.reduce((sum, record) => {
       return sum + (Array.isArray(record.lines) ? record.lines.reduce((n, line) => n + (Number(line.amount) || 0), 0) : 0);
@@ -462,26 +550,21 @@ function setupPurchaseCenter(lottery) {
         deleteButton.type = "button";
         deleteButton.setAttribute("aria-label", `删除第 ${index + 1} 注`);
         deleteButton.addEventListener("click", async () => {
-          const confirmed = await window.showAppConfirm({ title: "删除此注", message: `确定删除购买中心第 ${index + 1} 注吗？删除后将不再显示，且无法自动恢复。`, confirmText: "确认删除" });
+          const confirmed = await window.showAppConfirm({
+            title: "删除此注",
+            message: "确定将购买中心第 " + (index + 1) + " 注移入回收站吗？号码、金额和核奖结果会保留，可随时恢复。",
+            confirmText: "移入回收站",
+          });
           if (!confirmed) return;
-          const stored = readRecords();
-          if (!Array.isArray(stored)) {
-            checkNotice.textContent = "购买记录读取失败，未能删除。";
-            return;
-          }
-          const target = stored.find((item) => item.id === record.id && item.lottery === lottery);
-          if (!target || !Array.isArray(target.lines) || !target.lines[index]) return;
-          target.lines.splice(index, 1);
-          const nextRecords = target.lines.length
-            ? stored
-            : stored.filter((item) => item.id !== record.id);
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(nextRecords));
-            checkNotice.textContent = target.lines.length ? "已删除这一注。" : "该记录最后一注已删除，整条空记录已移除。";
-            render();
-          } catch (_) {
-            checkNotice.textContent = "删除保存失败，原购买记录已保留。";
-          }
+          const result = movePurchaseLineToRecycleBin(localStorage, {
+            lottery,
+            recordId: record.id,
+            lineIndex: index,
+          });
+          checkNotice.textContent = result.ok
+            ? "已移入回收站，可在回收站恢复。"
+            : result.message || "删除失败，原购买记录已保留。";
+          render();
         });
         deleteButtons.push(deleteButton);
         lineNode.append(lineTools);
@@ -540,6 +623,11 @@ function setupPurchaseCenter(lottery) {
       recordList.append(card);
     });
   }
+
+  recycleToggle.addEventListener("click", () => {
+    recycleOpen = !recycleOpen;
+    renderRecycleBin();
+  });
 
   root.querySelector("#purchaseAddButton").addEventListener("click", () => showForm("手动录入"));
   root.querySelector("#purchaseEntityButton").addEventListener("click", () => showForm("实体彩票"));
