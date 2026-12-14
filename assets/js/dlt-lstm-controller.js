@@ -83,12 +83,15 @@ function mountDltTracker() {
     renderDriftMonitor({ container: driftBody, draws: state.draws, lottery: "dlt" });
   }
 }
-function refreshDltTracker() {
-  if (dltTrackerRef?.refresh) dltTrackerRef.refresh();
+function refreshDltTracker(draws = state.draws) {
+  if (dltTrackerRef?.refresh) dltTrackerRef.refresh(draws);
 }
 
 export function updateDltLstmDraws(draws) {
   state.draws = draws;
+  refreshDltTracker(draws);
+  const driftBody = $("#dltLstmDriftBody");
+  if (driftBody) renderDriftMonitor({ container: driftBody, draws, lottery: "dlt" });
 }
 
 async function onTrain() {
