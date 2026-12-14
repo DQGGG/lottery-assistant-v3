@@ -66,22 +66,22 @@ try {
     assert(centered.count === 3 && !centered.overflow && centered.offset <= 2,
       path + " 隐藏菜单后剩余入口整体居中");
 
-    // 空间方向：手指左滑去左侧，手指右滑去右侧。
+    // 手势方向与画面移动一致：左滑进入右侧，右滑进入左侧。
     await page.click('.tabs [data-tab="generator"]');
     await swipe(page, "#panel-generator", -110);
-    await page.waitForFunction(() => document.querySelector(".tabs [data-tab].is-active")?.dataset.tab === "overview");
-    assert(true, path + " 生成器左滑进入左侧菜单");
-
-    await swipe(page, "#panel-overview", 110);
-    await page.waitForFunction(() => document.querySelector(".tabs [data-tab].is-active")?.dataset.tab === "generator");
-    assert(true, path + " 概览右滑进入右侧菜单");
-
-    await swipe(page, "#panel-generator", 110);
     await page.waitForFunction(() => document.querySelector(".tabs [data-tab].is-active")?.dataset.tab === "purchase-center");
-    assert(true, path + " 生成器右滑进入右侧购买中心");
+    assert(true, path + " 生成器左滑进入右侧购买中心");
 
     await swipe(page, "#panel-purchase-center", 110);
-    const edgeUnchanged = await page.$eval(".tabs [data-tab].is-active", tab => tab.dataset.tab === "purchase-center");
+    await page.waitForFunction(() => document.querySelector(".tabs [data-tab].is-active")?.dataset.tab === "generator");
+    assert(true, path + " 购买中心右滑进入左侧生成器");
+
+    await swipe(page, "#panel-generator", 110);
+    await page.waitForFunction(() => document.querySelector(".tabs [data-tab].is-active")?.dataset.tab === "overview");
+    assert(true, path + " 生成器右滑进入左侧概览");
+
+    await swipe(page, "#panel-overview", 110);
+    const edgeUnchanged = await page.$eval(".tabs [data-tab].is-active", tab => tab.dataset.tab === "overview");
     assert(edgeUnchanged, path + " 最右侧不循环切换");
 
     // 隐藏中间菜单并调整顺序：滑动只按当前可见 DOM 顺序定位。
@@ -97,13 +97,13 @@ try {
     await page.click('.tabs [data-tab="generator"]');
     await swipe(page, "#panel-generator", -110);
     await page.waitForFunction(() => document.querySelector(".tabs [data-tab].is-active")?.dataset.tab === "purchase-center");
-    assert(true, path + " 排序变化后左滑进入实际左侧菜单");
+    assert(true, path + " 排序变化后左滑进入实际右侧菜单");
 
     await swipe(page, "#panel-purchase-center", 110);
     await page.waitForFunction(() => document.querySelector(".tabs [data-tab].is-active")?.dataset.tab === "generator");
-    await swipe(page, "#panel-generator", 110);
+    await swipe(page, "#panel-generator", -110);
     await page.waitForFunction(() => document.querySelector(".tabs [data-tab].is-active")?.dataset.tab === "backtest");
-    assert(true, path + " 隐藏菜单自动跳过且右滑进入下一个可见菜单");
+    assert(true, path + " 隐藏菜单自动跳过且左滑进入实际右侧菜单");
 
     // 纵向手势和控件上的手势不能误切菜单。
     await swipe(page, "#panel-backtest", 8, 130);
