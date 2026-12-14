@@ -442,6 +442,8 @@ a {
 /* —— Tabs —— 编号化 chapter 切换 —— */
 .tabs {
   display: flex;
+  justify-content: center;
+  justify-content: safe center;
   gap: 2px;
   padding: 4px;
   border: 1px solid var(--stroke);
