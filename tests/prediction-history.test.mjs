@@ -62,24 +62,38 @@ test("settle: 跨年或期号跳号时按预测时最后一期匹配真实下一
     topBlue: [7, 8],
     K: { reds: 5, blue: 2 },
   });
+  ph.record({
+    lottery: "ssq",
+    sourceIssue: "2026142",
+    targetIssue: "2026144", // 目标期号存在，但实际紧随其后的是 2026143
+    modelType: "test",
+    topReds: [1, 2, 3, 4, 5, 6],
+    topBlue: [7],
+    K: { reds: 6, blue: 1 },
+  });
 
   const ssqUpdated = ph.settle([
-    { issue: "2026153", reds: [1, 2, 3, 17, 19, 23], blue: 7 },
-    { issue: "2027001", reds: [4, 5, 6, 17, 19, 23], blue: 7 },
+    { issue: "2026142", reds: [1, 2, 3, 17, 19, 23], blue: 7 },
+    { issue: "2026143", reds: [4, 5, 6, 17, 19, 23], blue: 7 },
+    { issue: "2026144", reds: [4, 5, 6, 17, 19, 23], blue: 7 },
   ], "ssq");
   const dltUpdated = ph.settle([
     { issue: "26153", front: [1, 2, 3, 17, 19], back: [7, 8] },
     { issue: "27001", front: [4, 5, 6, 17, 19], back: [7, 8] },
   ], "dlt");
 
-  assert.equal(ssqUpdated, 1);
+  assert.equal(ssqUpdated, 2);
   assert.equal(dltUpdated, 1);
-  const ssq = ph.list("ssq")[0];
+  const ssqRecords = ph.list("ssq");
+  const ssq = ssqRecords.find((record) => record.sourceIssue === "2026153");
+  const skippedIssueSsq = ssqRecords.find((record) => record.sourceIssue === "2026142");
   const dlt = ph.list("dlt")[0];
   assert.equal(ssq.targetIssue, "2027001");
   assert.equal(ssq.settled, true);
   assert.equal(ssq.redHit, 0);
   assert.equal(ssq.blueHit, 1);
+  assert.equal(skippedIssueSsq.targetIssue, "2026143");
+  assert.equal(skippedIssueSsq.settled, true);
   assert.equal(dlt.targetIssue, "27001");
   assert.equal(dlt.settled, true);
   assert.equal(dlt.redHit, 0);
