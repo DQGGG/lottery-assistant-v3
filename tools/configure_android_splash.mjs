@@ -17,8 +17,7 @@ if (!fs.existsSync(path.join(root, "android/app/src/main/AndroidManifest.xml")))
 if (!fs.existsSync(mainActivityPath)) throw new Error("找不到 MainActivity.java；无法安装原生品牌启动画面。");
 if (!fs.existsSync(stylesPath)) throw new Error("找不到 Android styles.xml；无法统一系统启动过渡画面。");
 
-const encoded = fs.readFileSync(encodedSource, "utf8").replace(/\s+/g, "");
-const image = Buffer.from(encoded, "base64");
+const image = fs.readFileSync(sourceImage);
 if (image.length < 10000 || image[0] !== 0xff || image[1] !== 0xd8 || image[2] !== 0xff) {
   throw new Error("启动图 JPEG 数据校验失败。");
 }
