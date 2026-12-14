@@ -31,7 +31,7 @@ test("Android displays branded artwork with a unified blue system transition", a
   assert.ok(script.includes("splash_transparent.xml"));
   assert.ok(script.includes('setStyleItem(styleBody, "android:windowSplashScreenBackground", "#0757D8")'));
   assert.ok(script.includes('setStyleItem(styleBody, "android:windowSplashScreenAnimatedIcon", "@drawable/splash_transparent")'));
-  assert.ok(script.includes('setStyleItem(styleBody, "android:postSplashScreenTheme", "@style/AppTheme.NoActionBar")'));
+  assert.ok(script.includes('setStyleItem(styleBody, "postSplashScreenTheme", "@style/AppTheme.NoActionBar")'));
   assert.ok(script.includes("#0757D8"));
   assert.ok(script.includes("windowSplashScreenAnimatedIcon"));
   assert.ok(script.includes("postSplashScreenTheme"));
