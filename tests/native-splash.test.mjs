@@ -8,7 +8,7 @@ test("Android displays branded artwork with a unified blue system transition", a
     readFile(new URL("../package.json", import.meta.url), "utf8"),
     readFile(new URL("../tools/configure_android_splash.mjs", import.meta.url), "utf8"),
     readFile(new URL("../.github/workflows/android-capacitor-test.yml", import.meta.url), "utf8"),
-    readFile(new URL("../assets/native/splash-small.jpg.base64", import.meta.url), "utf8"),
+    readFile(new URL("../assets/native/splash-original.jpg", import.meta.url)),
     readFile(new URL("../index.html", import.meta.url), "utf8"),
     readFile(new URL("../dlt.html", import.meta.url), "utf8"),
   ]);
@@ -17,9 +17,9 @@ test("Android displays branded artwork with a unified blue system transition", a
   assert.ok(config.includes("androidSplashResourceName: 'splash'"));
   assert.ok(config.includes("androidScaleType: 'CENTER_INSIDE'"));
   assert.equal(pkg.dependencies["@capacitor/splash-screen"], "^8.0.0");
-  assert.ok(script.includes("assets/native/splash-small.jpg.base64"));
+  assert.ok(script.includes("assets/native/splash-original.jpg"));
   assert.ok(script.includes("fs.rmSync(defaultPng, { force: true })"));
-  assert.ok(script.includes('Buffer.from(encoded, "base64")'));
+  assert.ok(script.includes("fs.readFileSync(sourceImage)"));
   assert.ok(script.includes("MainActivity.java"));
   assert.ok(script.includes("onPostCreate"));
   assert.ok(script.includes("R.drawable.splash"));
