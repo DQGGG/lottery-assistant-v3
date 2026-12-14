@@ -113,8 +113,7 @@ if (!mainActivity.includes("showBrandedSplashOverlay")) {
     "                    decor.setSystemUiVisibility(originalSystemUiVisibility);",
     "                }).start();",
     "        };",
-    "        splash.postDelayed(dismiss, 1200L);"
-
+    "        splash.postDelayed(dismiss, 1200L);",
     "    }",
     ""
   ].join("\n");
