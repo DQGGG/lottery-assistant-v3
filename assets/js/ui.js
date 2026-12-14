@@ -85,8 +85,8 @@ export function setupTabs(onChange) {
       const currentIndex = visibleTabs.findIndex((tab) => tab.classList.contains("is-active"));
       if (currentIndex < 0) return;
 
-      // 手指左滑（dx < 0）进入左侧菜单；手指右滑（dx > 0）进入右侧菜单。
-      const targetIndex = currentIndex + (dx < 0 ? -1 : 1);
+      // 手指左滑（dx < 0）进入右侧菜单；手指右滑（dx > 0）进入左侧菜单。
+      const targetIndex = currentIndex + (dx < 0 ? 1 : -1);
       const targetTab = visibleTabs[targetIndex];
       if (!targetTab) return;
 
