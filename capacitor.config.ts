@@ -9,7 +9,7 @@ const config: CapacitorConfig = {
     CapacitorHttp: { enabled: true },
     CapacitorCookies: { enabled: true },
     SplashScreen: {
-      launchShowDuration: 1600,
+      launchShowDuration: 500,
       launchAutoHide: true,
       backgroundColor: '#0757D8',
       androidSplashResourceName: 'splash',
