@@ -399,6 +399,7 @@ function onPredict() {
     predictionHistory.record({
       lottery: "dlt",
       targetIssue: predictionTargetIssue,
+      sourceIssue: lastDraw ? String(lastDraw.issue) : null,
       modelType: state.ensemble ? "lstm-ensemble" : "lstm-single",
       topReds: top5.map(([n]) => n),
       topBlue: top2.map(([n]) => n),
