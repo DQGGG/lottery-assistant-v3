@@ -2,6 +2,7 @@
 import { $, \u0024\u0024 as queryAll, clamp, pad2, parseNumList } from "./utils.js";
 const \u0024\u0024 = queryAll;
 import { setupPurchaseCenter, transferPurchasedHistoryTickets } from "./purchase-center.js";
+import { saveTicketHistoryBatch } from "./ticket-history-store.js";
 import { parseTicketCandidates } from "./purchase-center-domain.js";
 import { loadDltDraws, readDltEmbedded } from "./dlt-data.js";
 import { refreshLiveDraws } from "./realtime-draws.js";
@@ -665,25 +666,14 @@ async function onCopyAll() {
   toast(`已复制 ${state.lastTickets.length} 注到剪贴板`);
 }
 function saveDltLstmPredictionToHistory({ tickets, targetIssue }) {
-  if (!Array.isArray(tickets) || !tickets.length) return false;
-  const key = "lottery-assistant-ticket-history-v1";
-  try {
-    const history = JSON.parse(localStorage.getItem(key) || "[]");
-    if (!Array.isArray(history)) return false;
-    history.unshift({
-      id: Date.now(),
-      lottery: "dlt",
-      savedAt: new Date().toISOString(),
-      source: "LSTM预测",
-      targetIssue: String(targetIssue || ""),
-      tickets: tickets.map(String),
-    });
-    localStorage.setItem(key, JSON.stringify(history));
-    return true;
-  } catch (error) {
-    toast("保存失败，请检查手机存储空间");
-    return false;
-  }
+  const saved = saveTicketHistoryBatch({
+    lottery: "dlt",
+    source: "LSTM预测",
+    tickets,
+    targetIssue,
+  });
+  if (!saved) toast("保存失败，请检查手机存储空间");
+  return saved;
 }
 
 function onSaveDltTickets() {
@@ -692,22 +682,14 @@ function onSaveDltTickets() {
     return;
   }
 
-  const key = "lottery-assistant-ticket-history-v1";
-
   try {
-    const history = JSON.parse(localStorage.getItem(key) || "[]");
-    if (!Array.isArray(history)) throw new Error("选号历史数据格式无效");
     const savedCount = state.lastTickets.length;
-
-    history.unshift({
-      id: Date.now(),
+    const saved = saveTicketHistoryBatch({
       lottery: "dlt",
-      savedAt: new Date().toISOString(),
       source: "生成器推荐",
       tickets: state.lastTickets.map(formatDltTicketLine),
     });
-
-    localStorage.setItem(key, JSON.stringify(history));
+    if (!saved) throw new Error("选号历史保存失败");
 
     // 保存成功后立即清空当前生成结果，防止再次点击造成重复归档。
     state.lastTickets = [];
