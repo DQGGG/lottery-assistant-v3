@@ -18,6 +18,8 @@ test("Capacitor config enables the branded native Android splash screen", async 
   assert.equal(pkg.dependencies["@capacitor/splash-screen"], "^8.0.0");
   assert.ok(script.includes("assets/native/splash-small.jpg.base64"));
   assert.ok(script.includes("android/app/src/main/res/drawable"));
+  assert.ok(script.includes("splash.png"));
+  assert.ok(script.includes("fs.rmSync(defaultPng, { force: true })"));
   assert.ok(script.includes('Buffer.from(encoded, "base64")'));
   assert.ok(script.includes("image[0] !== 0xff"));
   assert.ok(workflow.includes("Configure branded native splash screen"));
