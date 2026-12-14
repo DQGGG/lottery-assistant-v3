@@ -103,7 +103,7 @@ jobs:
           node tools/configure_android_updater.mjs
           node tools/configure_android_splash.mjs
           node tools/configure_android_splash.mjs
-          test "$(grep -c 'showBrandedSplashOverlay' android/app/src/main/java/com/dqggg/lotteryassistant/mobile/MainActivity.java)" -eq 1
+          test "$(grep -c 'private void showBrandedSplashOverlay' android/app/src/main/java/com/dqggg/lotteryassistant/mobile/MainActivity.java)" -eq 1
           test "$(grep -c 'void onPostCreate' android/app/src/main/java/com/dqggg/lotteryassistant/mobile/MainActivity.java)" -eq 1
           test "$(grep -c "registerPlugin(AppUpdaterPlugin.class)" android/app/src/main/java/com/dqggg/lotteryassistant/mobile/MainActivity.java)" -eq 1
           test "$(grep -c "androidx.core.content.FileProvider" android/app/src/main/AndroidManifest.xml)" -eq 1
