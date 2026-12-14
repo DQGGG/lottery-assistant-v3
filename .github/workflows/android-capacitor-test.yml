@@ -10,6 +10,9 @@ on:
       - "tools/prepare_capacitor.mjs"
       - "tools/configure_android_release.mjs"
       - "tools/configure_android_updater.mjs"
+      - "tools/configure_android_splash.mjs"
+      - "assets/native/splash-small.jpg.base64"
+      - "tests/native-splash.test.mjs"
       - "tools/configure_android_realtime_test.mjs"
       - "assets/js/realtime-draws.js"
       - "assets/js/main.js"
@@ -29,6 +32,9 @@ on:
       - "tools/prepare_capacitor.mjs"
       - "tools/configure_android_release.mjs"
       - "tools/configure_android_updater.mjs"
+      - "tools/configure_android_splash.mjs"
+      - "assets/native/splash-small.jpg.base64"
+      - "tests/native-splash.test.mjs"
       - "tools/configure_android_realtime_test.mjs"
       - "assets/js/realtime-draws.js"
       - "assets/js/main.js"
@@ -76,6 +82,8 @@ jobs:
         run: npx cap add android
       - name: Configure native in-app updater
         run: node tools/configure_android_updater.mjs
+      - name: Configure branded native splash screen
+        run: node tools/configure_android_splash.mjs
       - name: Isolate realtime test app from production
         run: node tools/configure_android_realtime_test.mjs
       - name: Set up Gradle dependency cache
