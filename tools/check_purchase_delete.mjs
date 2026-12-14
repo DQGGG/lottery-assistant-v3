@@ -111,6 +111,19 @@ try {
       afterOneDelete[0].sourceHistory?.ticketId === `${lottery}-delete-ticket-1`,
       lottery + " 删除单注后保留剩余号码核奖信息及来源追溯");
 
+    // Recycle-bin UI must expose the deleted line and restore it to the original record.
+    await page.click("#purchaseRecycleBinToggle");
+    await page.waitForSelector("#purchaseRecycleBinPanel:not([hidden])");
+    assert((await page.$("#purchaseRecycleBinList .purchase-recycle-item")).length === 1,
+      lottery + " 删除号码显示在独立回收站中");
+    await page.click("#purchaseRecycleBinList .purchase-record-actions button:first-child");
+    await page.waitForFunction((storageKey, recordId) => {
+      const records = JSON.parse(localStorage.getItem(storageKey) || "[]");
+      return records.some(record => record.id === recordId && record.lines.length === 2);
+    }, {}, key, `purchase-delete-${lottery}`);
+    assert((await page.$("#purchaseRecycleBinList .purchase-recycle-item")).length === 0,
+      lottery + " 恢复后回收站条目移除且原购买记录恢复");
+
     // Deleting the final line removes only its now-empty parent record.
     await page.click("#purchaseRecordList .purchase-record:first-child .purchase-delete-ticket");
     await page.waitForSelector("dialog.app-confirm-dialog[open]");
@@ -139,7 +152,7 @@ try {
     await page.waitForSelector("dialog.app-confirm-dialog[open]");
     await page.click(".app-confirm-accept");
     await page.waitForFunction(() =>
-      document.querySelector("#purchaseCheckNotice")?.textContent.includes("删除保存失败")
+      document.querySelector("#purchaseCheckNotice")?.textContent.includes("删除准备保存失败")
     );
     await page.evaluate(() => window.__restorePurchaseStorage?.());
     const afterFailure = await page.evaluate((storageKey) => localStorage.getItem(storageKey), key);
