@@ -192,6 +192,14 @@ export function restorePurchaseRecycleItem(storage, itemId) {
       message: "号码已恢复，但回收站状态尚未同步；再次点击恢复不会产生重复号码。",
     };
   }
+
+  // Remove the temporary idempotency marker after both stores are consistent.
+  const restoredRecord = active.value.find((record) => record.id === recycleItem.recordId);
+  const restoredLine = restoredRecord?.lines?.find((line) => line?.__recycleBinId === itemId);
+  if (restoredLine) {
+    delete restoredLine.__recycleBinId;
+    try { storage.setItem(PURCHASE_STORAGE_KEY, JSON.stringify(active.value)); } catch (_) {}
+  }
   return { ok: true, alreadyRestored };
 }
 
