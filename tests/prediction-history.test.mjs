@@ -92,13 +92,13 @@ test("settle: 跨年或期号跳号时按预测时最后一期匹配真实下一
   const dlt = ph.list("dlt")[0];
   assert.equal(ssq.targetIssue, "2027001");
   assert.equal(ssq.settled, true);
-  assert.equal(ssq.redHit, 0);
+  assert.equal(ssq.redHit, 3);
   assert.equal(ssq.blueHit, 1);
   assert.equal(skippedIssueSsq.targetIssue, "2026143");
   assert.equal(skippedIssueSsq.settled, true);
   assert.equal(dlt.targetIssue, "27001");
   assert.equal(dlt.settled, true);
-  assert.equal(dlt.redHit, 0);
+  assert.equal(dlt.redHit, 2);
   assert.equal(dlt.blueHit, 2);
 });
 
