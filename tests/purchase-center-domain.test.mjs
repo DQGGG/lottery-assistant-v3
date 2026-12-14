@@ -289,3 +289,38 @@ test("任一存储写入失败时回滚购买记录并保留原选号历史", ()
     assert.equal(values.get(purchaseKey), "[]");
   }
 });
+
+test("回滚写入也失败时保留两边记录，重试可完成转入且不重复新增", () => {
+  const historyKey = "lottery-assistant-ticket-history-v1";
+  const purchaseKey = "lottery-assistant-v3-purchase-center-v1";
+  const originalHistory = JSON.stringify([{
+    id: 905, lottery: "ssq", tickets: ["01 02 03 04 05 06 + 07"],
+    ticketIds: ["ticket-rollback-recovery"],
+    purchasedTicketIds: ["ticket-rollback-recovery"],
+    ticketIssues: { "ticket-rollback-recovery": "2026123" },
+  }]);
+  const values = mockStorage({ [historyKey]: originalHistory, [purchaseKey]: "[]" });
+  const storage = globalThis.localStorage;
+  let writes = 0;
+  storage.setItem = (key, value) => {
+    writes += 1;
+    if (writes === 2 || writes === 3) throw new Error("simulated repeated quota/write failure");
+    values.set(key, value);
+  };
+
+  const firstAttempt = transferPurchasedHistoryTickets("ssq", () => 2);
+  assert.equal(firstAttempt.ok, false);
+  assert.equal(values.get(historyKey), originalHistory);
+  const partiallySavedPurchases = JSON.parse(values.get(purchaseKey));
+  assert.equal(partiallySavedPurchases.length, 1);
+  assert.equal(partiallySavedPurchases[0].sourceHistory.ticketId, "ticket-rollback-recovery");
+
+  storage.setItem = (key, value) => values.set(key, value);
+  const retry = transferPurchasedHistoryTickets("ssq", () => 2);
+  assert.equal(retry.ok, true);
+  assert.equal(retry.count, 1);
+  const finalPurchases = JSON.parse(values.get(purchaseKey));
+  assert.equal(finalPurchases.length, 1);
+  assert.equal(finalPurchases[0].sourceHistory.ticketId, "ticket-rollback-recovery");
+  assert.deepEqual(JSON.parse(values.get(historyKey)), []);
+});
