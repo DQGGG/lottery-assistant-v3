@@ -115,10 +115,10 @@ try {
     await page.click("#purchaseRecordList .purchase-record:first-child .purchase-delete-ticket");
     await page.waitForSelector("dialog.app-confirm-dialog[open]");
     await page.click(".app-confirm-accept");
-    await page.waitForFunction((storageKey) => {
+    await page.waitForFunction(({ storageKey, keepId }) => {
       const records = JSON.parse(localStorage.getItem(storageKey) || "[]");
-      return records.length === 1 && records[0].id === `purchase-keep-${" + "lottery" + "}`;
-    }.toString().replaceAll("${" + "lottery" + "}", JSON.stringify(lottery)), {}, key).catch(() => {});
+      return records.length === 1 && records[0].id === keepId;
+    }, {}, { storageKey: key, keepId: `purchase-keep-${lottery}` });
     const afterLastDelete = await page.evaluate((storageKey) => JSON.parse(localStorage.getItem(storageKey)), key);
     assert(afterLastDelete.length === 1 && afterLastDelete[0].id === `purchase-keep-${lottery}`,
       lottery + " 删除最后一注后仅移除空记录，不影响其他购买记录");
