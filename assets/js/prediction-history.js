@@ -83,17 +83,22 @@ export function settle(draws, lottery) {
   for (const rec of arr) {
     if (rec.settled) continue;
     if (rec.lottery !== lottery) continue;
-    // 优先按记录的目标期号精确匹配；兼容旧记录和正常连续期号。
-    let real = drawByIssue.get(String(rec.targetIssue));
-
-    // 如果目标期号因跨年、停期开奖或期号跳号而计算不准，
-    // 用预测时记录的最后一期作为锚点，取开奖数据中紧随其后的真实一期。
-    if (!real && rec.sourceIssue != null) {
+    let real = null;
+    if (rec.sourceIssue != null) {
+      // 新记录以预测时最后一期为锚点，避免跨年或期号跳号时误结算到别期。
       const sourceIndex = draws.findIndex((d) => String(d.issue) === String(rec.sourceIssue));
-      if (sourceIndex >= 0 && sourceIndex + 1 < draws.length) {
-        real = draws[sourceIndex + 1];
-        rec.targetIssue = String(real.issue);
+      if (sourceIndex >= 0) {
+        if (sourceIndex + 1 < draws.length) {
+          real = draws[sourceIndex + 1];
+          rec.targetIssue = String(real.issue);
+        }
+      } else {
+        // 若历史数据窗口中已不含锚点，则退回目标期号匹配。
+        real = drawByIssue.get(String(rec.targetIssue));
       }
+    } else {
+      // 旧版本记录没有 sourceIssue，继续使用原有精确期号匹配。
+      real = drawByIssue.get(String(rec.targetIssue));
     }
     if (!real) continue;
     const realReds = lottery === "ssq" ? real.reds : real.front;
