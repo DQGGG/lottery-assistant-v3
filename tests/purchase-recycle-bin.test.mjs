@@ -93,6 +93,7 @@ test("删除最后一注后从活动购买记录移除，恢复时重建原记�
   assert.equal(recordAfter.issue, "2026143");
   assert.equal(recordAfter.lines.length, 1);
   assert.equal(recordAfter.lines[0].number, "01 02 03 04 05 06 + 07");
+  assert.equal(recordAfter.lines[0].__recycleBinId, undefined);
   assert.equal(recordAfter.sourceHistory.ticketId, "ticket-77");
   assert.deepEqual(readPurchaseRecycleBin(storage), []);
 });
@@ -111,6 +112,7 @@ test("恢复到仍存在的原记录时按原位置插入，不覆盖其他号�
     "02 03 04 05 06 07 + 08",
   ]);
   assert.equal(record.checkedAt, "2026-12-14T10:00:00.000Z");
+  assert.equal(record.lines[0].__recycleBinId, undefined);
   assert.equal(record.sourceHistory.ticketId, "ticket-77");
   assert.deepEqual(readPurchaseRecycleBin(storage), []);
 });
