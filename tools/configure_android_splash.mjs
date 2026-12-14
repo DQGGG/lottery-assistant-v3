@@ -47,15 +47,16 @@ const styleMatch = styles.match(launchStyle);
 if (!styleMatch) throw new Error("styles.xml 中找不到 AppTheme.NoActionBarLaunch，未修改系统启动主题。");
 
 function setStyleItem(body, name, value) {
-  const item = new RegExp('([ \\t]*)<item\\s+name="' + name + '"[^>]*>[\\s\\S]*?</item>', "m");
-  const replacement = '        <item name="' + name + '">' + value + "</item>";
+  const bareName = name.replace(/^android:/, "");
+  const item = new RegExp('([ \\t]*)<item\\s+name="(?:android:)?' + bareName + '"[^>]*>[\\s\\S]*?</item>', "m");
+  const replacement = '        <item name="android:' + bareName + '">' + value + "</item>";
   return item.test(body) ? body.replace(item, replacement) : body.trimEnd() + "\n" + replacement + "\n    ";
 }
 let styleBody = styleMatch[1];
 styleBody = setStyleItem(styleBody, "android:windowBackground", "#0757D8");
-styleBody = setStyleItem(styleBody, "windowSplashScreenBackground", "#0757D8");
-styleBody = setStyleItem(styleBody, "windowSplashScreenAnimatedIcon", "@drawable/splash_transparent");
-styleBody = setStyleItem(styleBody, "postSplashScreenTheme", "@style/AppTheme.NoActionBar");
+styleBody = setStyleItem(styleBody, "android:windowSplashScreenBackground", "#0757D8");
+styleBody = setStyleItem(styleBody, "android:windowSplashScreenAnimatedIcon", "@drawable/splash_transparent");
+styleBody = setStyleItem(styleBody, "android:postSplashScreenTheme", "@style/AppTheme.NoActionBar");
 styles = styles.replace(launchStyle, styleMatch[0].replace(styleMatch[1], styleBody));
 fs.writeFileSync(stylesPath, styles);
 
