@@ -2451,7 +2451,8 @@ a {
 
 /* —— iOS 横屏 —— */
 @media (max-width: 932px) and (orientation: landscape) {
-  .topbar { position: relative; }
+  /* 顶部控制区与功能导航在横屏下同样保持吸顶 */
+  .topbar { position: sticky; top: 0; }
 }
 
 /* —— 安全区 —— */
