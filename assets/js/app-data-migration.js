@@ -76,13 +76,15 @@ export function mergePurchaseRecycleBinBackup(existingRaw, incomingRaw) {
   const merged = [...existing];
   const ids = new Set();
   for (const item of existing) {
-    if (!item || typeof item.id !== "string" || !item.id) {
+    if (!item || typeof item.id !== "string" || !item.id ||
+        (item.lottery !== "ssq" && item.lottery !== "dlt")) {
       throw new Error("本机回收站存在无效记录，已停止合并以保护数据。");
     }
     ids.add(item.id);
   }
   for (const item of incoming) {
-    if (!item || typeof item.id !== "string" || !item.id) {
+    if (!item || typeof item.id !== "string" || !item.id ||
+        (item.lottery !== "ssq" && item.lottery !== "dlt")) {
       throw new Error("备份回收站存在无效记录，未导入任何数据。");
     }
     if (!ids.has(item.id)) {
