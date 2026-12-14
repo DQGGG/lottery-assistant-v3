@@ -87,12 +87,15 @@ function mountTracker() {
 }
 
 /** 数据更新或新预测后调用，刷新追踪面板。 */
-function refreshTracker() {
-  if (trackerRef?.refresh) trackerRef.refresh();
+function refreshTracker(draws = state.draws) {
+  if (trackerRef?.refresh) trackerRef.refresh(draws);
 }
 
 export function updateLstmDraws(draws) {
   state.draws = draws;
+  refreshTracker(draws);
+  const driftBody = $("#lstmDriftBody");
+  if (driftBody) renderDriftMonitor({ container: driftBody, draws, lottery: "ssq" });
 }
 
 /* ============================================================
