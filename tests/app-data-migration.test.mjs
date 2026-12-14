@@ -70,8 +70,8 @@ test("app backup includes the purchase recycle-bin storage item", async () => {
 test("backup import merges recycle-bin entries by ID but never overwrites active purchase records", async () => {
   const recycleKey = "lottery-assistant-v3-purchase-recycle-bin-v1";
   const purchaseKey = "lottery-assistant-v3-purchase-center-v1";
-  const currentItem = { id: "recycle-current", line: { number: "01 02" } };
-  const backupItem = { id: "recycle-from-backup", line: { number: "03 04" } };
+  const currentItem = { id: "recycle-current", lottery: "ssq", line: { number: "01 02" } };
+  const backupItem = { id: "recycle-from-backup", lottery: "dlt", line: { number: "03 04" } };
   const originalPurchases = JSON.stringify([{ id: "current-purchase", lines: [{ number: "05 06" }] }]);
   const values = new Map([
     [recycleKey, JSON.stringify([currentItem])],
@@ -88,7 +88,7 @@ test("backup import merges recycle-bin entries by ID but never overwrites active
     version: 1,
     localStorage: {
       [recycleKey]: JSON.stringify([
-        { id: "recycle-current", line: { number: "overwritten attempt" } },
+        { id: "recycle-current", lottery: "ssq", line: { number: "overwritten attempt" } },
         backupItem,
       ]),
       [purchaseKey]: JSON.stringify([{ id: "old-purchase", lines: [] }]),
@@ -110,7 +110,7 @@ test("backup import merges recycle-bin entries by ID but never overwrites active
 
 test("backup import rolls back a merged recycle bin if a later model import fails", async () => {
   const recycleKey = "lottery-assistant-v3-purchase-recycle-bin-v1";
-  const originalRecycle = JSON.stringify([{ id: "recycle-existing" }]);
+  const originalRecycle = JSON.stringify([{ id: "recycle-existing", lottery: "ssq" }]);
   const values = new Map([[recycleKey, originalRecycle]]);
   const original = globalThis.localStorage;
   globalThis.localStorage = {
@@ -124,7 +124,7 @@ test("backup import rolls back a merged recycle bin if a later model import fail
     localStorage: {
       [recycleKey]: JSON.stringify([
         { id: "recycle-existing" },
-        { id: "recycle-added" },
+        { id: "recycle-added", lottery: "dlt" },
       ]),
     },
     models: [{ key: "model-that-will-fail", type: "test", data: [] }],
