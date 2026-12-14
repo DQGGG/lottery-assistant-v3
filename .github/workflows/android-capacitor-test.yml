@@ -105,6 +105,11 @@ jobs:
           node tools/configure_android_splash.mjs
           test "$(grep -c 'private void showBrandedSplashOverlay' android/app/src/main/java/com/dqggg/lotteryassistant/mobile/MainActivity.java)" -eq 1
           test "$(grep -c 'void onPostCreate' android/app/src/main/java/com/dqggg/lotteryassistant/mobile/MainActivity.java)" -eq 1
+          test -f android/app/src/main/res/drawable/splash_transparent.xml
+          grep -q '<item name="windowSplashScreenBackground">#0757D8</item>' android/app/src/main/res/values/styles.xml
+          grep -q '<item name="windowSplashScreenAnimatedIcon">@drawable/splash_transparent</item>' android/app/src/main/res/values/styles.xml
+          grep -q 'splash.postDelayed(dismiss, 1200L)' android/app/src/main/java/com/dqggg/lotteryassistant/mobile/MainActivity.java
+          grep -q 'ImageView.ScaleType.FIT_CENTER' android/app/src/main/java/com/dqggg/lotteryassistant/mobile/MainActivity.java
           test "$(grep -c "registerPlugin(AppUpdaterPlugin.class)" android/app/src/main/java/com/dqggg/lotteryassistant/mobile/MainActivity.java)" -eq 1
           test "$(grep -c "androidx.core.content.FileProvider" android/app/src/main/AndroidManifest.xml)" -eq 1
           test -f android/app/src/main/java/com/dqggg/lotteryassistant/mobile/AppUpdaterPlugin.java
