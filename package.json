@@ -24,7 +24,6 @@
   },
   "dependencies": {
     "@capacitor/core": "^8.0.0",
-    "@capacitor/android": "^8.0.0",
-    "@capacitor/splash-screen": "^8.0.0"
+    "@capacitor/android": "^8.0.0"
   }
 }
