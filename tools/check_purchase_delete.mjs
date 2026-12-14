@@ -153,7 +153,7 @@ try {
     await page.click("#purchaseRecycleBinList .purchase-record-actions button:last-child");
     await page.waitForSelector("dialog.app-confirm-dialog[open]");
     await page.click(".app-confirm-cancel");
-    assert((await page.$("#purchaseRecycleBinList .purchase-recycle-item")).length === 2,
+    assert((await page.$$("#purchaseRecycleBinList .purchase-recycle-item")).length === 2,
       lottery + " 取消永久删除后回收站记录不变");
     await page.click("#purchaseRecycleBinList .purchase-record-actions button:last-child");
     await page.waitForSelector("dialog.app-confirm-dialog[open]");
@@ -166,7 +166,7 @@ try {
       const records = JSON.parse(localStorage.getItem(storageKey) || "[]");
       return records.some(record => record.id === recordId && record.lines.length === 1);
     }, {}, key, "purchase-delete-" + lottery);
-    assert((await page.$("#purchaseRecycleBinList .purchase-recycle-item")).length === 0,
+    assert((await page.$$("#purchaseRecycleBinList .purchase-recycle-item")).length === 0,
       lottery + " 原记录已不存在时仍可从回收站重建");
 
     // A storage quota/write error must not persist a partial deletion.
