@@ -29,6 +29,19 @@ function restoreRaw(storage, key, raw) {
   else storage.setItem(key, raw);
 }
 
+function synchronizeRestoredRecordStatus(record) {
+  const lines = Array.isArray(record.lines) ? record.lines : [];
+  if (!lines.length) return;
+  const allChecked = lines.every((line) => line.checkResult?.status === "checked");
+  if (!allChecked) {
+    if (record.status === "已核奖") record.status = "待核奖";
+    return;
+  }
+  const prizePending = lines.some((line) =>
+    Number(line.checkResult?.level) > 0 && line.checkResult?.prizeAmount === null);
+  record.status = prizePending ? "待核奖" : "已核奖";
+}
+
 function validRecycleItems(items) {
   return Array.isArray(items) && items.every((item) =>
     item && typeof item.id === "string" && item.id &&
@@ -154,12 +167,11 @@ export function restorePurchaseRecycleItem(storage, itemId) {
     if (existing) {
       const index = Math.max(0, Math.min(Number(recycleItem.originalLineIndex) || 0, existing.lines.length));
       existing.lines.splice(index, 0, restoredLine);
-      if (existing.status === "已核奖" && restoredLine.checkResult?.status !== "checked") {
-        existing.status = "待核奖";
-      }
+      synchronizeRestoredRecordStatus(existing);
     } else {
       const restoredRecord = clone(recycleItem.recordSnapshot);
       restoredRecord.lines = [restoredLine];
+      synchronizeRestoredRecordStatus(restoredRecord);
       active.value.push(restoredRecord);
     }
 
