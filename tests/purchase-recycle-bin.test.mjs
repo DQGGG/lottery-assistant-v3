@@ -209,3 +209,21 @@ test("删除最终提交失败时保留活动号码和回收站副本，恢复�
   assert.equal(record.lines.length, 2);
   assert.equal(record.lines.filter((line) => line.number === "01 02 03 04 05 06 + 07").length, 1);
 });
+
+
+test("恢复未核奖号码时将原已核奖记录调整为待核奖", () => {
+  const original = purchaseRecord();
+  original.lines[0] = { number: "01 02 03 04 05 06 + 07", multiplier: 1, amount: 2 };
+  const { storage } = seedStorage([original]);
+  movePurchaseLineToRecycleBin(storage, {
+    lottery: "ssq", recordId: "purchase-1", lineIndex: 0, idFactory: () => "recycle-pending",
+  });
+  const active = JSON.parse(storage.getItem(PURCHASE_STORAGE_KEY));
+  active[0].status = "已核奖";
+  storage.setItem(PURCHASE_STORAGE_KEY, JSON.stringify(active));
+  const result = restorePurchaseRecycleItem(storage, "recycle-pending");
+  assert.equal(result.ok, true);
+  const [record] = JSON.parse(storage.getItem(PURCHASE_STORAGE_KEY));
+  assert.equal(record.status, "待核奖");
+  assert.equal(record.lines.length, 2);
+});
