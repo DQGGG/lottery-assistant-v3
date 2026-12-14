@@ -3,10 +3,12 @@ const BACKUP_VERSION = 1;
 const MODEL_DB_NAME = "lottery-lab-models";
 const MODEL_STORE_NAME = "models";
 const MAX_BACKUP_BYTES = 100 * 1024 * 1024;
+const PURCHASE_RECYCLE_BIN_KEY = "lottery-assistant-v3-purchase-recycle-bin-v1";
 
 const STORAGE_KEYS = [
   "lottery-assistant-ticket-history-v1",
   "lottery-assistant-v3-purchase-center-v1",
+  PURCHASE_RECYCLE_BIN_KEY,
   "lottery-prediction-history-v1",
   "ssq-theme",
   "ssq-lstm-default",
@@ -56,6 +58,39 @@ export function encodeBackupValue(value) {
     return output;
   }
   return value;
+}
+
+
+export function mergePurchaseRecycleBinBackup(existingRaw, incomingRaw) {
+  let existing;
+  let incoming;
+  try {
+    existing = JSON.parse(existingRaw);
+    incoming = JSON.parse(incomingRaw);
+  } catch {
+    throw new Error("回收站备份数据格式损坏，未导入任何数据。");
+  }
+  if (!Array.isArray(existing) || !Array.isArray(incoming)) {
+    throw new Error("回收站数据结构无效，未导入任何数据。");
+  }
+  const merged = [...existing];
+  const ids = new Set();
+  for (const item of existing) {
+    if (!item || typeof item.id !== "string" || !item.id) {
+      throw new Error("本机回收站存在无效记录，已停止合并以保护数据。");
+    }
+    ids.add(item.id);
+  }
+  for (const item of incoming) {
+    if (!item || typeof item.id !== "string" || !item.id) {
+      throw new Error("备份回收站存在无效记录，未导入任何数据。");
+    }
+    if (!ids.has(item.id)) {
+      ids.add(item.id);
+      merged.push(item);
+    }
+  }
+  return JSON.stringify(merged);
 }
 
 export function decodeBackupValue(value) {
@@ -260,13 +295,35 @@ export async function importAppDataBackup(file) {
   const incomingModels = decodeBackupValue(backup.models);
   if (!Array.isArray(incomingModels)) throw new Error("备份中的模型数据无法读取。");
 
-  // Safe, non-destructive import: never replace a key/model already present on this device.
+  // Existing device records are never replaced. The recycle bin is the
+  // only additive exception: backup entries are merged by unique recycle ID.
   let importedStorage = 0;
   let skippedStorage = 0;
   const insertedKeys = [];
+  const updatedKeys = [];
+  const rollbackLocalStorage = () => {
+    for (const key of insertedKeys) {
+      try { localStorage.removeItem(key); } catch (_) {}
+    }
+    for (const { key, raw } of updatedKeys) {
+      try { localStorage.setItem(key, raw); } catch (_) {}
+    }
+  };
   try {
     for (const [key, raw] of Object.entries(incomingStorage)) {
-      if (localStorage.getItem(key) !== null) {
+      const existingRaw = localStorage.getItem(key);
+      if (key === PURCHASE_RECYCLE_BIN_KEY && existingRaw !== null) {
+        const mergedRaw = mergePurchaseRecycleBinBackup(existingRaw, raw);
+        if (mergedRaw === existingRaw) {
+          skippedStorage += 1;
+          continue;
+        }
+        localStorage.setItem(key, mergedRaw);
+        updatedKeys.push({ key, raw: existingRaw });
+        importedStorage += 1;
+        continue;
+      }
+      if (existingRaw !== null) {
         skippedStorage += 1;
         continue;
       }
@@ -275,8 +332,8 @@ export async function importAppDataBackup(file) {
       importedStorage += 1;
     }
   } catch (error) {
-    for (const key of insertedKeys) localStorage.removeItem(key);
-    throw new Error(`本机存储空间不足，已撤销本次新增记录：${error.message}`);
+    rollbackLocalStorage();
+    throw new Error("本机存储空间不足或回收站数据异常，已撤销本次导入：" + error.message);
   }
 
   let importedModels = 0;
@@ -312,7 +369,7 @@ export async function importAppDataBackup(file) {
     }
   } catch (error) {
     // Roll back newly inserted localStorage keys if the model transaction fails.
-    for (const key of insertedKeys) localStorage.removeItem(key);
+    rollbackLocalStorage();
     throw error;
   }
 
