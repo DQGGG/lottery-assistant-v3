@@ -18,10 +18,13 @@ import { pad2 } from "./utils.js";
  * @param draws         全部历史 draws（用来 settle）
  * @returns             { refresh, summary } 暴露刷新方法
  */
-export function renderTrackerPanel(containerEl, lottery, draws) {
+export function renderTrackerPanel(containerEl, lottery, initialDraws) {
   if (!containerEl) return null;
+  let draws = initialDraws;
 
-  function update() {
+  function update(nextDraws) {
+    // 刷新时允许调用方传入最新开奖数据；不传参时沿用当前数据。
+    if (Array.isArray(nextDraws)) draws = nextDraws;
     // 1. 先用最新 draws settle 一遍
     predictionHistory.settle(draws, lottery);
     const baselines = lottery === "ssq"
