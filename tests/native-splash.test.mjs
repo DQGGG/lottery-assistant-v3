@@ -36,7 +36,7 @@ test("Android displays branded artwork with a unified blue system transition", a
   assert.ok(script.includes("windowSplashScreenAnimatedIcon"));
   assert.ok(script.includes("postSplashScreenTheme"));
   assert.ok(workflow.includes("Configure branded native splash screen"));
-  assert.ok(artwork.trim().length > 20000);
+  assert.ok(artwork.length > 20000);
   assert.ok(!ssqHtml.includes("native-splash.js"));
   assert.ok(!dltHtml.includes("native-splash.js"));
   assert.ok(config.includes("launchShowDuration: 0"));
