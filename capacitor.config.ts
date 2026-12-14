@@ -8,16 +8,6 @@ const config: CapacitorConfig = {
   plugins: {
     CapacitorHttp: { enabled: true },
     CapacitorCookies: { enabled: true },
-    SplashScreen: {
-      launchShowDuration: 0,
-      launchAutoHide: true,
-      backgroundColor: '#0757D8',
-      androidSplashResourceName: 'splash',
-      androidScaleType: 'CENTER_INSIDE',
-      showSpinner: false,
-      splashFullScreen: true,
-      splashImmersive: true,
-    },
   },
 };
 
