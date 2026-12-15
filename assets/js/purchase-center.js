@@ -4,6 +4,7 @@ import { classifyHit as classifySsqHit } from "./ssq-prize.js";
 import { classifyHit as classifyDltHit } from "./dlt-prize.js";
 import { CHECK_BANNER_KEY, readPurchaseCheckNotice, savePurchaseCheckNotice, acknowledgePurchaseCheckNotice } from "./purchase-check-banner.js";
 import { readPurchaseRecycleBin, movePurchaseLineToRecycleBin, restorePurchaseRecycleItem, permanentlyDeletePurchaseRecycleItem } from "./purchase-recycle-bin.js";
+import { checkPendingPurchaseRecords } from "./purchase-check-batch.js";
 
 const STORAGE_KEY = "lottery-assistant-v3-purchase-center-v1";
 
@@ -230,6 +231,16 @@ function setupPurchaseCenter(lottery) {
   const recycleList = root.querySelector("#purchaseRecycleBinList");
   let recycleOpen = false;
   let activeFilter = "全部记录";
+  const drawRequestsByIssue = new Map();
+
+  function getVerifiedDrawForIssue(issue) {
+    const key = String(issue);
+    if (!drawRequestsByIssue.has(key)) {
+      const request = fetchVerifiedDraw(lottery, key).finally(() => drawRequestsByIssue.delete(key));
+      drawRequestsByIssue.set(key, request);
+    }
+    return drawRequestsByIssue.get(key);
+  }
 
   function currentRecords() {
     const stored = readRecords();
@@ -326,7 +337,7 @@ function setupPurchaseCenter(lottery) {
     form.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  async function checkRecord(recordId) {
+  async function checkRecord(recordId, suppliedDraw = undefined) {
     const records = readRecords();
     if (!Array.isArray(records)) {
       checkNotice.textContent = "购买记录读取失败，已停止核奖。";
@@ -337,12 +348,14 @@ function setupPurchaseCenter(lottery) {
       checkNotice.textContent = "找不到这条购买记录。";
       return;
     }
-    let draw;
-    try {
-      draw = await fetchVerifiedDraw(lottery, record.issue);
-    } catch (error) {
-      checkNotice.textContent = `开奖数据源暂时无法获取：${error.message || "网络或接口异常"}。本次未修改核奖结果。`;
-      return;
+    let draw = suppliedDraw;
+    if (draw === undefined) {
+      try {
+        draw = await getVerifiedDrawForIssue(record.issue);
+      } catch (error) {
+        checkNotice.textContent = `开奖数据源暂时无法获取：${error.message || "网络或接口异常"}。本次未修改核奖结果。`;
+        return;
+      }
     }
     if (!draw) {
       checkNotice.textContent = `${lottery === "ssq" ? "双色球" : "大乐透"}第 ${record.issue} 期尚未查到开奖数据；当前状态“${record.status || "待开奖"}”和已有核奖结果均已保留。`;
@@ -777,15 +790,22 @@ function setupPurchaseCenter(lottery) {
   addEntryLine();
   render();
 
-  // On app/page open, quietly re-check only local records awaiting a draw or official prize details.
+  // On app/page open, fetch each pending issue once and reuse the verified draw
+  // for every purchase record attached to that issue. Failed issues retain all
+  // previous results while other issues continue to be checked.
   void (async () => {
     const pending = readRecords();
     if (!Array.isArray(pending)) return;
-    const ids = pending
-      .filter((record) => record.lottery === lottery && ["待开奖", "待核奖"].includes(record.status))
-      .map((record) => record.id);
-    for (const id of ids) await checkRecord(id);
-    if (ids.length) render();
+    const result = await checkPendingPurchaseRecords(
+      pending,
+      lottery,
+      getVerifiedDrawForIssue,
+      checkRecord,
+      ({ issue, error }) => {
+        checkNotice.textContent = `第 ${issue} 期自动核奖暂时无法完成：${error?.message || "网络或接口异常"}。原核奖结果已保留。`;
+      },
+    );
+    if (result.recordsChecked || result.failedIssues) render();
   })();
 }
 
