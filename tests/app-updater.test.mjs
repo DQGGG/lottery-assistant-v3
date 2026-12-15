@@ -6,11 +6,9 @@ const source = await readFile(new URL("../assets/js/app-updater.js", import.meta
 
 test("update checker does not show a dialog when the installed version is current", () => {
   const branch = source.indexOf("if (compareVersions(release.version, current) <= 0)");
-  const nextDialog = source.indexOf("showDialog();", branch);
   const nextUpdateAssignment = source.indexOf("pendingRelease = release;", branch);
   assert.notEqual(branch, -1);
-  assert.notEqual(nextDialog, -1);
-  assert.ok(nextUpdateAssignment > nextDialog);
+  assert.ok(nextUpdateAssignment > branch);
   const noUpdateBranch = source.slice(branch, nextUpdateAssignment);
   assert.match(noUpdateBranch, /showLatestFeedback\(\)/);
   assert.doesNotMatch(noUpdateBranch, /showDialog\(\)/);
