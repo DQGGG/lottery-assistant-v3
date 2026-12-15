@@ -91,6 +91,7 @@ export function settle(draws, lottery) {
   for (const rec of arr) {
     if (rec.settled || rec.lottery !== lottery) continue;
     let real = null;
+    let resolvedTargetIssue = null;
     if (rec.sourceIssue != null) {
       // Anchor new records to the actual next row in the chronological draw
       // sequence. If the anchor exists but has no successor yet, do not guess.
@@ -98,7 +99,7 @@ export function settle(draws, lottery) {
       if (sourceIndex !== undefined) {
         if (sourceIndex + 1 < draws.length) {
           real = draws[sourceIndex + 1];
-          rec.targetIssue = String(real.issue);
+          resolvedTargetIssue = String(real.issue);
         }
       } else {
         // Older records whose anchor has fallen outside the retained draw
@@ -124,6 +125,7 @@ export function settle(draws, lottery) {
     if (!validNumbers(realReds, expectedReds, maxRed)
       || !validNumbers(realBlue, expectedBlues, maxBlue)) continue;
 
+    if (resolvedTargetIssue !== null) rec.targetIssue = resolvedTargetIssue;
     rec.realReds = [...realReds];
     rec.realBlue = [...realBlue];
     rec.redHit = (Array.isArray(rec.topReds) ? rec.topReds : []).filter((n) => realReds.includes(n)).length;
