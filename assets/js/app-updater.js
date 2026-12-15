@@ -2,7 +2,6 @@
   "use strict";
 
   const RELEASE_API = "https://api.github.com/repos/DQGGG/lottery-assistant-v3/releases/latest";
-  const RELEASE_PAGE = "https://github.com/DQGGG/lottery-assistant-v3/releases";
   const button = document.getElementById("btnCheckUpdate");
   if (!button) return;
 
@@ -10,13 +9,14 @@
   let busy = false;
   let pollTimer = null;
   let pendingRelease = null;
+  let buttonFeedbackTimer = null;
 
   function getPlugin() {
     return window.Capacitor?.Plugins?.AppUpdater || null;
   }
 
   function parseVersion(value) {
-    const match = String(value || "").match(/^v?(\d+)\.(\d+)\.(\d+)/i);
+    const match = String(value || "").match(/^v?(\\d+)\\.(\\d+)\\.(\\d+)/i);
     return match ? match.slice(1).map(Number) : null;
   }
 
@@ -38,8 +38,8 @@
       <div class="app-update-panel">
         <div class="app-update-heading">
           <div>
-            <div class="app-update-kicker">LOTTERY ASSISTANT</div>
-            <h2>检查更新</h2>
+            <div class="app-update-kicker">彩票助手 · 版本更新</div>
+            <h2>发现新版本</h2>
           </div>
           <button type="button" class="app-update-close" aria-label="关闭">×</button>
         </div>
@@ -48,7 +48,7 @@
         <div class="app-update-notes"></div>
         <div class="app-update-progress" hidden><div class="app-update-progress-fill"></div></div>
         <div class="app-update-actions">
-          <button type="button" class="app-update-secondary">关闭</button>
+          <button type="button" class="app-update-secondary">稍后更新</button>
           <button type="button" class="app-update-primary" hidden></button>
         </div>
       </div>`;
@@ -69,35 +69,35 @@
   }
 
   function setStatus(message) {
-    showDialog().querySelector(".app-update-status").textContent = message;
+    ensureDialog().querySelector(".app-update-status").textContent = message;
   }
 
   function setPrimary(label, handler) {
-    const action = showDialog().querySelector(".app-update-primary");
+    const action = ensureDialog().querySelector(".app-update-primary");
     action.textContent = label;
     action.hidden = false;
     action.onclick = handler;
   }
 
   function clearPrimary() {
-    const action = showDialog().querySelector(".app-update-primary");
+    const action = ensureDialog().querySelector(".app-update-primary");
     action.hidden = true;
     action.onclick = null;
   }
 
   function setProgress(percent) {
-    const wrap = showDialog().querySelector(".app-update-progress");
+    const wrap = ensureDialog().querySelector(".app-update-progress");
     const fill = wrap.querySelector(".app-update-progress-fill");
     wrap.hidden = false;
     fill.style.width = Math.max(0, Math.min(100, percent || 0)) + "%";
   }
 
   function clearProgress() {
-    showDialog().querySelector(".app-update-progress").hidden = true;
+    ensureDialog().querySelector(".app-update-progress").hidden = true;
   }
 
   function showVersions(current, latest) {
-    const target = showDialog().querySelector(".app-update-versions");
+    const target = ensureDialog().querySelector(".app-update-versions");
     target.replaceChildren();
     for (const [label, value] of [["当前版本", current], ["最新版本", latest]]) {
       const row = document.createElement("div");
@@ -111,13 +111,40 @@
     }
   }
 
-  function showNotes(notes, isReleaseNotes = true) {
-    const target = showDialog().querySelector(".app-update-notes");
-    if (!isReleaseNotes) {
-      target.textContent = notes || "";
-      return;
+  function formatReleaseNotes(version, body) {
+    // 已发布版本使用经过核对的中文说明，避免把 GitHub 自动生成的英文提交信息展示给用户。
+    const knownNotes = {
+      "3.0.51": [
+        "一、购买中心自动核奖优化",
+        "• 按彩种和期号批量处理待核奖记录，同一期只获取并复用一次已验证的开奖数据，减少重复请求。",
+        "• 某一期数据源暂时不可用时，不会中断其他期号的核奖；失败记录保持原样，不会被误改。",
+        "",
+        "二、LSTM 预测记录与结算优化",
+        "• 按真实开奖历史顺序匹配预测后的下一期，兼容跨年、期号变化及旧版本历史记录。",
+        "• 增加开奖号码完整性校验，避免异常或不完整的开奖数据造成错误结算。",
+        "• 本地记录保存失败时，不再虚报结算成功。",
+        "",
+        "三、稳定性验证",
+        "• 使用双色球、大乐透完整历史数据进行期号衔接和结算验证，并补充自动化回归测试。",
+        "• 未更改 LSTM 选号算法及原有号码生成方式。"
+      ].join("\\n")
+    };
+    if (knownNotes[version]) return knownNotes[version];
+
+    const source = String(body || "").trim();
+    const chineseLines = source
+      .split(/\\r?\\n/)
+      .map((line) => line.replace(/^\\s*[-*+]\\s*/, "• ").trim())
+      .filter((line) => line && !/^#+\\s*(what'?s changed|full changelog)/i.test(line)
+        && !/github\\.com\\/.+\\/(pull|compare)\\//i.test(line)
+        && /[\\u3400-\\u9fff]/.test(line));
+    if (chineseLines.length) {
+      return ["本次更新内容", ...chineseLines].join("\\n");
     }
-    target.textContent = notes ? "本次更新内容\n" + notes.slice(0, 1800) : "本次更新内容\n本次更新包含功能改进与问题修复，详细内容暂未提供。";
+    return [
+      "本次版本包含功能优化与稳定性改进。",
+      "详细中文更新说明将在后续版本发布时同步完善。"
+    ].join("\\n");
   }
 
   async function fetchLatestRelease() {
@@ -132,41 +159,57 @@
     if (!parseVersion(version)) throw new Error("正式版版本号格式无效");
     const expectedName = "lottery-assistant-" + version + ".apk";
     const asset = (release.assets || []).find((item) => item.name === expectedName && item.browser_download_url);
-    return { version, notes: release.body || "", asset, page: release.html_url || RELEASE_PAGE };
+    return { version, notes: formatReleaseNotes(version, release.body), asset };
+  }
+
+  function showLatestFeedback() {
+    if (buttonFeedbackTimer) clearTimeout(buttonFeedbackTimer);
+    button.textContent = "已是最新版本";
+    buttonFeedbackTimer = setTimeout(() => {
+      button.textContent = "检查更新";
+      buttonFeedbackTimer = null;
+    }, 2200);
   }
 
   async function checkForUpdate() {
     const plugin = getPlugin();
     if (!plugin) {
-      setStatus("当前环境不支持应用内安装。请在彩票助手原生 Android App 中使用此功能。");
-      setPrimary("打开正式版下载页", () => window.open(RELEASE_PAGE, "_blank", "noopener"));
+      showDialog();
+      setStatus("当前环境不支持应用内安装，请在彩票助手原生 Android App 中检查更新。");
+      clearPrimary();
       return;
     }
 
-    setStatus("正在读取当前版本并查询正式版…");
-    clearPrimary();
-    clearProgress();
     const [app, release] = await Promise.all([plugin.getAppInfo(), fetchLatestRelease()]);
     const current = app.versionName || "未知";
-    showVersions(current, release.version);
-    pendingRelease = release;
 
+    // 没有更新时只在按钮上短暂显示结果，不创建或打开弹窗。
     if (compareVersions(release.version, current) <= 0) {
-      setStatus("当前已是最新版本，无需更新。");
-      showNotes("你安装的版本已经是正式版最新版本。", false);
+      if (dialog?.open) dialog.close();
+      showLatestFeedback();
       return;
     }
+
+    pendingRelease = release;
+    showDialog();
+    showVersions(current, release.version);
+    clearPrimary();
+    clearProgress();
 
     if (!release.asset) {
-      setStatus("发现新版本，但发布页暂未找到对应 APK 文件。");
+      setStatus("发现新版本，但暂未获取到对应的安装包。请稍后再试。");
       showNotes(release.notes);
-      setPrimary("查看正式版发布页", () => window.open(release.page, "_blank", "noopener"));
       return;
     }
 
-    setStatus("发现新版本，可以下载并安装。");
+    setStatus("发现新版本，更新详情如下。");
     showNotes(release.notes);
     setPrimary("下载并安装", startDownload);
+  }
+
+  function showNotes(notes) {
+    const target = ensureDialog().querySelector(".app-update-notes");
+    target.textContent = "本次更新内容\\n" + (notes || "本次更新包含功能改进与问题修复。");
   }
 
   async function handlePrimaryAction() {
@@ -262,12 +305,14 @@
     try {
       await checkForUpdate();
     } catch (error) {
+      showDialog();
       setStatus("检查更新失败：" + (error?.message || error));
+      clearPrimary();
       setPrimary("重试检查", checkForUpdate);
     } finally {
       busy = false;
       button.disabled = false;
-      button.textContent = "检查更新";
+      if (button.textContent === "检查中…") button.textContent = "检查更新";
     }
   });
 })();
