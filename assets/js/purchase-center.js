@@ -799,7 +799,7 @@ function setupPurchaseCenter(lottery) {
     const result = await checkPendingPurchaseRecords(
       pending,
       lottery,
-      getVerifiedDrawForIssue,
+      (_requestedLottery, issue) => getVerifiedDrawForIssue(issue),
       checkRecord,
       ({ issue, error }) => {
         checkNotice.textContent = `第 ${issue} 期自动核奖暂时无法完成：${error?.message || "网络或接口异常"}。原核奖结果已保留。`;
