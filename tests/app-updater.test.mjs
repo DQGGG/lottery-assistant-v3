@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("../assets/js/app-updater.js", import.meta.url), "utf8");
+
+test("update checker does not show a dialog when the installed version is current", () => {
+  const branch = source.indexOf("if (compareVersions(release.version, current) <= 0)");
+  const nextUpdateAssignment = source.indexOf("pendingRelease = release;", branch);
+  assert.notEqual(branch, -1);
+  assert.ok(nextUpdateAssignment > branch);
+  const noUpdateBranch = source.slice(branch, nextUpdateAssignment);
+  assert.match(noUpdateBranch, /showLatestFeedback\(\)/);
+  assert.doesNotMatch(noUpdateBranch, /showDialog\(\)/);
+});
+
+test("new version details are shown in Chinese without a repository or release-page link", () => {
+  assert.match(source, /一、购买中心自动核奖优化/);
+  assert.match(source, /二、LSTM 预测记录与结算优化/);
+  assert.match(source, /三、稳定性验证/);
+  assert.doesNotMatch(source, /github\.com\/DQGGG\/lottery-assistant-v3/);
+  assert.doesNotMatch(source, /window\.open\(/);
+  assert.doesNotMatch(source, /打开正式版下载页|查看正式版发布页/);
+});
+
+test("the update dialog is opened automatically after a newer release is confirmed", () => {
+  const branch = source.indexOf("pendingRelease = release;");
+  const show = source.indexOf("showDialog();", branch);
+  const versions = source.indexOf("showVersions(current, release.version);", branch);
+  assert.ok(branch >= 0 && show > branch && versions > show);
+  assert.match(source, /setPrimary\("下载并安装", startDownload\)/);
+});
