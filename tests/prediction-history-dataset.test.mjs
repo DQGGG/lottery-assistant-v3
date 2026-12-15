@@ -49,7 +49,8 @@ test("full historical SSQ dataset: validate sequence and next-draw settlement", 
   assert.equal(records.length, 3);
   for (const record of records) {
     assert.equal(record.settled, true);
-    assert.equal(record.targetIssue, String(record.realReds ? draws.find((d) => String(d.issue) === record.targetIssue)?.issue : ""));
+    const sourceIndex = draws.findIndex((draw) => String(draw.issue) === record.sourceIssue);
+    assert.equal(record.targetIssue, String(draws[sourceIndex + 1].issue));
     assert.equal(record.redHit, 6);
     assert.equal(record.blueHit, 1);
   }
