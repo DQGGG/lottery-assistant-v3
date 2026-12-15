@@ -75,42 +75,67 @@ export function record(entry) {
  */
 export function settle(draws, lottery) {
   if (!draws || draws.length === 0) return 0;
+  // Build both lookups once. This avoids a full draws.findIndex scan for
+  // every prediction when the local prediction history grows over time.
   const drawByIssue = new Map();
-  for (const d of draws) drawByIssue.set(String(d.issue), d);
+  const drawIndexByIssue = new Map();
+  draws.forEach((draw, index) => {
+    const issue = String(draw?.issue ?? "");
+    if (!issue) return;
+    drawByIssue.set(issue, draw);
+    drawIndexByIssue.set(issue, index);
+  });
 
   const arr = load();
   let updated = 0;
   for (const rec of arr) {
-    if (rec.settled) continue;
-    if (rec.lottery !== lottery) continue;
+    if (rec.settled || rec.lottery !== lottery) continue;
     let real = null;
+    let resolvedTargetIssue = null;
     if (rec.sourceIssue != null) {
-      // 新记录以预测时最后一期为锚点，避免跨年或期号跳号时误结算到别期。
-      const sourceIndex = draws.findIndex((d) => String(d.issue) === String(rec.sourceIssue));
-      if (sourceIndex >= 0) {
+      // Anchor new records to the actual next row in the chronological draw
+      // sequence. If the anchor exists but has no successor yet, do not guess.
+      const sourceIndex = drawIndexByIssue.get(String(rec.sourceIssue));
+      if (sourceIndex !== undefined) {
         if (sourceIndex + 1 < draws.length) {
           real = draws[sourceIndex + 1];
-          rec.targetIssue = String(real.issue);
+          resolvedTargetIssue = String(real.issue);
         }
       } else {
-        // 若历史数据窗口中已不含锚点，则退回目标期号匹配。
+        // Older records whose anchor has fallen outside the retained draw
+        // window may still settle by their exact recorded target issue.
         real = drawByIssue.get(String(rec.targetIssue));
       }
     } else {
-      // 旧版本记录没有 sourceIssue，继续使用原有精确期号匹配。
+      // Backward compatibility for records created before sourceIssue existed.
       real = drawByIssue.get(String(rec.targetIssue));
     }
     if (!real) continue;
+
     const realReds = lottery === "ssq" ? real.reds : real.front;
     const realBlue = lottery === "ssq" ? [real.blue] : real.back;
-    rec.realReds = realReds;
-    rec.realBlue = realBlue;
-    rec.redHit = (rec.topReds || []).filter((n) => realReds.includes(n)).length;
-    rec.blueHit = (rec.topBlue || []).filter((n) => realBlue.includes(n)).length;
+    const expectedReds = lottery === "ssq" ? 6 : 5;
+    const expectedBlues = lottery === "ssq" ? 1 : 2;
+    const maxRed = lottery === "ssq" ? 33 : 35;
+    const maxBlue = lottery === "ssq" ? 16 : 12;
+    const validNumbers = (values, count, max) => Array.isArray(values)
+      && values.length === count
+      && new Set(values).size === count
+      && values.every((number) => Number.isInteger(number) && number >= 1 && number <= max);
+    if (!validNumbers(realReds, expectedReds, maxRed)
+      || !validNumbers(realBlue, expectedBlues, maxBlue)) continue;
+
+    if (resolvedTargetIssue !== null) rec.targetIssue = resolvedTargetIssue;
+    rec.realReds = [...realReds];
+    rec.realBlue = [...realBlue];
+    rec.redHit = (Array.isArray(rec.topReds) ? rec.topReds : []).filter((n) => realReds.includes(n)).length;
+    rec.blueHit = (Array.isArray(rec.topBlue) ? rec.topBlue : []).filter((n) => realBlue.includes(n)).length;
     rec.settled = true;
     updated++;
   }
-  if (updated > 0) save(arr);
+  // Never report a successful settlement if the updated records could not be
+  // persisted to local storage.
+  if (updated > 0 && !save(arr)) return 0;
   return updated;
 }
 
