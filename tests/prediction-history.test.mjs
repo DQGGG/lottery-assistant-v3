@@ -124,3 +124,69 @@ test("clear: 按彩种清", () => {
   assert.equal(ph.list("ssq").length, 0);
   assert.equal(ph.list("dlt").length, 1);
 });
+
+
+test("settle: source anchor 已超出数据窗口时仅按精确目标期号兼容结算", () => {
+  ph.record({
+    lottery: "dlt",
+    sourceIssue: "26001",
+    targetIssue: "26142",
+    modelType: "legacy-window",
+    topReds: [1, 2, 3, 4, 5],
+    topBlue: [6, 7],
+    K: { reds: 5, blue: 2 },
+  });
+  const updated = ph.settle([
+    { issue: "26141", front: [1, 2, 3, 4, 5], back: [6, 7] },
+    { issue: "26142", front: [1, 2, 3, 4, 5], back: [6, 7] },
+  ], "dlt");
+  assert.equal(updated, 1);
+  const record = ph.list("dlt")[0];
+  assert.equal(record.targetIssue, "26142");
+  assert.equal(record.settled, true);
+  assert.equal(record.redHit, 5);
+  assert.equal(record.blueHit, 2);
+});
+
+test("settle: malformed draw rows are ignored without corrupting prediction records", () => {
+  ph.record({
+    lottery: "ssq",
+    targetIssue: "2026143",
+    modelType: "test",
+    topReds: [1, 2, 3, 4, 5, 6],
+    topBlue: [7],
+    K: { reds: 6, blue: 1 },
+  });
+  const updated = ph.settle([
+    { issue: "2026143", reds: [1, 2, 3, 4, 5, 5], blue: 7 },
+  ], "ssq");
+  assert.equal(updated, 0);
+  assert.equal(ph.list("ssq")[0].settled, false);
+});
+
+test("settle: repeated reconciliation is idempotent for SSQ and DLT", () => {
+  ph.record({
+    lottery: "ssq", sourceIssue: "2026142", targetIssue: "2026143",
+    modelType: "test", topReds: [1, 2, 3, 4, 5, 6], topBlue: [7],
+    K: { reds: 6, blue: 1 },
+  });
+  ph.record({
+    lottery: "dlt", sourceIssue: "26142", targetIssue: "26143",
+    modelType: "test", topReds: [1, 2, 3, 4, 5], topBlue: [6, 7],
+    K: { reds: 5, blue: 2 },
+  });
+  const ssqDraws = [
+    { issue: "2026142", reds: [1, 2, 3, 17, 19, 23], blue: 7 },
+    { issue: "2026143", reds: [1, 2, 3, 17, 19, 23], blue: 7 },
+  ];
+  const dltDraws = [
+    { issue: "26142", front: [1, 2, 3, 17, 19], back: [6, 7] },
+    { issue: "26143", front: [1, 2, 3, 17, 19], back: [6, 7] },
+  ];
+  assert.equal(ph.settle(ssqDraws, "ssq"), 1);
+  assert.equal(ph.settle(dltDraws, "dlt"), 1);
+  assert.equal(ph.settle(ssqDraws, "ssq"), 0);
+  assert.equal(ph.settle(dltDraws, "dlt"), 0);
+  assert.equal(ph.list("ssq")[0].settled, true);
+  assert.equal(ph.list("dlt")[0].settled, true);
+});
