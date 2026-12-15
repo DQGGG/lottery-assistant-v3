@@ -16,7 +16,7 @@
   }
 
   function parseVersion(value) {
-    const match = String(value || "").match(/^v?(\\d+)\\.(\\d+)\\.(\\d+)/i);
+    const match = String(value || "").match(/^v?(\d+)\.(\d+)\.(\d+)/i);
     return match ? match.slice(1).map(Number) : null;
   }
 
@@ -127,24 +127,24 @@
         "三、稳定性验证",
         "• 使用双色球、大乐透完整历史数据进行期号衔接和结算验证，并补充自动化回归测试。",
         "• 未更改 LSTM 选号算法及原有号码生成方式。"
-      ].join("\\n")
+      ].join("\n")
     };
     if (knownNotes[version]) return knownNotes[version];
 
     const source = String(body || "").trim();
     const chineseLines = source
-      .split(/\\r?\\n/)
-      .map((line) => line.replace(/^\\s*[-*+]\\s*/, "• ").trim())
-      .filter((line) => line && !/^#+\\s*(what'?s changed|full changelog)/i.test(line)
-        && !/github\\.com\\/.+\\/(pull|compare)\\//i.test(line)
-        && /[\\u3400-\\u9fff]/.test(line));
+      .split(/\r?\n/)
+      .map((line) => line.replace(/^\s*[-*+]\s*/, "• ").trim())
+      .filter((line) => line && !/^#+\s*(what'?s changed|full changelog)/i.test(line)
+        && !/github\.com\/.+\/(pull|compare)\//i.test(line)
+        && /[\u3400-\u9fff]/.test(line));
     if (chineseLines.length) {
-      return ["本次更新内容", ...chineseLines].join("\\n");
+      return ["本次更新内容", ...chineseLines].join("\n");
     }
     return [
       "本次版本包含功能优化与稳定性改进。",
       "详细中文更新说明将在后续版本发布时同步完善。"
-    ].join("\\n");
+    ].join("\n");
   }
 
   async function fetchLatestRelease() {
@@ -209,7 +209,7 @@
 
   function showNotes(notes) {
     const target = ensureDialog().querySelector(".app-update-notes");
-    target.textContent = "本次更新内容\\n" + (notes || "本次更新包含功能改进与问题修复。");
+    target.textContent = "本次更新内容\n" + (notes || "本次更新包含功能改进与问题修复。");
   }
 
   async function handlePrimaryAction() {
