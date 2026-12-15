@@ -190,3 +190,22 @@ test("settle: repeated reconciliation is idempotent for SSQ and DLT", () => {
   assert.equal(ph.list("ssq")[0].settled, true);
   assert.equal(ph.list("dlt")[0].settled, true);
 });
+
+
+test("settle: local persistence failure is not reported as a successful settlement", () => {
+  ph.record({
+    lottery: "ssq", targetIssue: "2026143", modelType: "test",
+    topReds: [1, 2, 3, 4, 5, 6], topBlue: [7],
+    K: { reds: 6, blue: 1 },
+  });
+  const originalSetItem = globalThis.localStorage.setItem;
+  globalThis.localStorage.setItem = () => { throw new Error("simulated storage failure"); };
+  try {
+    assert.equal(ph.settle([
+      { issue: "2026143", reds: [1, 2, 3, 4, 5, 6], blue: 7 },
+    ], "ssq"), 0);
+  } finally {
+    globalThis.localStorage.setItem = originalSetItem;
+  }
+  assert.equal(ph.list("ssq")[0].settled, false);
+});
