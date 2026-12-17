@@ -10,6 +10,7 @@ on:
       - "tools/prepare_capacitor.mjs"
       - "tools/configure_android_release.mjs"
       - "tools/configure_android_updater.mjs"
+      - "tools/configure_android_ticket_scanner.mjs"
       - "tools/configure_android_realtime_test.mjs"
       - "assets/js/realtime-draws.js"
       - "assets/js/main.js"
@@ -29,6 +30,7 @@ on:
       - "tools/prepare_capacitor.mjs"
       - "tools/configure_android_release.mjs"
       - "tools/configure_android_updater.mjs"
+      - "tools/configure_android_ticket_scanner.mjs"
       - "tools/configure_android_realtime_test.mjs"
       - "assets/js/realtime-draws.js"
       - "assets/js/main.js"
@@ -70,12 +72,20 @@ jobs:
         run: |
           npm test
           node --check assets/js/app-updater.js
+          node --check assets/js/purchase-center.js
       - name: Prepare local web assets
         run: npm run prepare:capacitor
       - name: Generate native Android project
         run: npx cap add android
       - name: Configure native in-app updater
         run: node tools/configure_android_updater.mjs
+      - name: Configure native ticket OCR scanner
+        run: |
+          node tools/configure_android_ticket_scanner.mjs
+          node tools/configure_android_ticket_scanner.mjs
+          grep -q "registerPlugin(TicketScannerPlugin.class)" android/app/src/main/java/com/dqggg/lotteryassistant/mobile/MainActivity.java
+          grep -q "text-recognition-chinese" android/app/build.gradle
+          test -f android/app/src/main/java/com/dqggg/lotteryassistant/mobile/TicketScannerPlugin.java
       - name: Isolate realtime test app from production
         run: node tools/configure_android_realtime_test.mjs
       - name: Set up Gradle dependency cache

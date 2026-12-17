@@ -674,6 +674,74 @@ function setupPurchaseCenter(lottery) {
 
   root.querySelector("#purchaseAddButton").addEventListener("click", () => showForm("手动录入"));
   root.querySelector("#purchaseEntityButton").addEventListener("click", () => showForm("实体彩票"));
+  const scanButton = root.querySelector("#purchaseScanButton");
+  const scanFile = root.querySelector("#purchaseScanFile");
+  const scanStatus = root.querySelector("#purchaseScanStatus");
+  const scanOcrText = root.querySelector("#purchaseScanOcrText");
+  scanButton?.addEventListener("click", () => {
+    if (!window.Capacitor?.Plugins?.TicketScanner) {
+      scanStatus.textContent = "当前环境未提供本地 OCR 扫描能力，请在正式 Android App 中使用扫描功能。";
+      return;
+    }
+    scanFile?.click();
+  });
+  scanFile?.addEventListener("change", async () => {
+    const file = scanFile.files?.[0];
+    if (!file) return;
+    scanStatus.textContent = "正在识别彩票，请稍候……";
+    scanButton.disabled = true;
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(new Error("读取照片失败"));
+        reader.readAsDataURL(file);
+      });
+      const image = String(dataUrl).split(",")[1] || "";
+      const decoded = await createImageBitmap(file);
+      const maxSide = 2000;
+      const scale = Math.min(1, maxSide / Math.max(decoded.width, decoded.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(decoded.width * scale));
+      canvas.height = Math.max(1, Math.round(decoded.height * scale));
+      canvas.getContext("2d").drawImage(decoded, 0, 0, canvas.width, canvas.height);
+      decoded.close?.();
+      const compressed = canvas.toDataURL("image/jpeg", 0.86).split(",")[1] || image;
+      const result = await window.Capacitor.Plugins.TicketScanner.recognize({ image: compressed });
+      const recognized = String(result?.text || "").trim();
+      if (!recognized) throw new Error("没有识别到清晰文字，请调整光线和拍摄角度后重试。");
+      scanOcrText.hidden = false;
+      scanOcrText.replaceChildren();
+      const title = element("strong", "", "扫描识别原文（请核对）");
+      const content = element("pre", "", recognized);
+      scanOcrText.append(title, content);
+      showForm("实体彩票扫描");
+      const issuePattern = lottery === "ssq" ? /(?:第\s*)?(20\d{5,6})(?:\s*期)?/ : /(?:第\s*)?(\d{5})(?:\s*期)?/;
+      const issueText = recognized.match(issuePattern)?.[1] || "";
+      const issueInput = root.querySelector("#purchaseIssue");
+      if (issueText && issueInput) issueInput.value = issueText;
+      const numberInput = lineList.querySelector("[data-number]");
+      if (numberInput) {
+        const rows = recognized.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+        let candidate = null;
+        for (let index = 0; index < rows.length && !candidate; index += 1) {
+          const direct = parseTicketCandidates(lottery, rows[index]);
+          if (direct.status === "ok" && direct.candidates.length === 1) candidate = direct.candidates[0];
+          if (!candidate && rows[index + 1]) {
+            const paired = parseTicketCandidates(lottery, rows[index] + " + " + rows[index + 1]);
+            if (paired.status === "ok" && paired.candidates.length === 1) candidate = paired.candidates[0];
+          }
+        }
+        if (candidate) numberInput.value = candidate.value;
+      }
+      scanStatus.textContent = "识别完成。请核对期号和号码，并补充或确认倍数、实际金额后再保存。";
+    } catch (error) {
+      scanStatus.textContent = "扫描识别失败：" + (error?.message || "请重试或改用手动录入。");
+    } finally {
+      scanButton.disabled = false;
+      scanFile.value = "";
+    }
+  });
   root.querySelector("#purchaseCancelButton").addEventListener("click", () => {
     form.hidden = true;
     notice.textContent = "";
