@@ -12,9 +12,9 @@ export function parseSsqPrintedTicket(rawText) {
   const candidates = [];
   for (const line of rows) {
     // Only read the number row; count text in parentheses is intentionally ignored.
-    const match = line.match(/^[A-Z]\\.?\\s*(.*?)\\s*-\\s*(\\d{1,2})(?:\\s*\\(\\s*\\d+\\s*\\))?\\s*$/i);
+    const match = line.match(/^[A-Z]\.?\s*(.*?)\s*-\s*(\d{1,2})(?:\s*\(\s*\d+\s*\))?\s*$/i);
     if (!match) continue;
-    const front = match[1].match(/\\d{1,2}/g) || [];
+    const front = match[1].match(/\d{1,2}/g) || [];
     const parsed = parseTicketCandidates("ssq", front.join(" ") + " + " + match[2]);
     if (parsed.status === "ok" && parsed.candidates.length === 1) {
       candidates.push(parsed.candidates[0].value);
