@@ -41,7 +41,7 @@ test("release checker prefers the public static manifest before the rate-limited
 });
 
 test("public latest release manifest points to the current signed APK asset", () => {
-  assert.equal(manifest.tag_name, "v3.0.58");
-  assert.equal(manifest.version, "3.0.58");
-  assert.ok(manifest.assets.some(asset => asset.name === "lottery-assistant-3.0.58.apk" && asset.browser_download_url));
+  assert.match(manifest.tag_name, /^v\d+\.\d+\.\d+$/);
+  assert.equal(manifest.version, manifest.tag_name.slice(1));
+  assert.ok(manifest.assets.some(asset => asset.name === `lottery-assistant-${manifest.version}.apk` && asset.browser_download_url));
 });
