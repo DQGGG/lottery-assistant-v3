@@ -716,7 +716,7 @@ function setupPurchaseCenter(lottery) {
       const content = element("pre", "", recognized);
       scanOcrText.append(title, content);
       showForm("实体彩票扫描");
-      const issuePattern = lottery === "ssq" ? /(?:第\s*)?(20\d{5,6})(?:\s*期)?/ : /(?:第\s*)?(26\d{3})(?:\s*期)?/;
+      const issuePattern = lottery === "ssq" ? /(?:第\s*)?(20\d{5,6})(?:\s*期)?/ : /(?:第\s*)?(\d{5})(?:\s*期)?/;
       const issueText = recognized.match(issuePattern)?.[1] || "";
       const issueInput = root.querySelector("#purchaseIssue");
       if (issueText && issueInput) issueInput.value = issueText;
