@@ -76,7 +76,7 @@
     </script>
 
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'&gt;&lt;defs&gt;&lt;radialGradient id='r' cx='32%25' cy='28%25' r='80%25'&gt;&lt;stop offset='0' stop-color='%23ffb0b6'/&gt;&lt;stop offset='1' stop-color='%23ff3b3b'/&gt;&lt;/radialGradient&gt;&lt;radialGradient id='b' cx='32%25' cy='28%25' r='80%25'&gt;&lt;stop offset='0' stop-color='%2390cdff'/&gt;&lt;stop offset='1' stop-color='%233aa3ff'/&gt;&lt;/radialGradient&gt;&lt;/defs&gt;&lt;circle cx='11' cy='12' r='8' fill='url(%23r)'/&gt;&lt;circle cx='22' cy='21' r='7' fill='url(%23b)'/&gt;&lt;/svg&gt;" />
-    <link rel="stylesheet" href="./assets/styles.css?v=20" />
+    <link rel="stylesheet" href="./assets/styles.css?v=21" />
     <link rel="stylesheet" href="./assets/dlt-styles.css" />
   </head>
   <body data-lottery="dlt">
@@ -742,10 +742,24 @@
               </section>
             </div>
 
-            <div class="card">
-              <div class="card-title">实体票录入 <span class="card-num">manual</span></div>
-              <p class="fine muted">录入实体彩票号码、期号、倍数和实际金额。</p>
-              <button id="purchaseEntityButton" class="btn ghost" type="button">录入实体彩票</button>
+            <div class="card purchase-physical-card">
+              <div class="card-title">实体票录入 <span class="card-num">manual</span><span class="purchase-scan-tag">重点功能</span></div>
+              <p class="fine muted">支持扫描识别纸质彩票，或手动输入投注信息。</p>
+              <div class="purchase-physical-actions">
+                <div class="purchase-physical-option purchase-physical-option-primary">
+                  <div class="purchase-physical-option-title"><span class="purchase-physical-icon" aria-hidden="true">▣</span><strong>扫描实体彩票</strong></div>
+                  <p>打开摄像头拍摄，自动识别玩法、期号和投注号码</p>
+                  <button id="purchaseScanButton" class="btn primary" type="button">扫描彩票</button>
+                  <input id="purchaseScanFile" type="file" accept="image/*" capture="environment" hidden />
+                  <p id="purchaseScanStatus" class="purchase-scan-status" role="status" aria-live="polite"></p>
+                </div>
+                <div class="purchase-physical-option">
+                  <div class="purchase-physical-option-title"><span class="purchase-physical-icon" aria-hidden="true">⌨</span><strong>手动录入实体彩票</strong></div>
+                  <p>保留原来的号码、期号、倍数和金额录入方式</p>
+                  <button id="purchaseEntityButton" class="btn ghost" type="button">手动录入</button>
+                </div>
+              </div>
+              <div id="purchaseScanOcrText" class="purchase-scan-ocr" hidden></div>
             </div>
             <div class="card">
               <div class="card-title">核奖说明 <span class="card-num">official data</span></div>
@@ -1158,7 +1172,7 @@
     <!-- 兼容 file:// 直接打开：提供内置数据 (window.__DLT_DATA__) -->
     <script src="./data/dlt-draws.js" defer></script>
     <script src="./assets/js/confirm-dialog.js" defer></script>
-    <script type="module" src="./assets/js/dlt-main.js?v=46"></script>
+    <script type="module" src="./assets/js/dlt-main.js?v=47"></script>
     <script>
       // PWA: 仅在 https 或 localhost 注册（file:// 与受限源直接跳过）
       if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
