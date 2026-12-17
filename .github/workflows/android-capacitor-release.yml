@@ -68,7 +68,11 @@ jobs:
         run: npx cap add android
       - name: Configure native in-app updater
         run: node tools/configure_android_updater.mjs
-      - name: Configure native ticket OCR scanner\n        run: node tools/configure_android_ticket_scanner.mjs\n      - name: Set up Gradle dependency cache
+      - name: Configure native ticket OCR scanner
+        run: node tools/configure_android_ticket_scanner.mjs
+      - name: Configure native ticket OCR scanner
+        run: node tools/configure_android_ticket_scanner.mjs
+      - name: Set up Gradle dependency cache
         uses: gradle/actions/setup-gradle@v4
       - name: Validate release inputs and signing secrets
         shell: bash
