@@ -580,7 +580,7 @@ function setupPurchaseCenter(lottery) {
         }
         lineNode.append(numberDisplay);
         const lineTools = element("div", "purchase-record-line-tools");
-        let lineInfo = (Number(line.multiplier) || 1) + "倍 · " + money(line.amount) + (line.additional ? " · 追加投注" : "");
+        let lineInfo = record.scanOnly ? "实体票拍照核奖" : (Number(line.multiplier) || 1) + "倍 · " + money(line.amount) + (line.additional ? " · 追加投注" : "");
         if (line.checkResult) {
           const resultText = line.checkResult.status !== "checked"
             ? line.checkResult.message || "待核对"
@@ -616,7 +616,7 @@ function setupPurchaseCenter(lottery) {
       });
 
       const foot = element("div", "purchase-record-foot");
-      foot.append(element("span", "", "购买日期：" + (record.date || "未填写")));
+      foot.append(element("span", "", record.scanOnly ? "扫描日期：" + (record.date || "未填写") : "购买日期：" + (record.date || "未填写")));
       foot.append(element("span", "", "来源：" + (record.source || "手动录入")));
       if (record.sourceHistory) {
         foot.append(element("span", "", "关联选号批次：" + String(record.sourceHistory.batchId || "—")));
@@ -636,7 +636,7 @@ function setupPurchaseCenter(lottery) {
         foot.append(verifyLink);
       }
       if (record.checkedAt) foot.append(element("span", "", "核奖时间：" + new Date(record.checkedAt).toLocaleString()));
-      foot.append(element("strong", "", money(lines.reduce((sum, line) => sum + (Number(line.amount) || 0), 0))));
+      if (!record.scanOnly) foot.append(element("strong", "", money(lines.reduce((sum, line) => sum + (Number(line.amount) || 0), 0))));
       card.append(foot);
 
       const actions = element("div", "purchase-record-actions");
@@ -750,32 +750,50 @@ function setupPurchaseCenter(lottery) {
       );
       const parsed = parseSsqPrintedTicket(recognized);
       if (!parsed.ok) {
-        showForm("实体彩票扫描");
-        scanStatus.textContent = parsed.message + " 请重新拍摄或手动录入；未写入购买记录。";
+        scanStatus.textContent = parsed.message + " 未创建购买记录。";
         return;
       }
-      const issueInput = root.querySelector("#purchaseIssue");
-      const dateInput = root.querySelector("#purchaseDate");
-      if (!lineList.children.length) addEntryLine();
-      const row = lineList.querySelector(".purchase-entry-line");
-      const numberInput = row?.querySelector("[data-number]");
-      const multiplierInput = row?.querySelector("[data-multiplier]");
-      const amountInput = row?.querySelector("[data-amount]");
-      if (!issueInput || !dateInput || !numberInput || !multiplierInput || !amountInput) {
-        throw new Error("购买记录表单尚未准备好，未保存任何数据。");
+      const records = readRecords();
+      if (!Array.isArray(records)) {
+        throw new Error("本机购买记录读取失败，已停止保存以保护原数据。");
       }
-      showForm("实体彩票扫描");
-      issueInput.value = parsed.fields.issue;
-      dateInput.value = parsed.fields.purchaseDate || localDateValue();
-      numberInput.value = parsed.fields.number;
-      multiplierInput.value = String(parsed.fields.multiplier);
-      amountInput.value = String(parsed.fields.amount.toFixed(2));
-      scanStatus.textContent = "号码、期号、注数和金额已通过校验，正在自动保存到购买记录……";
-      form.requestSubmit();
-      if (!form.hidden) {
-        throw new Error(notice.textContent || "购买记录未能完成保存，请检查识别结果后重试。");
+      const recordId = "purchase-scan-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+      const scanRecord = {
+        id: recordId,
+        lottery: "ssq",
+        issue: parsed.fields.issue,
+        date: localDateValue(),
+        source: "实体票拍照核奖",
+        scanOnly: true,
+        status: "待核奖",
+        lines: [{ number: parsed.fields.number, multiplier: 1, amount: 0, additional: false }],
+        createdAt: new Date().toISOString(),
+      };
+      records.push(scanRecord);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (_) {
+        throw new Error("扫描核奖记录保存失败，请检查本机存储空间。");
       }
-      scanStatus.textContent = "双色球实体票已自动录入购买记录。";
+      scanStatus.textContent = "已识别号码和期号，正在查询双来源开奖数据……";
+      activeFilter = "全部记录";
+      root.querySelectorAll("[data-purchase-filter]").forEach((button) => {
+        const active = button.dataset.purchaseFilter === activeFilter;
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      render();
+      await checkRecord(recordId);
+      render();
+      const saved = readRecords()?.find((item) => item.id === recordId);
+      const checkResult = saved?.lines?.[0]?.checkResult;
+      if (checkResult?.status === "checked") {
+        scanStatus.textContent = checkResult.level > 0
+          ? "核奖完成：发现中奖结果，详情已保存到购买记录。"
+          : "核奖完成：本注未中奖，结果已保存到购买记录。";
+      } else {
+        scanStatus.textContent = "号码已保存到购买记录，但本次暂未取得可靠开奖数据；可稍后重新核奖。";
+      }
     } catch (error) {
       scanStatus.textContent = "扫描识别失败：" + (error?.message || "请重试或改用手动录入。");
     } finally {
