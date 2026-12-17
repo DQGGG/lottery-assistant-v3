@@ -3554,3 +3554,19 @@ a {
 .app-confirm-dialog { max-height:min(80vh,680px); }
 .app-confirm-dialog .app-update-panel { padding:20px; }
 @media(max-width:460px) { .model-manager-panel { padding:15px; } .app-confirm-dialog .app-update-panel { padding:16px; } }
+
+
+/* Physical ticket scanner entry */
+.purchase-physical-card { border-color: color-mix(in oklab, var(--acid) 55%, var(--stroke)); }
+.purchase-scan-tag { margin-left:auto; padding:4px 9px; border-radius:99px; color:#fff; background:var(--acid); font-size:11px; }
+.purchase-physical-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:12px; }
+.purchase-physical-option { display:flex; flex-direction:column; align-items:flex-start; gap:8px; min-width:0; padding:14px; border:1px solid var(--stroke); border-radius:var(--radius-md,12px); background:var(--surface); }
+.purchase-physical-option-primary { border-color:color-mix(in oklab,var(--acid) 45%,var(--stroke)); background:color-mix(in oklab,var(--acid) 7%,var(--surface)); }
+.purchase-physical-option-title { display:flex; align-items:center; gap:9px; font-size:14px; }
+.purchase-physical-icon { color:var(--acid); font-size:22px; line-height:1; }
+.purchase-physical-option p { min-height:34px; margin:0; color:var(--muted-2); font-size:11px; line-height:1.55; }
+.purchase-scan-status { margin:0!important; color:var(--muted-2); font-size:11px; line-height:1.5; }
+.purchase-scan-ocr { margin-top:12px; padding:12px; border:1px dashed var(--stroke-2); border-radius:var(--radius-md,12px); background:var(--surface-2); }
+.purchase-scan-ocr strong { font-size:12px; }
+.purchase-scan-ocr pre { max-height:140px; margin:8px 0 0; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--muted-2); font:11px/1.55 var(--mono); }
+@media(max-width:460px) { .purchase-physical-actions { grid-template-columns:1fr; } .purchase-physical-option p { min-height:0; } }
