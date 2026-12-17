@@ -772,6 +772,9 @@ function setupPurchaseCenter(lottery) {
       amountInput.value = String(parsed.fields.amount.toFixed(2));
       scanStatus.textContent = "号码、期号、注数和金额已通过校验，正在自动保存到购买记录……";
       form.requestSubmit();
+      if (!form.hidden) {
+        throw new Error(notice.textContent || "购买记录未能完成保存，请检查识别结果后重试。");
+      }
       scanStatus.textContent = "双色球实体票已自动录入购买记录。";
     } catch (error) {
       scanStatus.textContent = "扫描识别失败：" + (error?.message || "请重试或改用手动录入。");
