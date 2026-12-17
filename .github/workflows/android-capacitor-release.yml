@@ -182,6 +182,43 @@ jobs:
           generate_release_notes: true
           files: lottery-assistant-${{ env.APP_VERSION_NAME }}.apk
           fail_on_unmatched_files: true
+      - name: Update public latest-release manifest
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const { owner, repo } = context.repo;
+            const tag = "v" + process.env.APP_VERSION_NAME;
+            const release = (await github.rest.repos.getReleaseByTag({ owner, repo, tag })).data;
+            const path = "latest-release.json";
+            let sha;
+            try {
+              const existing = await github.rest.repos.getContent({ owner, repo, path, ref: "main" });
+              if (Array.isArray(existing.data) || existing.data.type !== "file") throw new Error("latest-release.json is not a file");
+              sha = existing.data.sha;
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+            const manifest = {
+              tag_name: release.tag_name,
+              version: release.tag_name.replace(/^v/, ""),
+              name: release.name,
+              body: release.body || "",
+              draft: release.draft,
+              prerelease: release.prerelease,
+              published_at: release.published_at,
+              assets: release.assets.map(asset => ({
+                name: asset.name,
+                browser_download_url: asset.browser_download_url
+              }))
+            };
+            await github.rest.repos.createOrUpdateFileContents({
+              owner, repo, path,
+              message: "Update latest public release manifest for " + tag,
+              content: Buffer.from(JSON.stringify(manifest, null, 2) + "\\n").toString("base64"),
+              branch: "main",
+              ...(sha ? { sha } : {})
+            });
       - name: Upload signed release APK
         uses: actions/upload-artifact@v4
         with:
