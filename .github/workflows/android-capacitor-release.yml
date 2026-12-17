@@ -215,7 +215,7 @@ jobs:
             await github.rest.repos.createOrUpdateFileContents({
               owner, repo, path,
               message: "Update latest public release manifest for " + tag,
-              content: Buffer.from(JSON.stringify(manifest, null, 2) + "\\n").toString("base64"),
+              content: Buffer.from(JSON.stringify(manifest, null, 2) + "\n").toString("base64"),
               branch: "main",
               ...(sha ? { sha } : {})
             });
