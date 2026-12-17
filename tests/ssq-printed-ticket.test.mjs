@@ -54,12 +54,9 @@ test("金额不能与单式注数和倍数对应时拒绝自动入账", () => {
   assert.equal(parseSsqPrintedTicket(sample.replace("合计2元", "合计3元")).ok, false);
 });
 
-test("金额不足以支持 OCR 读出的注数时，仅在重复字符候选唯一匹配时纠正", () => {
-  const wrong = actualOcrSample.replace(".2元", "22元");
-  const result = parseSsqPrintedTicket(wrong);
-  assert.equal(result.ok, true);
-  assert.equal(result.fields.count, 11);
-  assert.equal(result.fields.multiplier, 1);
+test("重复字符存在多种金额解释时拒绝自动入账", () => {
+  const ambiguous = actualOcrSample.replace(".2元", "22元");
+  assert.equal(parseSsqPrintedTicket(ambiguous).ok, false);
 });
 
 test("多行号码或无法唯一验证的票面不自动入账", () => {
