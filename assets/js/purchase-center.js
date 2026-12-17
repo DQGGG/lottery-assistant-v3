@@ -709,7 +709,19 @@ function setupPurchaseCenter(lottery) {
         const legacyIssue = legacyText.match(/(?:第\\s*)?(\\d{5})(?:\\s*期)?/)?.[1] || "";
         const legacyIssueInput = root.querySelector("#purchaseIssue");
         if (legacyIssue && legacyIssueInput) legacyIssueInput.value = legacyIssue;
-        scanStatus.textContent = "大乐透暂时保留原有识别流程；本次双色球自动录入优化尚未覆盖大乐透。";
+        const legacyRows = legacyText.split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean);
+        let legacyCandidate = null;
+        for (let index = 0; index < legacyRows.length && !legacyCandidate; index += 1) {
+          const direct = parseTicketCandidates(lottery, legacyRows[index]);
+          if (direct.status === "ok" && direct.candidates.length === 1) legacyCandidate = direct.candidates[0];
+          if (!legacyCandidate && legacyRows[index + 1]) {
+            const paired = parseTicketCandidates(lottery, legacyRows[index] + " + " + legacyRows[index + 1]);
+            if (paired.status === "ok" && paired.candidates.length === 1) legacyCandidate = paired.candidates[0];
+          }
+        }
+        const legacyNumberInput = lineList.querySelector("[data-number]");
+        if (legacyCandidate && legacyNumberInput) legacyNumberInput.value = legacyCandidate.value;
+        scanStatus.textContent = "大乐透暂时保留原有识别与手动确认流程；本次自动录入优化先覆盖双色球。";
         return;
       }
       const dataUrl = await new Promise((resolve, reject) => {
