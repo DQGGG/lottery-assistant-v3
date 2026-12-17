@@ -70,8 +70,6 @@ jobs:
         run: node tools/configure_android_updater.mjs
       - name: Configure native ticket OCR scanner
         run: node tools/configure_android_ticket_scanner.mjs
-      - name: Configure native ticket OCR scanner
-        run: node tools/configure_android_ticket_scanner.mjs
       - name: Set up Gradle dependency cache
         uses: gradle/actions/setup-gradle@v4
       - name: Validate release inputs and signing secrets
