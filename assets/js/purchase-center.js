@@ -706,10 +706,10 @@ function setupPurchaseCenter(lottery) {
         scanOcrText.hidden = false;
         scanOcrText.replaceChildren(element("strong", "", "扫描识别原文（请核对）"), element("pre", "", legacyText));
         showForm("实体彩票扫描");
-        const legacyIssue = legacyText.match(/(?:第\\s*)?(\\d{5})(?:\\s*期)?/)?.[1] || "";
+        const legacyIssue = legacyText.match(/(?:第\s*)?(\d{5})(?:\s*期)?/)?.[1] || "";
         const legacyIssueInput = root.querySelector("#purchaseIssue");
         if (legacyIssue && legacyIssueInput) legacyIssueInput.value = legacyIssue;
-        const legacyRows = legacyText.split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean);
+        const legacyRows = legacyText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
         let legacyCandidate = null;
         for (let index = 0; index < legacyRows.length && !legacyCandidate; index += 1) {
           const direct = parseTicketCandidates(lottery, legacyRows[index]);
