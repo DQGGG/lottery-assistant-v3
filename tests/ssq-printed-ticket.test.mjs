@@ -22,7 +22,7 @@ test("从手机真实 OCR 文本只提取双色球号码和开奖期号", () => 
 });
 
 test("不依赖金额、注数、倍数或购买日期", () => {
-  const result = parseSsqPrintedTicket(`A. 4 7 20 21 27 28-15 (??)
+  const result = parseSsqPrintedTicket(`A. 4 7 20 21 27 28-15
 开奖期:2026143`);
   assert.equal(result.ok, true, result.message);
 });
