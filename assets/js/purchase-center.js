@@ -698,7 +698,16 @@ function setupPurchaseCenter(lottery) {
         reader.readAsDataURL(file);
       });
       const image = String(dataUrl).split(",")[1] || "";
-      const result = await window.Capacitor.Plugins.TicketScanner.recognize({ image });
+      const decoded = await createImageBitmap(file);
+      const maxSide = 2000;
+      const scale = Math.min(1, maxSide / Math.max(decoded.width, decoded.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(decoded.width * scale));
+      canvas.height = Math.max(1, Math.round(decoded.height * scale));
+      canvas.getContext("2d").drawImage(decoded, 0, 0, canvas.width, canvas.height);
+      decoded.close?.();
+      const compressed = canvas.toDataURL("image/jpeg", 0.86).split(",")[1] || image;
+      const result = await window.Capacitor.Plugins.TicketScanner.recognize({ image: compressed });
       const recognized = String(result?.text || "").trim();
       if (!recognized) throw new Error("没有识别到清晰文字，请调整光线和拍摄角度后重试。");
       scanOcrText.hidden = false;
@@ -707,13 +716,23 @@ function setupPurchaseCenter(lottery) {
       const content = element("pre", "", recognized);
       scanOcrText.append(title, content);
       showForm("实体彩票扫描");
-      const issueText = recognized.match(/(?:20\d{5,6}|\b\d{5,6}\b)/)?.[0] || "";
+      const issuePattern = lottery === "ssq" ? /(?:第\s*)?(20\d{5,6})(?:\s*期)?/ : /(?:第\s*)?(26\d{3})(?:\s*期)?/;
+      const issueText = recognized.match(issuePattern)?.[1] || "";
       const issueInput = root.querySelector("#purchaseIssue");
       if (issueText && issueInput) issueInput.value = issueText;
       const numberInput = lineList.querySelector("[data-number]");
       if (numberInput) {
-        const parsed = parseTicketCandidates(lottery, recognized);
-        if (parsed.status === "ok" && parsed.candidates.length === 1) numberInput.value = parsed.candidates[0].value;
+        const rows = recognized.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+        let candidate = null;
+        for (let index = 0; index < rows.length && !candidate; index += 1) {
+          const direct = parseTicketCandidates(lottery, rows[index]);
+          if (direct.status === "ok" && direct.candidates.length === 1) candidate = direct.candidates[0];
+          if (!candidate && rows[index + 1]) {
+            const paired = parseTicketCandidates(lottery, rows[index] + " + " + rows[index + 1]);
+            if (paired.status === "ok" && paired.candidates.length === 1) candidate = paired.candidates[0];
+          }
+        }
+        if (candidate) numberInput.value = candidate.value;
       }
       scanStatus.textContent = "识别完成。请核对期号和号码，并补充或确认倍数、实际金额后再保存。";
     } catch (error) {
