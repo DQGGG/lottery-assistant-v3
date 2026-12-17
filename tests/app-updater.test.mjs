@@ -30,3 +30,11 @@ test("the update dialog is opened automatically after a newer release is confirm
   assert.ok(branch >= 0 && show > branch && versions > show);
   assert.match(source, /setPrimary\("下载并安装", startDownload\)/);
 });
+
+
+test("release checker prefers the public static manifest before the rate-limited GitHub API", () => {
+  assert.match(source, /raw\.githubusercontent\.com\/DQGGG\/lottery-assistant-v3\/main\/latest-release\.json/);
+  assert.match(source, /fetch\(RELEASE_MANIFEST/);
+  assert.ok(source.indexOf("fetch(RELEASE_MANIFEST") < source.indexOf("fetch(RELEASE_API"));
+  assert.match(source, /静态更新清单也暂不可用/);
+});
