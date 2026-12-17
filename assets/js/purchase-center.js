@@ -786,9 +786,9 @@ function setupPurchaseCenter(lottery) {
       await checkRecord(recordId);
       render();
       const saved = readRecords()?.find((item) => item.id === recordId);
-      const result = saved?.lines?.[0]?.checkResult;
-      if (result?.status === "checked") {
-        scanStatus.textContent = result.level > 0
+      const checkResult = saved?.lines?.[0]?.checkResult;
+      if (checkResult?.status === "checked") {
+        scanStatus.textContent = checkResult.level > 0
           ? "核奖完成：发现中奖结果，详情已保存到购买记录。"
           : "核奖完成：本注未中奖，结果已保存到购买记录。";
       } else {
