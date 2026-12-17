@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../assets/js/app-updater.js", import.meta.url), "utf8");
+const manifest = JSON.parse(await readFile(new URL("../latest-release.json", import.meta.url), "utf8"));
 
 test("update checker does not show a dialog when the installed version is current", () => {
   const branch = source.indexOf("if (compareVersions(release.version, current) <= 0)");
@@ -29,4 +30,18 @@ test("the update dialog is opened automatically after a newer release is confirm
   const versions = source.indexOf("showVersions(current, release.version);", branch);
   assert.ok(branch >= 0 && show > branch && versions > show);
   assert.match(source, /setPrimary\("下载并安装", startDownload\)/);
+});
+
+
+test("release checker prefers the public static manifest before the rate-limited GitHub API", () => {
+  assert.match(source, /raw\.githubusercontent\.com\/DQGGG\/lottery-assistant-v3\/main\/latest-release\.json/);
+  assert.match(source, /fetch\(RELEASE_MANIFEST/);
+  assert.ok(source.indexOf("fetch(RELEASE_MANIFEST") < source.indexOf("fetch(RELEASE_API"));
+  assert.match(source, /静态更新清单也暂不可用/);
+});
+
+test("public latest release manifest points to the current signed APK asset", () => {
+  assert.equal(manifest.tag_name, "v3.0.58");
+  assert.equal(manifest.version, "3.0.58");
+  assert.ok(manifest.assets.some(asset => asset.name === "lottery-assistant-3.0.58.apk" && asset.browser_download_url));
 });

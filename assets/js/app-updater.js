@@ -1,6 +1,7 @@
 (() => {
   "use strict";
 
+  const RELEASE_MANIFEST = "https://raw.githubusercontent.com/DQGGG/lottery-assistant-v3/main/latest-release.json";
   const RELEASE_API = "https://api.github.com/repos/DQGGG/lottery-assistant-v3/releases/latest";
   const button = document.getElementById("btnCheckUpdate");
   if (!button) return;
@@ -161,19 +162,43 @@
     ].join("\n");
   }
 
+  function normalizeRelease(release) {
+    if (release.draft || release.prerelease) throw new Error("最新发布不是正式稳定版");
+    const version = String(release.tag_name || release.version || "").replace(/^v/, "");
+    if (!parseVersion(version)) throw new Error("正式版版本号格式无效");
+    const expectedName = "lottery-assistant-" + version + ".apk";
+    const asset = (release.assets || []).find((item) => item.name === expectedName && (item.browser_download_url || item.url));
+    if (asset && !asset.browser_download_url && asset.url) asset.browser_download_url = asset.url;
+    return { version, notes: formatReleaseNotes(version, release.body), asset };
+  }
+
   async function fetchLatestRelease() {
+    // 优先读取仓库公开静态清单，避开 GitHub REST API 未认证额度导致的 HTTP 403。
+    let manifestError = null;
+    try {
+      const response = await fetch(RELEASE_MANIFEST + "?t=" + Date.now(), { cache: "no-store" });
+      if (!response.ok) throw new Error("更新清单暂不可用（HTTP " + response.status + "）");
+      return normalizeRelease(await response.json());
+    } catch (error) {
+      manifestError = error;
+    }
+
+    // 静态清单暂不可用时保留原 API 作为备用通道。
     const response = await fetch(RELEASE_API, {
       cache: "no-store",
       headers: { Accept: "application/vnd.github+json" }
     });
-    if (!response.ok) throw new Error(response.status === 404 ? "暂时没有可用的正式版发布记录" : "获取正式版信息失败（HTTP " + response.status + "）");
-    const release = await response.json();
-    if (release.draft || release.prerelease) throw new Error("最新发布不是正式稳定版");
-    const version = String(release.tag_name || "").replace(/^v/, "");
-    if (!parseVersion(version)) throw new Error("正式版版本号格式无效");
-    const expectedName = "lottery-assistant-" + version + ".apk";
-    const asset = (release.assets || []).find((item) => item.name === expectedName && item.browser_download_url);
-    return { version, notes: formatReleaseNotes(version, release.body), asset };
+    if (!response.ok) {
+      if (response.status === 404) throw new Error("暂时没有可用的正式版发布记录");
+      if (response.status === 403) throw new Error("GitHub 暂时限制了更新查询，请稍后重试（静态更新清单也暂不可用）");
+      throw new Error("获取正式版信息失败（HTTP " + response.status + "）");
+    }
+    try {
+      return normalizeRelease(await response.json());
+    } catch (error) {
+      if (manifestError) throw error;
+      throw error;
+    }
   }
 
   function showLatestFeedback() {
