@@ -5,6 +5,7 @@ import { classifyHit as classifyDltHit } from "./dlt-prize.js";
 import { CHECK_BANNER_KEY, readPurchaseCheckNotice, savePurchaseCheckNotice, acknowledgePurchaseCheckNotice } from "./purchase-check-banner.js";
 import { readPurchaseRecycleBin, movePurchaseLineToRecycleBin, restorePurchaseRecycleItem, permanentlyDeletePurchaseRecycleItem } from "./purchase-recycle-bin.js";
 import { checkPendingPurchaseRecords } from "./purchase-check-batch.js";
+import { parseSsqPrintedTicket } from "./ssq-printed-ticket.js";
 
 const STORAGE_KEY = "lottery-assistant-v3-purchase-center-v1";
 
@@ -688,9 +689,41 @@ function setupPurchaseCenter(lottery) {
   scanFile?.addEventListener("change", async () => {
     const file = scanFile.files?.[0];
     if (!file) return;
-    scanStatus.textContent = "正在识别彩票，请稍候……";
+    scanStatus.textContent = "正在识别双色球实体票，请稍候……";
     scanButton.disabled = true;
     try {
+      if (lottery !== "ssq") {
+        const legacyDataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(new Error("读取照片失败"));
+          reader.readAsDataURL(file);
+        });
+        const legacyImage = String(legacyDataUrl).split(",")[1] || "";
+        const legacyResult = await window.Capacitor.Plugins.TicketScanner.recognize({ image: legacyImage });
+        const legacyText = String(legacyResult?.text || "").trim();
+        if (!legacyText) throw new Error("没有识别到清晰文字，请重新拍摄。");
+        scanOcrText.hidden = false;
+        scanOcrText.replaceChildren(element("strong", "", "扫描识别原文（请核对）"), element("pre", "", legacyText));
+        showForm("实体彩票扫描");
+        const legacyIssue = legacyText.match(/(?:第\s*)?(\d{5})(?:\s*期)?/)?.[1] || "";
+        const legacyIssueInput = root.querySelector("#purchaseIssue");
+        if (legacyIssue && legacyIssueInput) legacyIssueInput.value = legacyIssue;
+        const legacyRows = legacyText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+        let legacyCandidate = null;
+        for (let index = 0; index < legacyRows.length && !legacyCandidate; index += 1) {
+          const direct = parseTicketCandidates(lottery, legacyRows[index]);
+          if (direct.status === "ok" && direct.candidates.length === 1) legacyCandidate = direct.candidates[0];
+          if (!legacyCandidate && legacyRows[index + 1]) {
+            const paired = parseTicketCandidates(lottery, legacyRows[index] + " + " + legacyRows[index + 1]);
+            if (paired.status === "ok" && paired.candidates.length === 1) legacyCandidate = paired.candidates[0];
+          }
+        }
+        const legacyNumberInput = lineList.querySelector("[data-number]");
+        if (legacyCandidate && legacyNumberInput) legacyNumberInput.value = legacyCandidate.value;
+        scanStatus.textContent = "大乐透暂时保留原有识别与手动确认流程；本次自动录入优化先覆盖双色球。";
+        return;
+      }
       const dataUrl = await new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result || ""));
@@ -699,42 +732,50 @@ function setupPurchaseCenter(lottery) {
       });
       const image = String(dataUrl).split(",")[1] || "";
       const decoded = await createImageBitmap(file);
-      const maxSide = 2000;
+      const maxSide = 2400;
       const scale = Math.min(1, maxSide / Math.max(decoded.width, decoded.height));
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(decoded.width * scale));
       canvas.height = Math.max(1, Math.round(decoded.height * scale));
       canvas.getContext("2d").drawImage(decoded, 0, 0, canvas.width, canvas.height);
       decoded.close?.();
-      const compressed = canvas.toDataURL("image/jpeg", 0.86).split(",")[1] || image;
+      const compressed = canvas.toDataURL("image/jpeg", 0.92).split(",")[1] || image;
       const result = await window.Capacitor.Plugins.TicketScanner.recognize({ image: compressed });
       const recognized = String(result?.text || "").trim();
       if (!recognized) throw new Error("没有识别到清晰文字，请调整光线和拍摄角度后重试。");
       scanOcrText.hidden = false;
-      scanOcrText.replaceChildren();
-      const title = element("strong", "", "扫描识别原文（请核对）");
-      const content = element("pre", "", recognized);
-      scanOcrText.append(title, content);
-      showForm("实体彩票扫描");
-      const issuePattern = lottery === "ssq" ? /(?:第\s*)?(20\d{5,6})(?:\s*期)?/ : /(?:第\s*)?(\d{5})(?:\s*期)?/;
-      const issueText = recognized.match(issuePattern)?.[1] || "";
-      const issueInput = root.querySelector("#purchaseIssue");
-      if (issueText && issueInput) issueInput.value = issueText;
-      const numberInput = lineList.querySelector("[data-number]");
-      if (numberInput) {
-        const rows = recognized.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-        let candidate = null;
-        for (let index = 0; index < rows.length && !candidate; index += 1) {
-          const direct = parseTicketCandidates(lottery, rows[index]);
-          if (direct.status === "ok" && direct.candidates.length === 1) candidate = direct.candidates[0];
-          if (!candidate && rows[index + 1]) {
-            const paired = parseTicketCandidates(lottery, rows[index] + " + " + rows[index + 1]);
-            if (paired.status === "ok" && paired.candidates.length === 1) candidate = paired.candidates[0];
-          }
-        }
-        if (candidate) numberInput.value = candidate.value;
+      scanOcrText.replaceChildren(
+        element("strong", "", "双色球票面识别原文"),
+        element("pre", "", recognized)
+      );
+      const parsed = parseSsqPrintedTicket(recognized);
+      if (!parsed.ok) {
+        showForm("实体彩票扫描");
+        scanStatus.textContent = parsed.message + " 请重新拍摄或手动录入；未写入购买记录。";
+        return;
       }
-      scanStatus.textContent = "识别完成。请核对期号和号码，并补充或确认倍数、实际金额后再保存。";
+      const issueInput = root.querySelector("#purchaseIssue");
+      const dateInput = root.querySelector("#purchaseDate");
+      if (!lineList.children.length) addEntryLine();
+      const row = lineList.querySelector(".purchase-entry-line");
+      const numberInput = row?.querySelector("[data-number]");
+      const multiplierInput = row?.querySelector("[data-multiplier]");
+      const amountInput = row?.querySelector("[data-amount]");
+      if (!issueInput || !dateInput || !numberInput || !multiplierInput || !amountInput) {
+        throw new Error("购买记录表单尚未准备好，未保存任何数据。");
+      }
+      showForm("实体彩票扫描");
+      issueInput.value = parsed.fields.issue;
+      dateInput.value = parsed.fields.purchaseDate || localDateValue();
+      numberInput.value = parsed.fields.number;
+      multiplierInput.value = String(parsed.fields.multiplier);
+      amountInput.value = String(parsed.fields.amount.toFixed(2));
+      scanStatus.textContent = "号码、期号、注数和金额已通过校验，正在自动保存到购买记录……";
+      form.requestSubmit();
+      if (!form.hidden) {
+        throw new Error(notice.textContent || "购买记录未能完成保存，请检查识别结果后重试。");
+      }
+      scanStatus.textContent = "双色球实体票已自动录入购买记录。";
     } catch (error) {
       scanStatus.textContent = "扫描识别失败：" + (error?.message || "请重试或改用手动录入。");
     } finally {
