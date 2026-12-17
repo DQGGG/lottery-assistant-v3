@@ -692,7 +692,26 @@ function setupPurchaseCenter(lottery) {
     scanStatus.textContent = "正在识别双色球实体票，请稍候……";
     scanButton.disabled = true;
     try {
-      if (lottery !== "ssq") throw new Error("当前版本先支持双色球实体票自动录入。");
+      if (lottery !== "ssq") {
+        const legacyDataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(new Error("读取照片失败"));
+          reader.readAsDataURL(file);
+        });
+        const legacyImage = String(legacyDataUrl).split(",")[1] || "";
+        const legacyResult = await window.Capacitor.Plugins.TicketScanner.recognize({ image: legacyImage });
+        const legacyText = String(legacyResult?.text || "").trim();
+        if (!legacyText) throw new Error("没有识别到清晰文字，请重新拍摄。");
+        scanOcrText.hidden = false;
+        scanOcrText.replaceChildren(element("strong", "", "扫描识别原文（请核对）"), element("pre", "", legacyText));
+        showForm("实体彩票扫描");
+        const legacyIssue = legacyText.match(/(?:第\\s*)?(\\d{5})(?:\\s*期)?/)?.[1] || "";
+        const legacyIssueInput = root.querySelector("#purchaseIssue");
+        if (legacyIssue && legacyIssueInput) legacyIssueInput.value = legacyIssue;
+        scanStatus.textContent = "大乐透暂时保留原有识别流程；本次双色球自动录入优化尚未覆盖大乐透。";
+        return;
+      }
       const dataUrl = await new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result || ""));
