@@ -775,6 +775,10 @@ function setupPurchaseCenter(lottery) {
       } catch (_) {
         throw new Error("扫描核奖记录保存失败，请检查本机存储空间。");
       }
+      // The OCR source text is only a temporary review aid. Once the parsed
+      // ticket has been safely transferred into Purchase Center, close it.
+      scanOcrText.hidden = true;
+      scanOcrText.replaceChildren();
       scanStatus.textContent = "已识别号码和期号，正在查询双来源开奖数据……";
       activeFilter = "全部记录";
       root.querySelectorAll("[data-purchase-filter]").forEach((button) => {
