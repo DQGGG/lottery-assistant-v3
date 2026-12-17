@@ -1,15 +1,15 @@
 {
-  "tag_name": "v3.0.60",
-  "version": "3.0.60",
-  "name": "彩票助手 3.0.60",
-  "body": "## What's Changed\n* Move physical ticket scanning into purchase records by @DQGGG in https://github.com/DQGGG/lottery-assistant-v3/pull/73\n\n\n**Full Changelog**: https://github.com/DQGGG/lottery-assistant-v3/compare/v3.0.59...v3.0.60",
+  "tag_name": "v3.0.61",
+  "version": "3.0.61",
+  "name": "彩票助手 3.0.61",
+  "body": "## What's Changed\n* Auto-read and save single-line SSQ paper tickets by @DQGGG in https://github.com/DQGGG/lottery-assistant-v3/pull/75\n\n\n**Full Changelog**: https://github.com/DQGGG/lottery-assistant-v3/compare/v3.0.60...v3.0.61",
   "draft": false,
   "prerelease": false,
-  "published_at": "2026-12-17T05:47:43Z",
+  "published_at": "2026-12-17T06:06:03Z",
   "assets": [
     {
-      "name": "lottery-assistant-3.0.60.apk",
-      "browser_download_url": "https://github.com/DQGGG/lottery-assistant-v3/releases/download/v3.0.60/lottery-assistant-3.0.60.apk"
+      "name": "lottery-assistant-3.0.61.apk",
+      "browser_download_url": "https://github.com/DQGGG/lottery-assistant-v3/releases/download/v3.0.61/lottery-assistant-3.0.61.apk"
     }
   ]
 }
