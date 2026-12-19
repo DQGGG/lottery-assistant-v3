@@ -6,6 +6,7 @@ import { CHECK_BANNER_KEY, readPurchaseCheckNotice, savePurchaseCheckNotice, ack
 import { readPurchaseRecycleBin, movePurchaseLineToRecycleBin, restorePurchaseRecycleItem, permanentlyDeletePurchaseRecycleItem } from "./purchase-recycle-bin.js";
 import { checkPendingPurchaseRecords } from "./purchase-check-batch.js";
 import { parseSsqPrintedTicket } from "./ssq-printed-ticket.js";
+import { parseDltPrintedTicket } from "./dlt-printed-ticket.js";
 
 const STORAGE_KEY = "lottery-assistant-v3-purchase-center-v1";
 
@@ -689,40 +690,12 @@ function setupPurchaseCenter(lottery) {
   scanFile?.addEventListener("change", async () => {
     const file = scanFile.files?.[0];
     if (!file) return;
-    scanStatus.textContent = "正在识别双色球实体票，请稍候……";
+    const lotteryName = lottery === "ssq" ? "双色球" : "大乐透";
+    scanStatus.textContent = "正在识别" + lotteryName + "实体票，请稍候……";
     scanButton.disabled = true;
     try {
-      if (lottery !== "ssq") {
-        const legacyDataUrl = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result || ""));
-          reader.onerror = () => reject(new Error("读取照片失败"));
-          reader.readAsDataURL(file);
-        });
-        const legacyImage = String(legacyDataUrl).split(",")[1] || "";
-        const legacyResult = await window.Capacitor.Plugins.TicketScanner.recognize({ image: legacyImage });
-        const legacyText = String(legacyResult?.text || "").trim();
-        if (!legacyText) throw new Error("没有识别到清晰文字，请重新拍摄。");
-        scanOcrText.hidden = false;
-        scanOcrText.replaceChildren(element("strong", "", "扫描识别原文（请核对）"), element("pre", "", legacyText));
-        showForm("实体彩票扫描");
-        const legacyIssue = legacyText.match(/(?:第\s*)?(\d{5})(?:\s*期)?/)?.[1] || "";
-        const legacyIssueInput = root.querySelector("#purchaseIssue");
-        if (legacyIssue && legacyIssueInput) legacyIssueInput.value = legacyIssue;
-        const legacyRows = legacyText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-        let legacyCandidate = null;
-        for (let index = 0; index < legacyRows.length && !legacyCandidate; index += 1) {
-          const direct = parseTicketCandidates(lottery, legacyRows[index]);
-          if (direct.status === "ok" && direct.candidates.length === 1) legacyCandidate = direct.candidates[0];
-          if (!legacyCandidate && legacyRows[index + 1]) {
-            const paired = parseTicketCandidates(lottery, legacyRows[index] + " + " + legacyRows[index + 1]);
-            if (paired.status === "ok" && paired.candidates.length === 1) legacyCandidate = paired.candidates[0];
-          }
-        }
-        const legacyNumberInput = lineList.querySelector("[data-number]");
-        if (legacyCandidate && legacyNumberInput) legacyNumberInput.value = legacyCandidate.value;
-        scanStatus.textContent = "大乐透暂时保留原有识别与手动确认流程；本次自动录入优化先覆盖双色球。";
-        return;
+      if (!window.Capacitor?.Plugins?.TicketScanner) {
+        throw new Error("当前环境未提供本地 OCR 扫描能力，请在正式 Android App 中使用扫描功能。");
       }
       const dataUrl = await new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -745,10 +718,12 @@ function setupPurchaseCenter(lottery) {
       if (!recognized) throw new Error("没有识别到清晰文字，请调整光线和拍摄角度后重试。");
       scanOcrText.hidden = false;
       scanOcrText.replaceChildren(
-        element("strong", "", "双色球票面识别原文"),
+        element("strong", "", lotteryName + "票面识别原文"),
         element("pre", "", recognized)
       );
-      const parsed = parseSsqPrintedTicket(recognized);
+      const parsed = lottery === "ssq"
+        ? parseSsqPrintedTicket(recognized)
+        : parseDltPrintedTicket(recognized);
       if (!parsed.ok) {
         scanStatus.textContent = parsed.message + " 未创建购买记录。";
         return;
@@ -760,7 +735,7 @@ function setupPurchaseCenter(lottery) {
       const recordId = "purchase-scan-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
       const scanRecord = {
         id: recordId,
-        lottery: "ssq",
+        lottery,
         issue: parsed.fields.issue,
         date: localDateValue(),
         source: "实体票拍照核奖",
@@ -775,8 +750,7 @@ function setupPurchaseCenter(lottery) {
       } catch (_) {
         throw new Error("扫描核奖记录保存失败，请检查本机存储空间。");
       }
-      // The OCR source text is only a temporary review aid. Once the parsed
-      // ticket has been safely transferred into Purchase Center, close it.
+      // OCR source text is temporary; close it only after the purchase record is saved.
       scanOcrText.hidden = true;
       scanOcrText.replaceChildren();
       scanStatus.textContent = "已识别号码和期号，正在查询双来源开奖数据……";
