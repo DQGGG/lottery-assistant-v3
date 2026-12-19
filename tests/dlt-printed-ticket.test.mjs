@@ -2,12 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { parseDltPrintedTicket } from "../assets/js/dlt-printed-ticket.js";
 
-const actualOcrSample = \`体彩网 超级大乐透
-第26145期 2026年12月19日开奖
-110320-321061-118414-468020 711757 t4yRBQ
-单式票 1倍 合计2元
-05 06 08 22 29 + 05 08
-26/12/19 14:03:26\`;
+const actualOcrSample = [
+  "体彩网 超级大乐透",
+  "第26145期 2026年12月19日开奖",
+  "110320-321061-118414-468020 711757 t4yRBQ",
+  "单式票 1倍 合计2元",
+  "05 06 08 22 29 + 05 08",
+  "26/12/19 14:03:26",
+].join("\n");
 
 test("从大乐透实体票 OCR 文本只提取期号和前后区号码", () => {
   const result = parseDltPrintedTicket(actualOcrSample);
